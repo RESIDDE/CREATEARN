@@ -1,0 +1,105 @@
+/* Shop-front cards for 3D decks: striped awning, shop name, views. Used by the business sign-up and marketing pages. */
+.au-shop {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size; /* text below scales with the card (cqw) */
+  --cream: #f4efe6;
+}
+/* Striped awning with a scalloped edge, in the card's own colour */
+.au-awning {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 20%;
+  background: repeating-linear-gradient(90deg, var(--a) 0 12.5%, var(--cream) 12.5% 25%);
+  box-shadow: inset 0 -6px 10px #0002;
+}
+.au-awning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 34%;
+  background:
+    radial-gradient(ellipse 25% 100% at 25% 0, var(--a) 96%, transparent 100%),
+    radial-gradient(ellipse 25% 100% at 75% 0, var(--cream) 96%, transparent 100%);
+  background-size: 25% 100%;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 3px 3px #0004);
+}
+.au-live {
+  justify-self: start;
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #0007;
+  border: 1px solid #ffffff2b;
+  font: 500 max(9px, 2.4cqw) Inter, sans-serif;
+  letter-spacing: 0.04em;
+}
+.au-shop-name {
+  position: absolute;
+  left: 6%;
+  top: 28%;
+  right: 6%;
+  display: grid;
+  gap: 3px;
+}
+.au-shop-name b {
+  font-family: Inter, sans-serif;
+  font-weight: 700;
+  font-size: 6.2cqw;
+  line-height: 1.05;
+}
+.au-shop-name small {
+  font-size: max(9px, 2.6cqw);
+  opacity: 0.85;
+}
+.au-shop-views {
+  position: absolute;
+  left: 6%;
+  bottom: 8%;
+  display: grid;
+  gap: 2px;
+}
+.au-shop-views .dk-big {
+  font-size: 10cqw;
+}
+.au-shop-meta {
+  position: absolute;
+  right: 6%;
+  bottom: 9%;
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  font-size: 11px;
+}
+.au-shop-back {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 10%;
+  display: grid;
+  gap: 5px;
+}
+.au-shop-back b {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.au-shop-back small {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* Small cards: drop the badge so the name and numbers keep their room */
+@container (max-width: 300px) {
+  .au-live {
+    display: none;
+  }
+}

@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState } from "react";
+import { HOLD_DAYS, walletFor } from "../lib/payouts";
+import { naira, shortDate } from "../lib/format";
+import { useMe, useStore } from "../context/StoreContext";
+import { Deck3D } from "../components/Deck3D";
+import { FACES } from "../components/faces";
+import "./wallet.css";
+import { Logo } from "../components/Logo";
+
+const MIN_WITHDRAW = 100;
+
+/** Turns the page background dark while a full-screen dark page is shown. */
+export function useDarkPage() {
+  useEffect(() => {
+    document.documentElement.classList.add("dark-page");
+    return () => document.documentElement.classList.remove("dark-page");
+  }, []);
+}
+
+export function Wallet({ go }) {
+  const { db, withdraw, skipHold, toast } = useStore();
+  const me = useMe();
+  const w = walletFor(me.id, db.subs, db.withdrawals);
+  const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(0);
+  const deck = useRef(null);
+  useDarkPage();
+
+  const now = Date.now();
+  const handle = Object.values(me.accounts || {}).find(Boolean);
+  const title = (s) => db.campaigns.find((c) => c.id === s.campaignId)?.title || "Campaign earnings";
+  const paid = db.subs.filter((s) => s.creatorId === me.id && s.status === "paid" && s.pay > 0);
+  const holds = paid.filter((s) => s.releaseAt > now).sort((a, b) => a.releaseAt - b.releaseAt);
+  const outs = db.withdrawals.filter((x) => x.creatorId === me.id).sort((a, b) => b.at - a.at);
+  const masked = me.bank ? `•••• ${me.bank.accountNumber.slice(-4)}` : "";
+
+  // One card per part of the wallet.
+  const cards = [
+    {
+      key: "available",
+      label: "Ready to withdraw",
+      value: naira(w.available),
+      foot: me.name,
+      sub: handle,
+      back: me.bank ? `${me.bank.bank}  ${masked}` : "No bank account yet",
+      backSub: me.bank ? `Paid out to ${me.bank.accountName} with Paystack` : "Add one in Profile to withdraw",
+    },
+    {
+      key: "held",
+      label: "On hold",
+      value: naira(w.held),
+      foot: w.nextRelease ? `Next release ${shortDate(w.nextRelease)}` : "Nothing waiting",
+      back: `${holds.length} payment${holds.length === 1 ? "" : "s"} on hold`,
+      backSub: `Each is held ${HOLD_DAYS} days so late fake views can be caught`,
+    },
+    {
+      key: "withdrawn",
+      label: "Withdrawn",
+      value: naira(w.withdrawn),
+      foot: `${outs.length} withdrawal${outs.length === 1 ? "" : "s"}`,
+      back: outs[0] ? `Last: ${naira(outs[0].amount)} · ${shortDate(outs[0].at)}` : "No withdrawals yet",
+      backSub: outs[0]?.reference || "Withdrawals land in your bank the same day",
+    },
+    {
+      key: "lifetime",
+      label: "Earned all time",
+      value: naira(w.lifetime),
+      foot: `${paid.length} paid video${paid.length === 1 ? "" : "s"}`,
+      back: "Verified views only",
+      backSub: "Every view passed our engagement, audience and watch-time checks",
+    },
+    {
+      key: "bank",
+      label: "Payout account",
+      value: me.bank ? me.bank.bank : "Add bank",
+      foot: me.bank ? `${me.bank.accountName}` : "Needed to withdraw",
+      sub: masked,
+      back: me.bank ? `${me.bank.bank}  •••• •••• ${me.bank.accountNumber.slice(-4)}` : "No bank account yet",
+      backSub: "Change it any time in Profile",
+    },
+  ];
+  const vars = (i) => {
+    const f = FACES[i % FACES.length];
+    return { "--a": f[0], "--b": f[1], "--c": f[2], "--delay": `${-i * 1.7}s` };
+  };
+
+  const ledger = [
+    ...paid.map((s) => ({
+      id: s.id,
+      at: s.submittedAt,
+      kind: "in",
+      text: title(s),
+      amount: s.pay,
+      note: s.releaseAt > now ? `On hold until ${shortDate(s.releaseAt)}` : "Available",
+      held: s.releaseAt > now,
+    })),
+    ...outs.map((x) => ({
+      id: x.id,
+      at: x.at,
+      kind: "out",
+      text: `Withdrawal to ${me.bank?.bank || "bank"}`,
+      amount: -x.amount,
+      note: x.reference,
+    })),
+  ].sort((a, b) => b.at - a.at);
+
+  const doWithdraw = async () => {
+    setBusy(true);
+    try {
+      const amt = await withdraw();
+      toast(`${naira(amt)} sent to ${me.bank.bank}.`);
+    } catch (e) {
+      toast(e.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="wl">
+      <section className="wl-hero">
+        <div className="wl-side">
+          <span className="wl-label">
+            Wallet · {me.name}
+          </span>
+          <span className="wl-label">Available to withdraw</span>
+          <div className="wl-big">{naira(w.available)}</div>
+          {me.bank ? (
+            <p className="wl-mono wl-dim">
+              To {me.bank.bank} {masked} · {me.bank.accountName}
+            </p>
+          ) : (
+            <p className="wl-dim">Add a bank account to get paid out.</p>
+          )}
+          <div className="wl-btns">
+            {me.bank ? (
+              <button className="wl-btn" disabled={busy || w.available < MIN_WITHDRAW} onClick={doWithdraw}>
+                {busy ? "Sending…" : `Withdraw ${naira(w.available)}`}
+              </button>
+            ) : (
+              <button className="wl-btn" onClick={() => go("profile")}>
+                Add bank account
+              </button>
+            )}
+            {w.held > 0 && (
+              <button
+                className="wl-btn ghost"
+                onClick={() => {
+                  skipHold();
+                  toast("Hold skipped – money is now available.");
+                }}
+              >
+                Skip {HOLD_DAYS}-day hold (demo)
+              </button>
+            )}
+          </div>
+          {me.bank && w.available > 0 && w.available < MIN_WITHDRAW && (
+            <p className="wl-dim small">You can withdraw once you have {naira(MIN_WITHDRAW)} or more.</p>
+          )}
+
+          <ol className="wl-index" aria-label="Wallet cards">
+            {cards.map((c, i) => (
+              <li key={c.key}>
+                <button type="button" aria-current={i === active || undefined} onClick={() => deck.current?.goTo(i)}>
+                  <span className="wl-mono">{String(i + 1).padStart(2, "0")}</span>
+                  <span>{c.label}</span>
+                  <b>{c.value}</b>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="wl-stage-wrap">
+          <Deck3D
+            ref={deck}
+            className="wl-stage"
+            label="Your wallet cards. Scroll, drag or use the arrow keys to flip through."
+            items={cards}
+            fill={0.36}
+            axisSmall="x"
+            fillSmall={0.6}
+            maxW={460}
+            onActive={setActive}
+            renderFront={(c, i) => (
+              <div className="wl-face" style={vars(i)}>
+                <span className="dk-art" />
+                <span className="dk-sheen" />
+                <span className="wl-num dk-mono">{String(i + 1).padStart(2, "0")}</span>
+                <span className="dk-brand"><Logo size={18} /></span>
+                <span className="dk-chip">₦</span>
+                <span className="wl-face-amt">
+                  <small className="dk-cap">{c.label}</small>
+                  <span className="dk-big">{c.value}</span>
+                </span>
+                <span className="wl-face-foot">
+                  {c.foot}
+                  {c.sub && <small>{c.sub}</small>}
+                </span>
+              </div>
+            )}
+            renderBack={(c, i) => (
+              <div className="wl-face" style={vars(i)}>
+                <span className="dk-blur" />
+                <span className="dk-strip" />
+                <span className="wl-face-back dk-mono">
+                  <b>{c.back}</b>
+                  <small>{c.backSub}</small>
+                </span>
+              </div>
+            )}
+          />
+          <p className="wl-hint wl-mono" aria-hidden="true">
+            <span className="wl-hint-wide">Scroll or drag the cards</span>
+            <span className="wl-hint-small">Swipe the cards</span>
+          </p>
+        </div>
+      </section>
+
+      <div className="wl-below">
+        {holds.length > 0 && (
+          <section className="wl-block">
+            <h2>
+              On hold <span className="wl-dim">· released {HOLD_DAYS} days after each payment</span>
+            </h2>
+            <ul className="wl-holds">
+              {holds.map((s) => {
+                const done = Math.min(1, Math.max(0, 1 - (s.releaseAt - now) / (HOLD_DAYS * 864e5)));
+                const days = Math.max(1, Math.ceil((s.releaseAt - now) / 864e5));
+                return (
+                  <li key={s.id}>
+                    <div className="wl-row">
+                      <span>{title(s)}</span>
+                      <b>{naira(s.pay)}</b>
+                    </div>
+                    <div className="wl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} aria-label="Hold progress">
+                      <i style={{ width: `${done * 100}%` }} />
+                    </div>
+                    <span className="wl-mono wl-dim">
+                      {days} day{days === 1 ? "" : "s"} left · {shortDate(s.releaseAt)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        <section className="wl-block">
+          <h2>History</h2>
+          {ledger.length === 0 ? (
+            <p className="wl-dim">Nothing yet. Earnings from verified videos show up here.</p>
+          ) : (
+            <ul className="wl-ledger">
+              {ledger.map((l) => (
+                <li key={l.id}>
+                  <span className={"wl-ico " + l.kind} aria-hidden="true">
+                    <svg viewBox="0 0 24 24">{l.kind === "in" ? <path d="M12 19V5M6 11l6-6 6 6" /> : <path d="M12 5v14M6 13l6 6 6-6" />}</svg>
+                  </span>
+                  <div className="wl-what">
+                    <span>{l.text}</span>
+                    <small className="wl-mono">
+                      {shortDate(l.at)} · {l.note}
+                    </small>
+                  </div>
+                  <b className={"wl-amt " + (l.amount < 0 ? "out" : l.held ? "held" : "in")}>
+                    {l.amount < 0 ? "−" : "+"}
+                    {naira(Math.abs(l.amount))}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+Wallet.bleed = true;

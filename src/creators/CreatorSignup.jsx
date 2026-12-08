@@ -1,0 +1,317 @@
+import { useEffect, useMemo, useState } from "react";
+import { useStore } from "../context/StoreContext";
+import { compact, naira } from "../lib/format";
+import { Deck3D } from "../components/Deck3D";
+import { FACES } from "../components/faces";
+import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
+import { StepForm } from "../components/StepForm";
+import { useDarkPage } from "./Wallet";
+import { LocationStep } from "./LocationStep";
+import "./auth.css";
+import { Logo } from "../components/Logo";
+
+/*
+ * Full-screen creator log-in and sign-up. Email and password, or TikTok / Instagram.
+ * Beside the form, real verified posts from the sample data turn past as a 3D deck.
+ *
+ * This is still a front-end demo: passwords are required in the form but not checked or
+ * stored anywhere. The real app must handle them on the server.
+ */
+const PLATFORM_ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
+
+export function CreatorSignup(props) {
+  return <CreatorAuth {...props} mode="signup" />;
+}
+CreatorSignup.bare = true;
+
+export function CreatorLogin(props) {
+  return <CreatorAuth {...props} mode="login" />;
+}
+CreatorLogin.bare = true;
+
+function CreatorAuth({ go, mode }) {
+  const { registerCreator, logInCreator, socialSignIn } = useStore();
+  const signup = mode === "signup";
+  const [f, setF] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState("");
+  const [socialOpen, setSocialOpen] = useState(false); // showing the TikTok / Instagram choice
+  const [social, setSocial] = useState(null); // platform whose handle we're asking for
+  const [handle, setHandle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [place, setPlace] = useState(""); // state found from the device's location
+  const [locating, setLocating] = useState(false); // email sign-up's last step
+  useDarkPage();
+
+  useEffect(() => {
+    setSocial(null);
+    setSocialOpen(false);
+    setLocating(false);
+    setErr("");
+  }, [mode]);
+
+  const fields = [
+    ...(signup ? [{ key: "name", label: "Full name", autoComplete: "name", hint: "Use the name on your bank account so payouts match.", check: (v) => (!v.trim() ? "Enter your full name" : null) }] : []),
+    { key: "email", label: "Email", type: "email", autoComplete: signup ? "email" : "username", placeholder: "you@example.com" },
+    signup
+      ? { key: "password", label: "Create a password", type: "password", autoComplete: "new-password", minLength: 8, hint: "At least 8 characters." }
+      : { key: "password", label: "Password", type: "password", autoComplete: "current-password" },
+  ];
+  const finish = () => {
+    if (signup) {
+      if (!place) return setLocating(true);
+      registerCreator({ name: f.name.trim(), email: f.email.trim(), state: place });
+      go("profile", { onboarding: true });
+    } else {
+      logInCreator(f.email);
+      go("gigs");
+    }
+  };
+
+  const continueSocial = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await socialSignIn(social, handle);
+      go(r.created ? "profile" : "gigs", r.created ? { onboarding: true } : {});
+    } catch (e2) {
+      setErr(e2.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="au">
+      <section className="au-side">
+        <button className="au-back" onClick={() => go("home")}>
+          <span aria-hidden="true">←</span> <Logo size={22} />
+        </button>
+
+        <div className="au-form-wrap">
+          <span className="au-label">
+            For creators
+          </span>
+          <h1>{signup ? "Start earning" : "Welcome back"}</h1>
+          <p className="au-dim">
+            {signup
+              ? "Post videos for Nigerian businesses on your own TikTok or Instagram, and get paid in naira for every 1,000 verified views."
+              : "Log in to pick gigs, submit videos and withdraw your earnings."}
+          </p>
+
+          {social ? (
+            <form className="au-form au-in" onSubmit={continueSocial}>
+              <div className="au-social-step">
+                {(() => {
+                  const Icon = PLATFORM_ICON[social];
+                  return <Icon size={28} />;
+                })()}
+                <p className="au-dim">
+                  In the real app you'd log in on {social}'s own page and approve Createarn. For this demo, enter your {social} handle.
+                </p>
+              </div>
+              <label className="au-field">
+                <span>{social} handle</span>
+                <input autoFocus required value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@yourhandle" autoComplete="username" />
+              </label>
+              {err && <p className="au-err" role="alert">{err}</p>}
+              <button className="au-btn" disabled={busy}>
+                {busy ? "Connecting…" : `Continue with ${social}`}
+              </button>
+              <button
+                type="button"
+                className="au-link"
+                onClick={() => {
+                  setSocial(null);
+                  setErr("");
+                }}
+              >
+                Use another way
+              </button>
+            </form>
+          ) : (
+            <>
+              {/* One button that opens into the two platforms */}
+              <div className="au-socials">
+                {!socialOpen ? (
+                  <button type="button" className="au-social" onClick={() => setSocialOpen(true)} aria-expanded="false">
+                    <span className="au-icons" aria-hidden="true">
+                      <TikTokIcon size={20} />
+                      <InstagramIcon size={20} />
+                    </span>
+                    Continue with socials
+                  </button>
+                ) : (
+                  <>
+                    {["TikTok", "Instagram"].map((p, i) => {
+                      const Icon = PLATFORM_ICON[p];
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          className="au-social au-in"
+                          style={{ animationDelay: i * 60 + "ms" }}
+                          autoFocus={i === 0}
+                          onClick={() => {
+                            setSocial(p);
+                            setErr("");
+                          }}
+                        >
+                          <Icon size={20} />
+                          {signup ? `Join with ${p}` : `Continue with ${p}`}
+                        </button>
+                      );
+                    })}
+                    <button type="button" className="au-link au-center" onClick={() => setSocialOpen(false)}>
+                      {signup ? "Sign up with email instead" : "Log in with email instead"}
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {!socialOpen && (
+                <>
+                  <div className="au-or">
+                    <span>or {signup ? "sign up" : "log in"} with email</span>
+                  </div>
+                  {locating ? (
+                    <div className="au-form au-in">
+                      <p className="au-dim au-loc-q">Last step: where are you? Gigs are matched to the state you're in.</p>
+                      <LocationStep value={place} onFound={setPlace} />
+                      <button type="button" className="au-btn" disabled={!place} onClick={finish}>
+                        Create account
+                      </button>
+                      <button type="button" className="au-link" onClick={() => setLocating(false)}>
+                        Back
+                      </button>
+                    </div>
+                  ) : (
+                  <StepForm
+                    resetKey={mode}
+                    fields={fields}
+                    values={f}
+                    onChange={(k, v) => setF((x) => ({ ...x, [k]: v }))}
+                    finish={signup ? "Next" : "Log in"}
+                    onFinish={finish}
+                    errorStep={() => (signup ? null : 0)}
+                  />
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          <p className="au-switch">
+            {signup ? "Already have an account?" : "New to Createarn?"}{" "}
+            <button className="au-link" onClick={() => go(signup ? "creator-login" : "creator-signup")}>
+              {signup ? "Log in" : "Create an account"}
+            </button>
+          </p>
+          {!signup && !social && <p className="au-demo au-mono">Demo: chiamaka@example.com with any password</p>}
+          <p className="au-legal">
+            By continuing you agree to how we handle your data in our <a href="#privacy">Privacy Policy</a>. We never post on your
+            accounts.
+          </p>
+        </div>
+      </section>
+
+      <PostDeck />
+    </div>
+  );
+}
+
+/** Verified posts from the sample data, turning past as portrait 3D tiles. */
+function PostDeck() {
+  const { db } = useStore();
+  const posts = useMemo(() => {
+    const list = db.subs
+      .filter((s) => s.status === "paid" || s.check?.verdict === "verified")
+      .map((s) => {
+        const cr = db.creators.find((c) => c.id === s.creatorId);
+        const c = db.campaigns.find((x) => x.id === s.campaignId);
+        return {
+          id: s.id,
+          platform: s.platform,
+          handle: cr?.accounts?.[s.platform] || cr?.name,
+          title: c?.title || "Campaign",
+          business: db.businesses.find((b) => b.id === c?.businessId)?.name,
+          views: s.stats?.views || 0,
+          ng: s.stats?.ng,
+          watch: s.stats?.watch,
+          score: s.check?.score,
+          engagement: s.check?.engagement,
+          pay: s.pay,
+        };
+      });
+    // The deck needs a few cards to fold nicely; repeat short lists.
+    while (list.length && list.length < 7) list.push(...list.slice(0, 7 - list.length));
+    return list.map((p, i) => ({ ...p, key: p.id + "-" + i }));
+  }, [db]);
+  const [active, setActive] = useState(0);
+  if (!posts.length) return <div className="au-stage-wrap" />;
+  const vars = (i) => {
+    const fc = FACES[i % FACES.length];
+    return { "--a": fc[0], "--b": fc[1], "--c": fc[2], "--delay": `${-i * 1.3}s` };
+  };
+  const cur = posts[active] || posts[0];
+
+  return (
+    <section className="au-stage-wrap" aria-label="Recent verified posts">
+      <Deck3D
+        className="au-stage"
+        axis="x"
+        aspect={9 / 16}
+        fill={0.3}
+        fillSmall={0.5}
+        maxW={300}
+        autoplay={2800}
+        items={posts}
+        onActive={setActive}
+        label="Recent verified posts. Drag, scroll or use the left and right arrow keys."
+        renderFront={(p, i) => {
+          const Icon = PLATFORM_ICON[p.platform] || TikTokIcon;
+          return (
+            <div className="au-post" style={vars(i)}>
+              <span className="dk-art" />
+              <span className="dk-sheen" />
+              <span className="au-post-top">
+                <Icon size={22} />
+                <span className="au-post-brand"><Logo size={20} /></span>
+              </span>
+              <span className="au-play" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M9 6.5v11l9-5.5z" />
+                </svg>
+              </span>
+              <span className="au-post-foot">
+                <b>{p.handle}</b>
+                <small>{p.title}</small>
+                <span className="au-post-stats">
+                  <span>{compact(p.views)} views</span>
+                  <span className="au-paid">+{naira(p.pay)}</span>
+                </span>
+              </span>
+            </div>
+          );
+        }}
+        renderBack={(p, i) => (
+          <div className="au-post" style={vars(i)}>
+            <span className="dk-blur" />
+            <span className="au-post-back dk-mono">
+              <b>Score {p.score ?? "—"}/100</b>
+              <small>Engagement {p.engagement != null ? p.engagement.toFixed(1) + "%" : "—"}</small>
+              <small>Nigeria {p.ng != null ? p.ng + "%" : "—"}</small>
+              <small>Watch time {p.watch != null ? p.watch + "s" : "—"}</small>
+              <small>{p.business ? `For ${p.business}` : ""}</small>
+            </span>
+          </div>
+        )}
+      />
+      <div className="au-caption" aria-live="polite">
+        <span className="au-label">Recently paid</span>
+        <p>
+          <b>{cur.handle}</b> earned {naira(cur.pay)} from {compact(cur.views)} views
+        </p>
+      </div>
+    </section>
+  );
+}

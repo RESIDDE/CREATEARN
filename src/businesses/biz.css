@@ -1,0 +1,752 @@
+/* Business side: reuses the creator dashboard pieces (dash.css) and the shop cards (shop.css). */
+
+/* ---- Campaign shop card ---- */
+.bz-card {
+  color: #fff;
+}
+.bz-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 1.6cqw;
+}
+.bz-status {
+  padding: 1.2cqw 3cqw;
+  border-radius: 99px;
+  background: #0007;
+  border: 1px solid #ffffff2b;
+  font: 500 max(9px, 2.6cqw) Inter, sans-serif;
+  letter-spacing: 0.02em;
+}
+.bz-status.draft,
+.bz-status.finished {
+  background: #f7a82333;
+  border-color: #f7a82366;
+}
+.bz-card-plat svg {
+  width: max(14px, 4.4cqw);
+  height: max(14px, 4.4cqw);
+  filter: drop-shadow(0 1px 4px #0008);
+}
+.bz-card .au-shop-name {
+  top: 24%;
+}
+.bz-card .au-shop-name b {
+  font-size: max(14px, 5.4cqw);
+  letter-spacing: -0.03em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bz-card .au-shop-name small {
+  font-size: max(9px, 2.6cqw);
+}
+.bz-card .au-shop-views {
+  bottom: 7%;
+}
+.bz-card .au-shop-views .dk-big {
+  font-size: 8.4cqw;
+}
+.bz-card .au-shop-meta {
+  font-size: max(10px, 2.8cqw);
+}
+.bz-card .au-shop-back b {
+  font-size: max(12px, 3.6cqw);
+}
+.bz-card .au-shop-back small {
+  font-size: max(10px, 2.8cqw);
+}
+
+/* ---- Campaigns board ---- */
+.bz-wallet-opt {
+  border-color: #e7fbb84d;
+  background: #e7fbb80d;
+}
+.bz-wallet-opt:hover {
+  border-color: #e7fbb88c;
+}
+.bz-naira {
+  font: 700 26px/1 Inter, sans-serif;
+  color: #e7fbb8;
+}
+.bz-below {
+  display: grid;
+  gap: 28px;
+}
+.bz-below .cd-h2 {
+  margin: 0;
+}
+.bz-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- Campaign page ---- */
+.bz-static {
+  position: relative;
+  width: clamp(260px, 28vw, 380px);
+  aspect-ratio: 1.5925;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 30px 60px #0009;
+  transform: rotateY(-14deg) rotateX(6deg) rotateZ(-2deg);
+}
+.bz-static.flat {
+  width: 100%;
+  transform: none;
+  box-shadow: 0 20px 40px -20px #0009;
+}
+.bz-warn {
+  margin: 0;
+  color: #f7c35a;
+  font-size: 14px;
+}
+.bz-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 4px 0 0;
+  max-width: 420px;
+}
+.bz-results dt {
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+.bz-results dt.bad {
+  color: #c2410c;
+}
+.bz-results dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.bz-pays {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+.bz-pays li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffffa8;
+}
+.bz-pays li span {
+  display: grid;
+  gap: 2px;
+}
+.bz-pays b {
+  font-weight: 600;
+  font-size: 14px;
+  color: #111;
+}
+.bz-pays small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.bz-sec {
+  display: grid;
+  gap: 14px;
+}
+
+/* ---- New campaign ---- */
+.bz-form {
+  display: grid;
+  align-content: start;
+}
+.bz-form .cd-head {
+  margin-bottom: 20px;
+}
+.bz-preview {
+  display: grid;
+  gap: 8px;
+}
+.bz-break .card {
+  background: #ffffffa6;
+  margin: 0 0 10px;
+}
+.bz-break .odo {
+  color: #111;
+}
+
+/* ---- Fund modal ---- */
+.bz-source {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.bz-source button {
+  all: unset;
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.bz-source button b {
+  font-weight: 600;
+}
+.bz-source button small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.bz-source button.on {
+  border-color: #e7fbb8;
+  background: #e7fbb814;
+}
+.bz-source button:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-amt {
+  all: unset;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  cursor: pointer;
+}
+.bz-amt:hover {
+  background: #ffffff10;
+}
+
+/* ---- Wallet: shop-front wallet cards ---- */
+.bz-wcard {
+  color: #fff;
+}
+.bz-wcard .au-awning {
+  height: 17%;
+}
+.bz-wcard-top {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 30%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bz-wcard-top .wl-num {
+  position: static;
+}
+.bz-wcard-brand {
+  font: 700 max(14px, 5cqw) Inter, sans-serif;
+  letter-spacing: -0.03em;
+}
+.bz-move-row {
+  cursor: default;
+  align-items: center;
+}
+.bz-move-row:hover {
+  border-color: #ffffff1c;
+}
+@media (max-width: 860px) {
+  .bz-static {
+    width: min(78vw, 320px);
+  }
+}
+/* Narrow cards (phones): drop the hashtag line so the title and views keep their room */
+@container (max-width: 320px) {
+  .bz-card .au-shop-name small {
+    display: none;
+  }
+}
+
+/* Business balances run to millions: keep the headline figure inside its column */
+.wl-big.bz-big {
+  font-size: clamp(40px, 5vw, 76px);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.bz-wcard .wl-face-amt .dk-big {
+  font-size: max(22px, 8.6cqw);
+  letter-spacing: -0.04em;
+}
+.bz-wcard .wl-face-amt {
+  right: 6%;
+}
+/* the name moves up beside the card number, so the figure has the whole bottom row */
+.bz-wcard .wl-face-foot {
+  top: 44%;
+  bottom: auto;
+  font-size: max(11px, 3.2cqw);
+}
+.bz-wcard .wl-face-foot small {
+  font-size: max(10px, 2.6cqw);
+}
+@container (max-width: 340px) {
+  .bz-wcard .wl-face-foot {
+    display: none;
+  }
+}
+
+/* ==== New campaign form: numbered groups ==== */
+.bz-group {
+  border: 1px solid #ffffff14;
+  border-radius: 20px;
+  padding: 20px 22px 8px;
+  margin: 0 0 18px;
+  background: #ffffff05;
+  min-width: 0;
+}
+/* float keeps the legend inside the box instead of sitting on the border */
+.bz-group legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.bz-group legend + * {
+  clear: both;
+}
+.bz-group legend > span:last-child {
+  display: grid;
+}
+.bz-group legend b {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.bz-group legend small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.bz-group-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e7fbb8;
+  color: #111;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bz-group .field > span,
+.bz-group .field {
+  font-weight: 500;
+}
+.bz-must {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin: 2px 0 14px;
+  border-radius: 14px;
+  background: #e7fbb80f;
+  border: 1px solid #e7fbb840;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d9d8d4;
+}
+.bz-must b {
+  color: #fff;
+  font-weight: 600;
+}
+.bz-lock {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e7fbb8;
+  color: #111;
+}
+.bz-req {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e7fbb8;
+  margin-left: 4px;
+}
+/* On/off switch */
+.bz-switch {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.bz-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.bz-switch-ui {
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  background: #ffffff26;
+  transition: background 0.2s ease;
+}
+.bz-switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+.bz-switch input:checked + .bz-switch-ui {
+  background: #4cd28c;
+}
+.bz-switch input:checked + .bz-switch-ui::after {
+  transform: translateX(18px);
+}
+.bz-switch input:focus-visible + .bz-switch-ui {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-switch > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.bz-switch b {
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.bz-switch small {
+  font-size: 13px;
+  color: var(--mute);
+  line-height: 1.4;
+}
+.bz-uploads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 32px;
+  margin-bottom: 16px;
+}
+.bz-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.bz-city {
+  all: unset;
+  padding: 7px 13px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.bz-city.on {
+  background: #e7fbb8;
+  border-color: #e7fbb8;
+  color: #111;
+}
+.bz-city:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-group .chips-row {
+  margin: 10px 0 8px;
+}
+.bz-group > small.mute {
+  display: block;
+  margin-bottom: 14px;
+}
+@media (max-width: 700px) {
+  .bz-group {
+    padding: 16px 14px 6px;
+  }
+}
+
+/* Video length */
+.bz-lens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.bz-len {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.bz-len b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 15px;
+}
+.bz-len small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+.bz-len.on {
+  border-color: #e7fbb8;
+  background: rgba(231, 251, 184, 0.08);
+}
+.bz-len:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-best {
+  font-style: normal;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #e7fbb8;
+  color: #111;
+  font-weight: 400;
+}
+.bz-advice {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+.bz-advice b {
+  color: var(--fg, inherit);
+  font-weight: 500;
+}
+
+/* State dropdown */
+.sp {
+  position: relative;
+  margin-top: 6px;
+}
+.sp-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+}
+.sp-btn[aria-expanded="true"],
+.sp-btn:focus-visible {
+  border-color: #e7fbb8;
+}
+.sp-sum {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-pop {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  background: #17171a;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: sp-in 0.16s ease-out;
+}
+@keyframes sp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.sp .sp-search {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 14px;
+}
+.sp-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sp-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14.5px;
+}
+.sp-list label:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.sp-list input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.sp-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid var(--mute);
+  display: grid;
+  place-items: center;
+}
+.sp-list label.on .sp-check {
+  background: #e7fbb8;
+  border-color: #e7fbb8;
+}
+.sp-list label.on .sp-check::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border: solid #111;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.sp-list label:has(input:focus-visible) {
+  outline: 2px solid #e7fbb8;
+}
+.sp-none {
+  padding: 10px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.sp-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+}
+.sp-done {
+  all: unset;
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: #e7fbb8;
+  color: #111;
+}
+.sp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sp-chip {
+  all: unset;
+  cursor: pointer;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: rgba(231, 251, 184, 0.12);
+  color: #e7fbb8;
+  font-size: 13px;
+}
+.sp-chip:focus-visible {
+  outline: 2px solid #e7fbb8;
+}
+.sp .sp-search:focus,
+.sp .sp-search:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Verified vs unverified vs flagged views */
+.bz-split {
+  margin-top: 16px;
+  max-width: 420px;
+}
+.bz-split-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+.bz-split-bar span {
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 99px;
+}
+.bz-split .ok {
+  background: #6d5dfc;
+}
+.bz-split .wait {
+  background: #e0b341;
+}
+.bz-split .bad {
+  background: #e2603a;
+}
+.bz-split ul {
+  list-style: none;
+  padding: 0 !important;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 2px;
+}
+.bz-split li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: none !important;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+}
+.bz-split li b {
+  color: #111;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bz-split li i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+.bz-split li small {
+  opacity: 0.75;
+}

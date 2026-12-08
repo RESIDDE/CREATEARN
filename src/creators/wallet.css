@@ -1,0 +1,389 @@
+/* Full-screen dark pages (creator wallet, creator login). */
+html.dark-page,
+html.dark-page body,
+html.dark-app,
+html.dark-app body {
+  background: #0b0b0d;
+  color-scheme: dark;
+}
+/* The app's light-dark() colours flip with color-scheme; tune the dark ones to match */
+html.dark-page,
+html.dark-app {
+  --bg: #0b0b0d;
+  --panel: #141418;
+  --line: #ffffff17;
+  --mute: #9d9c98;
+}
+main.bleed {
+  padding: 0;
+}
+
+/* Creator wallet: full-bleed, card-first, shares the glow cards from components/deck.css. */
+.wl {
+  --wl-tile: #141418;
+  --wl-line: #ffffff14;
+  --wl-dim: #9d9c98;
+  --wl-in: #4cd28c;
+  --wl-held: #f7c35a;
+  --cond: Inter, sans-serif;
+  --mono: Inter, sans-serif;
+  background: #0b0b0d;
+  color: #f4f3f0;
+  min-height: calc(100svh - 92px);
+}
+.wl h2 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.wl-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 11px Inter, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wl-dim);
+}
+.wl-mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.wl-dim {
+  color: var(--wl-dim);
+}
+
+/* ---- Hero: the whole first screen ---- */
+.wl-hero {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
+  height: calc(100svh - 92px);
+  min-height: 600px;
+}
+.wl-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px clamp(20px, 5vw, 72px);
+}
+.wl-side > .wl-label:first-child {
+  margin-bottom: auto;
+}
+.wl-side p {
+  margin: 0;
+}
+.wl-big {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: clamp(56px, 8vw, 110px);
+  line-height: 0.92;
+  color: #fff;
+}
+.wl-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.wl-btn {
+  font: 600 15px Inter, sans-serif;
+  padding: 13px 22px;
+  border-radius: 999px;
+  border: 1px solid #fff;
+  background: #fff;
+  color: #0b0b0d;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.2s ease,
+    opacity 0.2s ease;
+}
+.wl-btn:hover:not(:disabled) {
+  background: #e9e8e4;
+}
+.wl-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.wl-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.wl-btn.ghost {
+  background: transparent;
+  color: #fff;
+  border-color: #ffffff38;
+}
+.wl-btn.ghost:hover {
+  background: #ffffff12;
+}
+
+/* Index of the cards; clicking one spins the deck to it */
+.wl-index {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 28px 0 0;
+  display: grid;
+}
+.wl-index button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--wl-line);
+  color: var(--wl-dim);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.wl-index li:last-child button {
+  border-bottom: 1px solid var(--wl-line);
+}
+.wl-index button:hover,
+.wl-index button[aria-current] {
+  color: #fff;
+}
+.wl-index button[aria-current] .wl-mono {
+  color: var(--wl-in);
+}
+.wl-index button:focus-visible {
+  outline: 2px solid #fff6;
+  outline-offset: 2px;
+}
+.wl-index b {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+/* The deck */
+.wl-stage-wrap {
+  position: relative;
+  min-width: 0;
+}
+.wl-stage {
+  position: absolute;
+  inset: 0;
+}
+.wl-hint {
+  position: absolute;
+  top: 16px;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--wl-dim);
+  pointer-events: none;
+}
+.wl-face {
+  position: absolute;
+  inset: 0;
+}
+.wl-num {
+  position: absolute;
+  top: 9%;
+  left: 6%;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.wl-face-amt {
+  position: absolute;
+  left: 6%;
+  bottom: 9%;
+  display: grid;
+  gap: 5px;
+}
+.wl-face-amt .dk-big {
+  font-size: clamp(26px, 3vw, 40px);
+}
+.wl-face-foot {
+  position: absolute;
+  right: 6%;
+  bottom: 9%;
+  display: grid;
+  justify-items: end;
+  font: 600 13px Inter, sans-serif;
+  text-align: right;
+  max-width: 45%;
+}
+.wl-face-foot small {
+  font: 500 11px Inter, sans-serif;
+  opacity: 0.85;
+  margin-top: 3px;
+}
+.wl-face-back {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 11%;
+  display: grid;
+  gap: 6px;
+}
+.wl-face-back b {
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  white-space: pre;
+}
+.wl-face-back small {
+  font-size: 10px;
+  opacity: 0.75;
+  line-height: 1.4;
+}
+
+/* ---- Below the fold ---- */
+.wl-below {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 8px clamp(20px, 5vw, 72px) 96px;
+  display: grid;
+  gap: 36px;
+}
+.wl-block {
+  border-top: 1px solid var(--wl-line);
+  padding-top: 28px;
+}
+.wl-block h2 .wl-dim {
+  font-weight: 400;
+  font-size: 14px;
+}
+.wl-holds,
+.wl-ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wl-holds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.wl-holds li {
+  background: var(--wl-tile);
+  border: 1px solid var(--wl-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.wl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.wl-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+.wl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f2421b, #f7a823);
+}
+.wl-ledger li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--wl-line);
+}
+.wl-ledger li:last-child {
+  border-bottom: 0;
+}
+.wl-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff0f;
+  color: #fff;
+}
+.wl-ico.in {
+  color: var(--wl-in);
+  background: #4cd28c1a;
+}
+.wl-ico svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wl-what {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.wl-what span {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-what small {
+  color: var(--wl-dim);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-amt {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wl-amt.in {
+  color: var(--wl-in);
+}
+.wl-amt.held {
+  color: var(--wl-held);
+}
+
+@media (max-width: 860px) {
+  .wl-hero {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+  }
+  .wl-side > .wl-label:first-child {
+    margin-bottom: 12px;
+  }
+  .wl-stage-wrap {
+    order: -1;
+    height: min(44svh, 380px);
+  }
+  .wl-hint-wide {
+    display: none;
+  }
+  .wl-side {
+    padding-top: 8px;
+  }
+  .wl-index {
+    margin-top: 12px;
+  }
+}
+.wl-hint-small {
+  display: none;
+}
+@media (max-width: 860px) {
+  .wl-hint-small {
+    display: inline;
+  }
+}

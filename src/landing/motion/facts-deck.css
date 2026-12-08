@@ -1,0 +1,196 @@
+/* Home page facts as a gigs-style 3D deck, on a dark panel */
+.mk-intro.dark {
+  border-right: 0;
+}
+.mk-intro.dark .mk-intro-sub {
+  opacity: 0.55;
+}
+.mk-intro.dark .mk-intro-body {
+  top: 23vh;
+  bottom: 13vh; /* clear of the page's footer links */
+  left: 0;
+  right: 0;
+}
+.mk-fd {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.mk-fd-stage {
+  position: relative;
+  min-height: 0;
+}
+.mk-fd-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 3vw 0 3.4vw;
+}
+.mk-fd-bar-row p {
+  margin: 0;
+  font-size: 14px;
+  color: #ffffffa6;
+}
+.mk-fd-bar-row b {
+  color: #fff;
+  font-weight: 600;
+}
+.mk-fd-btns {
+  display: flex;
+  gap: 8px;
+}
+.mk-fd-btns button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #ffffff2e;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.mk-fd-btns button:hover {
+  background: #ffffff14;
+}
+.mk-fd-btns button:focus-visible {
+  outline: 2px solid #fff8;
+  outline-offset: 2px;
+}
+
+/* ---- The card: shop awning on top, gig-card layout below ---- */
+.mk-fd-card {
+  color: #fff;
+}
+.mk-fd-card .au-awning {
+  height: 15%;
+}
+.mk-fd-top {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 25%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.mk-fd-icon {
+  display: grid;
+  place-items: center;
+  width: max(26px, 13cqw);
+  height: max(26px, 13cqw);
+  border-radius: 50%;
+  background: #fff;
+  color: #111;
+  font: 700 max(12px, 6cqw) Inter, sans-serif;
+}
+.mk-fd-plat {
+  font: 600 max(10px, 4.4cqw) Inter, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 8px #0009;
+  white-space: nowrap;
+}
+.mk-fd-plat span {
+  white-space: nowrap;
+}
+.mk-fd-plat svg {
+  width: max(14px, 6.4cqw);
+  height: max(14px, 6.4cqw);
+  filter: drop-shadow(0 1px 4px #0008);
+}
+.mk-fd-mid {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 42%;
+  display: grid;
+  gap: 1.4cqw;
+}
+.mk-fd-mid small {
+  font-size: max(9px, 3.8cqw);
+  opacity: 0.8;
+}
+.mk-fd-mid b {
+  font-size: max(15px, 8.6cqw);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.mk-fd-tag {
+  justify-self: start;
+  margin-top: 1cqw;
+  padding: 1.2cqw 3cqw;
+  border-radius: 99px;
+  background: #0006;
+  border: 1px solid #ffffff2b;
+  font-size: max(9px, 3.8cqw);
+}
+.mk-fd-foot {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 6%;
+  display: grid;
+  gap: 1cqw;
+}
+.mk-fd-foot .dk-big {
+  font-size: max(22px, 15cqw);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mk-fd-foot .dk-cap {
+  font-size: max(8px, 3.4cqw);
+  line-height: 1.3;
+}
+.mk-fd-bar {
+  margin-top: 2cqw;
+  height: max(3px, 1.4cqw);
+  border-radius: 99px;
+  background: #ffffff2e;
+  overflow: hidden;
+}
+.mk-fd-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8ff0bf, #e7fbb8);
+}
+.mk-fd-back {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 30%;
+  display: grid;
+  gap: 3cqw;
+}
+.mk-fd-back b {
+  font-size: max(14px, 7.4cqw);
+  letter-spacing: -0.03em;
+}
+.mk-fd-back small {
+  font-size: max(10px, 4.6cqw);
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+/* Stacked (phone) layout of the landing page */
+.mk-viewport.is-v .mk-intro.dark {
+  min-height: 100svh;
+}
+.mk-viewport.is-v .mk-intro.dark .mk-intro-body {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  height: 74svh;
+  padding: 0;
+  margin-top: 24px;
+}
+@media (max-width: 860px) {
+  .mk-fd-bar-row {
+    padding: 0 20px;
+  }
+}

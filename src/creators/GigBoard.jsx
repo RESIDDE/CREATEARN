@@ -1,0 +1,473 @@
+import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "../components/EmptyState";
+import { Deck3D } from "../components/Deck3D";
+import { FACES } from "../components/faces";
+import { campaignMoney } from "../lib/payouts";
+import { compact, naira } from "../lib/format";
+import { useMe, useStore } from "../context/StoreContext";
+import { PlatformMark } from "../components/SocialIcons";
+import { campaignPlatforms } from "../lib/social";
+import { CATEGORIES, categoryLabel, categoryOf } from "../lib/categories";
+import { endDateLabel } from "../lib/format";
+import "./dash.css";
+
+const money = (n) => "₦" + compact(n);
+
+/** Label, big condensed title and a line of copy: the head of every creator page. */
+export function CreatorHead({ label, title, children, className = "" }) {
+  return (
+    <header className={"cd-head " + className}>
+      <span className="cd-label">{label}</span>
+      <h1>{title}</h1>
+      {children && <p className="cd-dim">{children}</p>}
+    </header>
+  );
+}
+
+/** Front of a gig card: business, title, hashtag, pay rate and how much of the pool is left. */
+export function GigFront({ g, i = 0 }) {
+  const vars = { "--a": g.face[0], "--b": g.face[1], "--c": g.face[2], "--delay": `${-i * 1.4}s` };
+  return (
+    <div className="cd-gig" style={vars}>
+      <span className="dk-art" />
+      <span className="dk-sheen" />
+      <span className="cd-gig-top">
+        <span className="cd-avatar">{(g.b?.name || "?").slice(0, 1)}</span>
+        <PlatformMark platforms={campaignPlatforms(g.c)} className="cd-plat" stack />
+      </span>
+      <span className="cd-gig-mid">
+        <small className="dk-mono">{g.b?.name}</small>
+        <b>{g.c.title}</b>
+        <span className="cd-tag dk-mono">{g.c.hashtag}</span>
+      </span>
+      <span className="cd-gig-foot">
+        <span className="cd-rate">
+          <span className="dk-big">{naira(g.c.rate)}</span>
+          <small className="dk-cap">per 1,000 views</small>
+        </span>
+        <span className="cd-gig-bar">
+          <i style={{ width: `${100 - g.m.usedPct}%` }} />
+        </span>
+        <span className="cd-gig-meta dk-mono">
+          <span>{money(g.m.left)} left</span>
+          <span>{g.earned == null ? `${g.c.hashtag}` : `you ${money(g.earned)}`}</span>
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** A gig's card colours: the same ones it has on the gigs deck. */
+export function gigFace(db, campaignId) {
+  const live = db.campaigns.filter((c) => c.status === "active").sort((a, b) => b.createdAt - a.createdAt);
+  const i = Math.max(0, live.findIndex((c) => c.id === campaignId));
+  return FACES[i % FACES.length];
+}
+
+/**
+ * Open gigs as a turning deck of tall cards, like the creator log-in screen.
+ * The front card's details sit beside it; tap a card (or "Open gig") to open it.
+ * Every gig is also listed underneath for a quick scan.
+ */
+export function GigBoard({ go }) {
+  const { db } = useStore();
+  const me = useMe();
+  const deck = useRef(null);
+  const [active, setActive] = useState(0);
+  const connected = Object.keys(me.accounts).length > 0;
+
+  const gigs = db.campaigns
+    .filter((c) => c.status === "active")
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((c, i) => {
+      const m = campaignMoney(c, db.subs);
+      const b = db.businesses.find((x) => x.id === c.businessId);
+      const earned = db.subs.filter((s) => s.campaignId === c.id && s.creatorId === me.id).reduce((a, s) => a + s.pay, 0);
+      return { c, b, m, earned, cap: (m.pool * c.capPct) / 100, face: FACES[i % FACES.length] };
+    });
+  const open = (g) => go("gig", { id: g.c.id });
+
+  if (!gigs.length)
+    return (
+      <div className="cd-page">
+        <CreatorHead label="Gigs" title="Open gigs" />
+        <EmptyState title="No live gigs right now">New campaigns show up here as soon as a business funds them.</EmptyState>
+      </div>
+    );
+
+  // The deck needs a few cards to fold nicely; repeat short lists.
+  const cards = [...gigs];
+  while (cards.length < 5) cards.push(...gigs.slice(0, 5 - cards.length));
+  const cur = cards[active] || cards[0];
+  const vars = (g, i) => ({ "--a": g.face[0], "--b": g.face[1], "--c": g.face[2], "--delay": `${-i * 1.4}s` });
+
+  return (
+    <div className="cd">
+      <section className="cd-hero">
+        <div className="cd-side">
+          <CreatorHead label={`Gigs · ${gigs.length} live`} title="Open gigs" className="soft">
+            Pick a gig, post a video with its hashtag, then submit it. You're paid for every 1,000 verified views.
+          </CreatorHead>
+
+          {!connected && (
+            <button className="cd-opt cd-connect" onClick={() => go("profile")}>
+              <span className="cd-opt-logo">
+                <PlatformMark platforms={["TikTok", "Instagram"]} named={false} size={24} />
+              </span>
+              <span className="cd-opt-text">
+                <span className="cd-opt-label">
+                  <b>Connect TikTok or Instagram</b> <small>(first step)</small>
+                </span>
+                <span className="cd-opt-desc">We read your real view counts from there.</span>
+              </span>
+              <span className="cd-opt-go" aria-hidden="true">→</span>
+            </button>
+          )}
+
+          {/* The front card, in words, as a soft option card */}
+          <div className="cd-focus" aria-live="polite">
+            <span className="cd-focus-cap">In the spotlight</span>
+            <div className="cd-focus-card">
+              <div className="cd-focus-row">
+                <span className="cd-opt-logo">
+                  <PlatformMark platforms={campaignPlatforms(cur.c)} named={false} size={24} />
+                </span>
+                <span className="cd-opt-text">
+                  <span className="cd-opt-label">
+                    <b>{cur.c.title}</b> <small>({cur.b?.name})</small>
+                  </span>
+                  <span className="cd-opt-desc">
+                    {[cur.b?.area, `${naira(cur.c.rate)} per 1,000 views`, cur.c.hashtag].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </div>
+              <div className="cd-pool">
+                <div className="cd-bar thin">
+                  <i style={{ width: `${100 - cur.m.usedPct}%` }} />
+                </div>
+                <span className="cd-opt-desc">
+                  {naira(cur.m.left)} left in the pool · you {naira(cur.earned)} of {naira(cur.cap)} max
+                </span>
+              </div>
+              <div className="cd-btns">
+                <button className="cd-btn sm" onClick={() => open(cur)}>
+                  Open gig
+                </button>
+                <button className="cd-btn sm ghost" onClick={() => deck.current?.next()}>
+                  Next gig
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="cd-stage-wrap">
+          <Deck3D
+            ref={deck}
+            className="cd-stage"
+            axis="x"
+            aspect={9 / 16}
+            fill={0.3}
+            fillSmall={0.5}
+            maxW={300}
+            autoplay={4500}
+            items={cards}
+            onActive={setActive}
+            onSelect={(i) => open(cards[i])}
+            label="Open gigs. Swipe, scroll or use the arrow keys; press Enter or tap the front card to open it."
+            renderFront={(g, i) => <GigFront g={g} i={i} />}
+            renderBack={(g, i) => (
+              <div className="cd-gig" style={vars(g, i)}>
+                <span className="dk-blur" />
+                <span className="cd-gig-back dk-mono">
+                  <b>The brief</b>
+                  <small>{g.c.brief}</small>
+                  {g.c.materials && <small>Provided: {g.c.materials}</small>}
+                </span>
+              </div>
+            )}
+          />
+          <p className="cd-hint cd-mono" aria-hidden="true">
+            <span className="cd-wide">Scroll or drag · click a card to open it</span>
+            <span className="cd-small">Swipe · tap a card to open it</span>
+          </p>
+        </div>
+      </section>
+
+      <AllGigs gigs={gigs} me={me} db={db} cur={cur} open={open} />
+    </div>
+  );
+}
+GigBoard.bleed = true;
+
+const PER_PAGE = 6;
+const SORTS = [
+  ["new", "Newest"],
+  ["pool", "Most left to earn"],
+  ["ending", "Ending soon"],
+];
+
+const NO_FILTERS = { cat: "all", plat: "any", mine: false, sort: "new" };
+const PLATS = [
+  ["any", "Any app"],
+  ["TikTok", "TikTok"],
+  ["Instagram", "Instagram"],
+];
+
+/** Gigs that pass the search and filters, in the chosen order. */
+function applyFilters(list, f, words, me) {
+  const inMyState = (g) => !g.c.states?.length || (me.state && g.c.states.includes(me.state));
+  return list
+    .filter((g) => f.cat === "all" || g.cat === f.cat)
+    .filter((g) => f.plat === "any" || campaignPlatforms(g.c).includes(f.plat))
+    .filter((g) => !f.mine || inMyState(g))
+    .filter((g) => !words || [g.c.title, g.b?.name, ...(g.c.hashtags || [g.c.hashtag])].join(" ").toLowerCase().includes(words))
+    .sort((a, b) =>
+      f.sort === "pool"
+        ? b.m.left - a.m.left
+        : f.sort === "ending"
+          ? (a.c.endDate ? Date.parse(a.c.endDate) : Infinity) - (b.c.endDate ? Date.parse(b.c.endDate) : Infinity)
+          : b.c.createdAt - a.c.createdAt,
+    );
+}
+
+const FilterIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </svg>
+);
+
+/**
+ * Every live gig, searchable, a page at a time. Filters (category, app, state, sort) live behind
+ * one filter button: pick them in the panel, tap "Show", and the panel closes on the result.
+ */
+function AllGigs({ gigs, me, db, cur, open }) {
+  const [q, setQ] = useState("");
+  const [f, setF] = useState(NO_FILTERS); // applied
+  const [draft, setDraft] = useState(NO_FILTERS); // being picked in the panel
+  const [panel, setPanel] = useState(false);
+  const [page, setPage] = useState(1);
+  const top = useRef(null);
+  const btn = useRef(null);
+  const box = useRef(null);
+
+  const withCat = gigs.map((g) => ({ ...g, cat: categoryOf(g.c, db) }));
+  const counts = withCat.reduce((a, g) => ({ ...a, [g.cat]: (a[g.cat] || 0) + 1 }), {});
+  const cats = CATEGORIES.filter((c) => counts[c.key]);
+  const words = q.trim().toLowerCase();
+  const shown = applyFilters(withCat, f, words, me);
+  const preview = applyFilters(withCat, draft, words, me).length;
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const p = Math.min(page, pages);
+  const list = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
+
+  // The filters in use, as removable tags under the search.
+  const active = [
+    f.cat !== "all" && ["cat", categoryLabel(f.cat)],
+    f.plat !== "any" && ["plat", f.plat],
+    f.mine && ["mine", `Viewers in ${me.state}`],
+    f.sort !== "new" && ["sort", SORTS.find(([k]) => k === f.sort)[1]],
+  ].filter(Boolean);
+
+  const openPanel = () => {
+    setDraft(f);
+    setPanel(true);
+  };
+  const apply = (next) => {
+    setF(next);
+    setPage(1);
+    setPanel(false);
+    btn.current?.focus();
+  };
+  const goPage = (n) => {
+    setPage(n);
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useEffect(() => {
+    if (!panel) return;
+    const esc = (e) => e.key === "Escape" && (setPanel(false), btn.current?.focus());
+    const away = (e) => !box.current?.contains(e.target) && !btn.current?.contains(e.target) && setPanel(false);
+    document.addEventListener("keydown", esc);
+    document.addEventListener("pointerdown", away);
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.removeEventListener("pointerdown", away);
+    };
+  }, [panel]);
+
+  const pick = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
+
+  return (
+    <section className="cd-below" ref={top} aria-labelledby="all-gigs">
+      <div className="gf-head">
+        <h2 className="cd-h2" id="all-gigs">
+          All gigs <small>{shown.length === gigs.length ? gigs.length : `${shown.length} of ${gigs.length}`}</small>
+        </h2>
+        <div className="gf-tools">
+          <label className="gf-search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search gigs, businesses, hashtags"
+              aria-label="Search gigs"
+            />
+          </label>
+          <div className="gf-anchor">
+            <button
+              ref={btn}
+              type="button"
+              className={"gf-btn" + (active.length ? " on" : "")}
+              onClick={() => (panel ? setPanel(false) : openPanel())}
+              aria-expanded={panel}
+              aria-controls="gf-panel"
+              aria-label={active.length ? `Filters, ${active.length} on` : "Filters"}
+            >
+              <FilterIcon />
+              <span className="gf-btn-text">Filters</span>
+              {active.length > 0 && <i className="gf-badge">{active.length}</i>}
+            </button>
+
+            {panel && (
+              <>
+                <div className="gf-scrim" aria-hidden="true" />
+                <div className="gf-panel" id="gf-panel" ref={box} role="dialog" aria-label="Filter gigs">
+                  <div className="gf-panel-head">
+                    <b>Filter gigs</b>
+                    <button type="button" className="gf-x" onClick={() => setPanel(false)} aria-label="Close filters">
+                      ×
+                    </button>
+                  </div>
+
+                  <fieldset className="gf-group">
+                    <legend>Category</legend>
+                    <div className="gf-cats">
+                      <button type="button" aria-pressed={draft.cat === "all"} className={"gf-cat" + (draft.cat === "all" ? " on" : "")} onClick={() => pick("cat", "all")}>
+                        All <small>{gigs.length}</small>
+                      </button>
+                      {cats.map((c) => (
+                        <button type="button" aria-pressed={draft.cat === c.key} key={c.key} className={"gf-cat" + (draft.cat === c.key ? " on" : "")} onClick={() => pick("cat", c.key)}>
+                          {c.label} <small>{counts[c.key]}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="gf-group">
+                    <legend>App</legend>
+                    <div className="gf-seg">
+                      {PLATS.map(([k, l]) => (
+                        <button type="button" aria-pressed={draft.plat === k} key={k} className={draft.plat === k ? "on" : ""} onClick={() => pick("plat", k)}>
+                          {k !== "any" && <PlatformMark platforms={[k]} named={false} size={14} />}
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="gf-group">
+                    <legend>Where viewers are</legend>
+                    <label className={"gf-toggle" + (draft.mine ? " on" : "")}>
+                      <input type="checkbox" checked={draft.mine} disabled={!me.state} onChange={(e) => pick("mine", e.target.checked)} />
+                      <span className="gf-toggle-ui" aria-hidden="true" />
+                      {me.state ? `Only gigs for viewers in ${me.state}` : "Confirm your state on Profile to use this"}
+                    </label>
+                  </fieldset>
+
+                  <fieldset className="gf-group">
+                    <legend>Sort by</legend>
+                    <div className="gf-seg">
+                      {SORTS.map(([k, l]) => (
+                        <button type="button" aria-pressed={draft.sort === k} key={k} className={draft.sort === k ? "on" : ""} onClick={() => pick("sort", k)}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div className="gf-panel-foot">
+                    <button type="button" className="gf-reset" onClick={() => setDraft(NO_FILTERS)}>
+                      Reset
+                    </button>
+                    <button type="button" className="cd-btn" onClick={() => apply(draft)} disabled={!preview}>
+                      {preview ? `Show ${preview} gig${preview === 1 ? "" : "s"}` : "No gigs match"}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {active.length > 0 && (
+        <div className="gf-active" aria-label="Filters in use">
+          {active.map(([k, l]) => (
+            <button type="button" key={k} className="gf-tag" onClick={() => apply({ ...f, [k]: NO_FILTERS[k] })} aria-label={`Remove filter: ${l}`}>
+              {l} <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          <button type="button" className="gf-clear" onClick={() => apply(NO_FILTERS)}>
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {list.length ? (
+        <ul className="cd-list">
+          {list.map((g) => {
+            const on = cur.c.id === g.c.id;
+            return (
+              <li key={g.c.id}>
+                <button className={"cd-opt" + (on ? " on" : "")} onClick={() => open(g)}>
+                  <span className="cd-opt-logo">
+                    <PlatformMark platforms={campaignPlatforms(g.c)} named={false} size={24} />
+                  </span>
+                  <span className="cd-opt-text">
+                    <span className="cd-opt-label">
+                      <b>{g.c.title}</b> <small>({g.b?.name})</small>
+                    </span>
+                    <span className="cd-opt-desc">
+                      {categoryLabel(g.cat)} · {naira(g.c.rate)} per 1,000 views · {naira(g.m.left)} left
+                      {g.c.endDate ? ` · ${endDateLabel(g.c.endDate)}` : ""}
+                    </span>
+                  </span>
+                  <span className="cd-opt-radio" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="gf-none">No gigs match {words ? `“${q.trim()}”` : "these filters"} yet. Try another search, or clear the filters.</p>
+      )}
+
+      {pages > 1 && (
+        <nav className="gf-pages" aria-label="Gig pages">
+          <button type="button" className="gf-pg" onClick={() => goPage(p - 1)} disabled={p === 1} aria-label="Previous page">
+            ←
+          </button>
+          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+            <button type="button" key={n} className={"gf-pg" + (n === p ? " on" : "")} aria-current={n === p ? "page" : undefined} onClick={() => goPage(n)}>
+              {n}
+            </button>
+          ))}
+          <button type="button" className="gf-pg" onClick={() => goPage(p + 1)} disabled={p === pages} aria-label="Next page">
+            →
+          </button>
+          <span className="gf-range">
+            {(p - 1) * PER_PAGE + 1}–{Math.min(p * PER_PAGE, shown.length)} of {shown.length}
+          </span>
+        </nav>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,218 @@
+import { useRef, useState } from "react";
+import { Deck3D } from "../components/Deck3D";
+import { PlatformMark } from "../components/SocialIcons";
+import { SHOP_EXAMPLES, ShopBack, ShopFront } from "../components/ShopCards";
+import { CreatorHead } from "../creators/GigBoard";
+import { bizWallet } from "../lib/payouts";
+import { compact, naira } from "../lib/format";
+import { campaignPlatforms } from "../lib/social";
+import { useMe, useStore } from "../context/StoreContext";
+import { CategoryPicker } from "../components/CategoryPicker";
+import { categoryLabel } from "../lib/categories";
+import { CampaignBack, CampaignFront, STATUS, campaignView } from "./CampaignCard";
+import "../creators/dash.css";
+import "./biz.css";
+
+/**
+ * The business home: its campaigns as a deck of shop-front cards (like the creator gigs screen),
+ * the wallet and the front campaign beside it, totals and a list below.
+ */
+export function CampaignList({ go }) {
+  const { db, setBusinessCategory } = useStore();
+  const me = useMe();
+  const [catOpen, setCatOpen] = useState(false);
+  const deck = useRef(null);
+  const [active, setActive] = useState(0);
+  const w = bizWallet(db.session.id, db);
+  const views = db.campaigns
+    .filter((c) => c.businessId === db.session.id)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((c, i) => campaignView(db, c, i));
+  const open = (v) => go("campaign", { id: v.c.id });
+  const live = views.filter((v) => v.c.status === "active").length;
+
+  // The deck needs a few cards to fold nicely; repeat short lists. With no campaigns, show examples.
+  const cards = [...views];
+  while (cards.length && cards.length < 5) cards.push(...views.slice(0, 5 - cards.length));
+  const cur = cards[active] || cards[0];
+
+  return (
+    <div className="cd">
+      <section className="cd-hero">
+        <div className="cd-side">
+          <CreatorHead label={`Campaigns · ${live} live`} title={views.length ? "Your campaigns" : `Welcome, ${me?.name}`} className="soft">
+            {views.length
+              ? "Every campaign is a shop front on Createarn. Fund one from your wallet and creators start posting."
+              : "Write a brief, fund it from your wallet, and Nigerian creators start posting about your business."}
+          </CreatorHead>
+
+          <button className="cd-opt bz-wallet-opt" onClick={() => go("wallet")}>
+            <span className="cd-opt-logo bz-naira" aria-hidden="true">
+              ₦
+            </span>
+            <span className="cd-opt-text">
+              <span className="cd-opt-label">
+                <b>{naira(w.balance)}</b> <small>(in your wallet)</small>
+              </span>
+              <span className="cd-opt-desc">
+                {w.balance > 0 ? "Ready to move into any campaign." : "Fund your wallet once, then top up campaigns in a tap."}
+              </span>
+            </span>
+            <span className="cd-opt-go" aria-hidden="true">
+              →
+            </span>
+          </button>
+
+          <div className={"bz-cat" + (catOpen || !me?.category ? " open" : "")}>
+            <button type="button" className="cd-opt bz-cat-opt" onClick={() => setCatOpen((o) => !o)} aria-expanded={catOpen || !me?.category}>
+              <span className="cd-opt-logo bz-naira" aria-hidden="true">
+                ◇
+              </span>
+              <span className="cd-opt-text">
+                <span className="cd-opt-label">
+                  <b>{me?.category ? categoryLabel(me.category) : "Pick your category"}</b> <small>(business category)</small>
+                </span>
+                <span className="cd-opt-desc">Creators filter gigs by category. New campaigns use this one.</span>
+              </span>
+              <span className="cd-opt-go" aria-hidden="true">
+                {catOpen ? "×" : "✎"}
+              </span>
+            </button>
+            {(catOpen || !me?.category) && (
+              <CategoryPicker
+                value={me?.category}
+                onChange={(v) => {
+                  setBusinessCategory(v);
+                  setCatOpen(false);
+                }}
+                className="dark"
+              />
+            )}
+          </div>
+
+          {cur ? (
+            <div className="cd-focus" aria-live="polite">
+              <span className="cd-focus-cap">In the spotlight</span>
+              <div className="cd-focus-card">
+                <div className="cd-focus-row">
+                  <span className="cd-opt-logo">
+                    <PlatformMark platforms={campaignPlatforms(cur.c)} named={false} size={18} />
+                  </span>
+                  <span className="cd-opt-text">
+                    <span className="cd-opt-label">
+                      <b>{cur.c.title}</b> <small>({STATUS[cur.c.status]})</small>
+                    </span>
+                    <span className="cd-opt-desc">
+                      {cur.c.hashtag} · {compact(cur.views)} verified views
+                    </span>
+                  </span>
+                </div>
+                <div className="cd-pool">
+                  <div className="cd-bar thin">
+                    <i style={{ width: `${100 - cur.m.usedPct}%` }} />
+                  </div>
+                  <span className="cd-opt-desc">
+                    {cur.c.funded ? `${naira(cur.m.left)} left of ${naira(cur.m.pool)} · ${cur.creators} creators` : "Not funded yet – creators can't see it."}
+                  </span>
+                </div>
+                <div className="cd-btns">
+                  <button className="cd-btn sm" onClick={() => open(cur)}>
+                    Open campaign
+                  </button>
+                  <button className="cd-btn sm ghost" onClick={() => deck.current?.next()}>
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="cd-btns">
+              <button className="cd-btn" onClick={() => go("new-campaign")}>
+                Create your first campaign
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="cd-stage-wrap">
+          {cards.length ? (
+            <Deck3D
+              ref={deck}
+              className="cd-stage bz-stage"
+              axis="y"
+              fill={0.46}
+              axisSmall="x"
+              fillSmall={0.58}
+              maxW={440}
+              autoplay={4200}
+              items={cards}
+              onActive={setActive}
+              onSelect={(i) => open(cards[i])}
+              label="Your campaigns. Scroll, drag or use the arrow keys; press Enter or click the front card to open it."
+              renderFront={(v, i) => <CampaignFront v={v} i={i} />}
+              renderBack={(v, i) => <CampaignBack v={v} i={i} />}
+            />
+          ) : (
+            <Deck3D
+              className="cd-stage bz-stage"
+              axis="y"
+              fill={0.46}
+              axisSmall="x"
+              fillSmall={0.58}
+              maxW={440}
+              autoplay={3200}
+              items={SHOP_EXAMPLES}
+              label="Example campaigns from other businesses."
+              renderFront={ShopFront}
+              renderBack={ShopBack}
+            />
+          )}
+          <p className="cd-hint cd-mono" aria-hidden="true">
+            <span className="cd-wide">{cards.length ? "Scroll or drag · click a card to open it" : "Example campaigns from other businesses"}</span>
+            <span className="cd-small">{cards.length ? "Swipe · tap a card to open it" : "Example campaigns"}</span>
+          </p>
+        </div>
+      </section>
+
+      <section className="cd-below bz-below">
+
+        {views.length > 0 && (
+          <>
+            <div className="bz-list-head">
+              <h2 className="cd-h2">All campaigns</h2>
+              <button className="cd-btn sm" onClick={() => go("new-campaign")}>
+                New campaign
+              </button>
+            </div>
+            <ul className="cd-list">
+              {views.map((v) => {
+                const on = cur?.c.id === v.c.id;
+                return (
+                  <li key={v.c.id}>
+                    <button className={"cd-opt" + (on ? " on" : "")} onClick={() => open(v)}>
+                      <span className="cd-opt-logo">
+                        <PlatformMark platforms={campaignPlatforms(v.c)} named={false} size={24} />
+                      </span>
+                      <span className="cd-opt-text">
+                        <span className="cd-opt-label">
+                          <b>{v.c.title}</b> <small>({STATUS[v.c.status]})</small>
+                        </span>
+                        <span className="cd-opt-desc">
+                          {v.c.funded
+                            ? `${naira(v.m.left)} left · ${compact(v.views)} verified views · ${v.creators} creators`
+                            : "Not funded yet – creators can't see it until you fund it."}
+                        </span>
+                      </span>
+                      <span className="cd-opt-radio" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+CampaignList.bleed = true;
