@@ -275,7 +275,6 @@ function PostDeck() {
               <span className="dk-sheen" />
               <span className="au-post-top">
                 <Icon size={22} />
-                <span className="au-post-brand"><Logo size={20} /></span>
               </span>
               <span className="au-play" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
