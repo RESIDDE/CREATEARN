@@ -533,3 +533,14 @@
 .au-stage.au-stage-y {
   bottom: 96px;
 }
+
+/* Phones: the cards are small, so the logo on them is too (desktop keeps the full size) */
+@media (max-width: 860px) {
+  .au-post-brand {
+    font-size: 11px;
+  }
+  .au-post-brand .logo-mark {
+    width: 13px;
+    height: 13px;
+  }
+}
