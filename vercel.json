@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/auth/tiktok/callback", "destination": "/api/tiktok/callback" }]
+}

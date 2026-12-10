@@ -1,7 +1,9 @@
 // Sections shared between the marketing pages.
 import { useCallback, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { campaignMoney, walletFor } from "../lib/payouts";
+import { campaignMoney, viewsFor, walletFor } from "../lib/payouts";
+import { AdCompare } from "../components/AdCompare";
+import { MoneyInput } from "../components/MoneyInput";
 import { compact, naira, shortDate } from "../lib/format";
 import { SubChip } from "../components/Chips";
 import { useNavigate } from "./motion/Transition";
@@ -15,7 +17,7 @@ import { KeepRolling } from "./motion/KeepRolling";
 import { Scramble } from "./motion/Scramble";
 import { HalftoneTitle } from "./motion/HalftoneTitle";
 import { LayeredText } from "./motion/LayeredText";
-import { C, CHECKS, DEFAULT_CAP, DEFAULT_FEE, EXAMPLE_BUDGET, EXAMPLE_RATE, FAQ, RULES, STEPS } from "./content";
+import { C, CHECKS, DEFAULT_CAP, DEFAULT_FEE, EXAMPLE_BUDGET, EXAMPLE_RATE, FAQ, MIN_FUNDING, RULES, STEPS } from "./content";
 
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
@@ -183,30 +185,50 @@ export function PointsPanel({ kicker, title, points, w = "64vw", shapes = [] }) 
   );
 }
 
+const BUDGETS = [50000, 100000, 500000, 1000000, 5000000];
+const short = (n) => "₦" + (n >= 1e6 ? n / 1e6 + "M" : n / 1e3 + "K");
+
+/** Type any budget and see the views it buys here vs on TikTok and Instagram ads. */
 export function MoneyPanel() {
+  const [amount, setAmount] = useState(EXAMPLE_BUDGET);
+  const shown = Math.min(amount || 0, 1e10);
   return (
-    <Panel w="96vw" bg={C.cream} fg={C.ink} className="mk-money" label="Where the money goes">
+    <Panel w="96vw" bg={C.cream} fg={C.ink} className="mk-money" label="What your budget gets you">
       <Shape kind="circle" color={C.amber} size="30vh" x="76%" y="-9vh" speed={0.12} moon={["-14%", "92%"]} />
       <Shape kind="triangle" color={C.sky} size="18vh" x="86%" y="66vh" speed={-0.08} rotate={18} />
       <div className="mk-pad">
-        <BlockTitle lines={["Where a", `${naira(EXAMPLE_BUDGET)} campaign goes`]} align="left" size="clamp(40px, 7.6vh, 88px)" />
-        <MoneyBreakdown />
+        <BlockTitle lines={["What your", "budget gets you"]} align="left" size="clamp(40px, 7.6vh, 88px)" />
+        <div className="mk-calc mk-up" style={{ "--d": 2 }}>
+          <label htmlFor="mk-budget">Try any budget</label>
+          <div className="mk-calc-row">
+            <MoneyInput id="mk-budget" value={amount} onChange={setAmount} />
+            <div className="mk-calc-chips" role="group" aria-label="Example budgets">
+              {BUDGETS.map((b) => (
+                <button type="button" key={b} className={amount === b ? "on" : ""} aria-pressed={amount === b} onClick={() => setAmount(b)}>
+                  {short(b)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {amount > 0 && amount < MIN_FUNDING && <small>Campaigns start at {naira(MIN_FUNDING)}.</small>}
+        </div>
+        <MoneyBreakdown amount={shown} />
       </div>
     </Panel>
   );
 }
 
-export function MoneyBreakdown({ compactView }) {
-  const pool = EXAMPLE_BUDGET * (1 - DEFAULT_FEE / 100);
+export function MoneyBreakdown({ compactView, amount = EXAMPLE_BUDGET }) {
+  const views = viewsFor(amount, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE });
   const items = [
-    [naira(pool), "Goes to creators", "Paid out only for verified views", true],
-    [`≈ ${compact((pool / EXAMPLE_RATE) * 1000)}`, "Verified views", `at ${naira(EXAMPLE_RATE)} per 1,000 views`],
-    [naira((pool * DEFAULT_CAP) / 100), "Max per creator", `${DEFAULT_CAP}% cap so the budget reaches more people`],
+    [amount >= 1e6 ? "₦" + +(amount / 1e6).toFixed(2) + "M" : naira(amount), "Your budget", "Spent only on views that pass our checks", true],
+    [`≈ ${compact(views)}`, "Verified views", "Real people in Nigeria watching"],
+    [`${DEFAULT_CAP}%`, "Max per creator", "So your budget reaches more people"],
   ];
   return (
     <div className={"mk-moneybox" + (compactView ? " is-compact" : "")}>
       <div className="mk-money-bar mk-up" style={{ "--d": 2 }} aria-hidden="true">
-        <b style={{ "--to": `${100 - DEFAULT_FEE}%` }} />
+        <b style={{ "--to": "100%" }} />
       </div>
       <div className="mk-money-grid">
         {items.map(([v, l, n, on], i) => (
@@ -217,10 +239,78 @@ export function MoneyBreakdown({ compactView }) {
           </div>
         ))}
       </div>
-      <p className="fee-note mk-up" style={{ "--d": 7 }}>
-        Includes our {DEFAULT_FEE}% service fee
-      </p>
+      {!compactView && (
+        <div className="mk-up" style={{ "--d": 7 }}>
+          {amount > 0 ? (
+            <AdCompare amount={amount} views={views} className="mk-adc" title="Compared with running ads" />
+          ) : (
+            <p className="mk-adc-empty">Type a budget to compare it with ads.</p>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** "If 100 creators join, who gets what?" – a worked example. */
+const SHARE_EXAMPLE = [
+  ["Ada", 180000],
+  ["Tunde", 64000],
+  ["Zainab", 22000],
+  ["Emeka", 3000],
+];
+export function SharePanel() {
+  const cap = DEFAULT_CAP;
+  return (
+    <Panel w="104vw" bg={C.ink} fg={C.cream} className="mk-share dark" label="How creators share a budget">
+      <Shape kind="circle" color={C.violet} size="34vh" x="82%" y="-10vh" speed={0.1} moon={["-10%", "92%"]} />
+      <div className="mk-pad mk-share-grid">
+        <div>
+          <BlockTitle lines={["100 creators,", "one budget"]} align="left" size="clamp(38px, 7.2vh, 84px)" />
+          <p className="mk-lead mk-up" style={{ "--d": 2 }}>
+            The budget isn't split evenly. Every creator is paid for the verified views on their own videos, so the
+            money follows the videos people actually watch.
+          </p>
+          <ol className="mk-share-rules">
+            {[
+              ["Paid per view", `Each creator earns ${naira(EXAMPLE_RATE)} for every 1,000 views that pass our checks. Ten times the views means ten times the pay.`],
+              ["First come, first paid", "Videos are paid as soon as they're verified, in the order they come in, until the budget is used up."],
+              [`No one takes more than ${cap}%`, `One creator can earn at most ${cap}% of what a campaign pays out, so the money always reaches at least ${Math.ceil(100 / cap)} creators, and usually many more.`],
+              ["Nobody posts for nothing", "Creators see how much is left before they film. When the budget runs out, the gig closes."],
+            ].map(([t, d], i) => (
+              <li className="mk-up" style={{ "--d": i + 3 }} key={t}>
+                <b>{t}</b>
+                <span>{d}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="mk-share-card mk-up" style={{ "--d": 4 }}>
+          <span className="mk-share-badge">Example · 100 creators join</span>
+          <ul>
+            {SHARE_EXAMPLE.map(([name, v]) => (
+              <li key={name}>
+                <span>
+                  <b>{name}</b>
+                  <small>{compact(v)} verified views</small>
+                </span>
+                <i aria-hidden="true">
+                  <em style={{ width: `${(v / SHARE_EXAMPLE[0][1]) * 100}%` }} />
+                </i>
+                <strong>{naira((v / 1000) * EXAMPLE_RATE)}</strong>
+              </li>
+            ))}
+            <li className="more">
+              <span>
+                <b>+ 96 more creators</b>
+                <small>each paid for their own views</small>
+              </span>
+            </li>
+          </ul>
+          <p>Ada's video got the most real views, so she earns the most. Emeka's got fewer, so he earns less, but every verified view is paid.</p>
+        </div>
+      </div>
+    </Panel>
   );
 }
 
@@ -229,14 +319,38 @@ export function FaqPanel() {
     <Panel w="66vw" bg={C.paper} fg={C.ink} className="mk-faq" label="Questions">
       <div className="mk-pad" data-scroll-y>
         <BlockTitle lines={["Good", "to know"]} align="left" size="clamp(38px, 7.4vh, 88px)" />
-        <div className="mk-faq-list">
-          {FAQ.map(([q, a], i) => (
-            <details className="mk-up" style={{ "--d": i + 2 }} key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
+        {FAQ.map((group, g) => (
+          <section className="mk-faq-group" key={group.title}>
+            <h3 className="mk-faq-h mk-up" style={{ "--d": g + 2 }}>
+              {group.title}
+            </h3>
+            {group.tagline && (
+              <p className="mk-faq-tag mk-up" style={{ "--d": g + 2 }}>
+                {group.tagline}
+              </p>
+            )}
+            <div className="mk-faq-list">
+              {group.items.map(([q, a], i) => (
+                <details className="mk-up" style={{ "--d": g + i + 3 }} key={q}>
+                  <summary>{q}</summary>
+                  <div className="mk-faq-a">
+                    {a.map((part, k) =>
+                      Array.isArray(part) ? (
+                        <ul key={k}>
+                          {part.map((li) => (
+                            <li key={li}>{li}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p key={k}>{part}</p>
+                      ),
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </Panel>
   );

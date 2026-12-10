@@ -10,10 +10,10 @@ import "./facts-deck.css";
  * each with a shop-front awning across the top.
  */
 const EXTRA = [
-  { icon: "₦", title: "Paid per view", tag: "#PerView", plat: ["TikTok"], fill: 62, back: "Each business sets its own rate. Creators earn it for every 1,000 views that pass our checks." },
+  { icon: "₦", title: "Paid per view", tag: "#PerView", plat: ["TikTok"], fill: 62, back: "Creators earn a set rate for every 1,000 views that pass our checks." },
   { icon: "✓", title: "Every video checked", tag: "#RealViews", plat: ["TikTok", "Instagram"], fill: 100, back: "Hashtag, timing, view pattern and engagement are checked before a single naira moves." },
   { icon: "7", title: "A week's hold", tag: "#7DayHold", plat: ["Instagram"], fill: 45, back: "Earnings wait 7 days in the creator's wallet, then go straight to their bank." },
-  { icon: "%", title: "One flat fee", tag: "#NoHiddenFees", plat: ["TikTok", "Instagram"], fill: 20, back: "Businesses see the fee before they pay. The rest of the budget goes to creators." },
+  { icon: "×", title: "Beats paid ads", tag: "#MoreViews", plat: ["TikTok", "Instagram"], fill: 90, back: "The same budget buys many times more real views than TikTok or Instagram ads." },
 ];
 
 export function FactsDeck({ facts }) {

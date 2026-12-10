@@ -109,7 +109,8 @@ function BusinessAuth({ go, mode }) {
           </p>
           {!signup && <p className="au-demo au-mono">Demo: sales@redline.example with any password</p>}
           <p className="au-legal">
-            By continuing you agree to how we handle your data in our <a href="#privacy">Privacy Policy</a>. Payments are processed by
+            By continuing you agree to our <a href="#terms">Terms of Service</a> and how we handle your data in our{" "}
+            <a href="#privacy">Privacy Policy</a>. Payments are processed by
             Paystack.
           </p>
         </div>

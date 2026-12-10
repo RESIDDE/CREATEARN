@@ -1,0 +1,234 @@
+import { useEffect, useState } from "react";
+import { useStore } from "../context/StoreContext";
+import { CampaignChip } from "../components/Chips";
+import { CampaignKit } from "../components/CampaignKit";
+import { CategoryPicker } from "../components/CategoryPicker";
+import { Field } from "../components/Field";
+import { StatCard } from "../creators/StatCard";
+import { categoryLabel, categoryOf } from "../lib/categories";
+import { compact, naira, shortDate } from "../lib/format";
+import { budgetMoney, campaignMoney } from "../lib/payouts";
+import { AdminHead, AdminVideoTable, ConfirmBtn, Search, Tabs, usePages } from "./parts";
+import "../businesses/biz.css";
+
+const STATUSES = [
+  ["all", "All"],
+  ["active", "Live"],
+  ["draft", "Not funded"],
+  ["paused", "Paused"],
+  ["finished", "Finished"],
+];
+
+/** Every campaign from every business. */
+export function AdminCampaigns({ go, params }) {
+  const { db } = useStore();
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState(params.status || "all");
+  useEffect(() => {
+    if (params.status) setStatus(params.status);
+  }, [params.status]);
+  const biz = (id) => db.businesses.find((b) => b.id === id);
+  const needle = q.trim().toLowerCase();
+  const list = db.campaigns
+    .filter((c) => status === "all" || c.status === status)
+    .filter((c) => !needle || [c.title, c.hashtag, biz(c.businessId)?.name].some((x) => x?.toLowerCase().includes(needle)))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const [items, pager] = usePages(list, 10, status + needle);
+  const count = (s) => (s === "all" ? db.campaigns.length : db.campaigns.filter((c) => c.status === s).length);
+
+  return (
+    <div className="cd-page ad-page">
+      <AdminHead label="Admin · Campaigns" title="Campaigns">
+        Every campaign on Createarn. Open one to pause it, end it and refund the business, or change its pay rate.
+      </AdminHead>
+      <div className="ad-tools">
+        <Search value={q} onChange={setQ} placeholder="Search by title, hashtag or business" />
+        <Tabs label="Campaign status" value={status} onChange={setStatus} tabs={STATUSES.map(([k, l]) => [k, l, count(k)])} />
+      </div>
+      {list.length ? (
+        <>
+          <div className="ad-table">
+            <table className="stack">
+              <thead>
+                <tr>
+                  <th>Campaign</th>
+                  <th>Business</th>
+                  <th>Status</th>
+                  <th className="r">Funded</th>
+                  <th className="r">Left in pool</th>
+                  <th className="r">Videos</th>
+                  <th className="r">Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((c) => {
+                  const m = campaignMoney(c, db.subs);
+                  const b = biz(c.businessId);
+                  const vids = db.subs.filter((s) => s.campaignId === c.id);
+                  const open = () => go("a-campaign", { id: c.id });
+                  return (
+                    <tr key={c.id} className="click" tabIndex={0} onClick={open} onKeyDown={(e) => e.key === "Enter" && open()}>
+                      <td>
+                        <b>{c.title}</b>
+                        <div className="mute small">
+                          {c.hashtag} · {categoryLabel(categoryOf(c, db))}
+                        </div>
+                      </td>
+                      <td>
+                        {b?.name}
+                        {b?.suspended && <span className="ad-pill bad">suspended</span>}
+                      </td>
+                      <td>
+                        <CampaignChip status={c.status} />
+                      </td>
+                      <td className="r">{naira(c.funded)}</td>
+                      <td className="r">{naira(m.left)}</td>
+                      <td className="r">
+                        {vids.length}
+                        {vids.some((s) => s.status === "review") && <span className="ad-pill bad">review</span>}
+                      </td>
+                      <td className="r">₦{c.rate}/1k</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {pager}
+        </>
+      ) : (
+        <p className="gf-none">No campaigns match.</p>
+      )}
+    </div>
+  );
+}
+
+/** One campaign, with every control an admin has over it. */
+export function AdminCampaign({ go, params }) {
+  const { db, adminCampaign, adminEndCampaign, toast } = useStore();
+  const c = db.campaigns.find((x) => x.id === params.id);
+  const [form, setForm] = useState(null);
+  useEffect(() => {
+    if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, category: categoryOf(c, db) });
+  }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!c)
+    return (
+      <div className="cd-page ad-page">
+        <button className="ad-back" onClick={() => go("campaigns")}>
+          ← All campaigns
+        </button>
+        <p className="gf-none">That campaign no longer exists.</p>
+      </div>
+    );
+  const b = db.businesses.find((x) => x.id === c.businessId);
+  const m = campaignMoney(c, db.subs);
+  const subs = db.subs.filter((s) => s.campaignId === c.id).sort((a, b2) => b2.submittedAt - a.submittedAt);
+  const views = subs.filter((s) => s.status === "paid").reduce((a, s) => a + (s.check?.payableViews || 0), 0);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value === "" ? "" : +e.target.value });
+  const save = (e) => {
+    e.preventDefault();
+    const { rate, capPct, fee, category } = form;
+    if (!(rate > 0)) return toast("The pay rate must be more than ₦0.", "err");
+    if (!(capPct > 0 && capPct <= 100)) return toast("The creator cap must be between 1% and 100%.", "err");
+    if (!(fee >= 0 && fee < 100)) return toast("The fee must be between 0% and 99%.", "err");
+    adminCampaign(c.id, { rate, capPct, fee, category });
+    toast("Campaign updated.");
+  };
+
+  return (
+    <div className="cd-page ad-page">
+      <button className="ad-back" onClick={() => go("campaigns")}>
+        ← All campaigns
+      </button>
+      <AdminHead label={`Admin · ${b?.name || "Campaign"}`} title={c.title}>
+        {c.hashtag} · started {shortDate(c.createdAt || Date.now())} · <CampaignChip status={c.status} />
+        {c.endedBy === "admin" && <span className="ad-pill">ended by admin</span>}
+      </AdminHead>
+      {b?.suspended && <p className="ad-suspended">{b.name} is suspended, so creators can't see this campaign.</p>}
+
+      <StatCard
+        title="The pool"
+        stats={[
+          { label: "Funded", value: naira(c.funded), note: `${naira(m.fee)} fee (${c.fee}%)` },
+          { label: "Paid to creators", value: naira(m.spent), note: `${compact(views)} verified views` },
+          { label: "Left", value: naira(m.left), note: c.refunded ? `${naira(c.refunded)} refunded` : `~${compact(m.viewsLeft)} views` },
+        ]}
+        pct={m.pool ? (m.left / m.pool) * 100 : 0}
+        ringLabel="left"
+      />
+
+      <div className="ad-two">
+        <section className="ad-panel">
+          <h3>Status</h3>
+          <p>Pausing hides the campaign from creators. Ending it closes it for good and refunds the unspent budget (fee included) to {b?.name || "the business"}'s wallet.</p>
+          <div className="ad-acts">
+            {c.status === "active" && (
+              <button
+                type="button"
+                className="cd-btn ghost sm"
+                onClick={() => {
+                  adminCampaign(c.id, { status: "paused" });
+                  toast("Campaign paused.");
+                }}
+              >
+                Pause
+              </button>
+            )}
+            {c.status === "paused" && (
+              <button
+                type="button"
+                className="cd-btn sm"
+                onClick={() => {
+                  adminCampaign(c.id, { status: "active" });
+                  toast("Campaign is live again.");
+                }}
+              >
+                Resume
+              </button>
+            )}
+            {c.status !== "finished" && c.status !== "draft" && (
+              <ConfirmBtn
+                className="cd-btn sm danger"
+                confirm={`Refund ${naira(Math.floor(budgetMoney(c, db.subs).left))}?`}
+                onConfirm={() => {
+                  const left = adminEndCampaign(c.id);
+                  toast(left ? `Ended. ${naira(left)} is back in ${b?.name}'s wallet.` : "Ended. The pool was already empty.");
+                }}
+              >
+                End & refund
+              </ConfirmBtn>
+            )}
+            {c.status === "draft" && <span className="ad-note">Not funded yet – nothing to refund.</span>}
+            {c.status === "finished" && <span className="ad-note">This campaign is closed.</span>}
+          </div>
+        </section>
+
+        {form && (
+          <form className="ad-panel" onSubmit={save}>
+            <h3>Pay terms</h3>
+            <p>Changes apply to videos approved from now on. Payments already made stay as they are.</p>
+            <div className="ad-form">
+              <Field label="Pay per 1,000 views (₦)" type="number" min={1} value={form.rate} onChange={set("rate")} />
+              <Field label="Max per creator (% of pool)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />
+              <Field label="Service fee (%)" type="number" min={0} max={99} value={form.fee} onChange={set("fee")} />
+            </div>
+            <CategoryPicker value={form.category} onChange={(category) => setForm({ ...form, category })} label="Category" />
+            <div className="ad-acts">
+              <button className="cd-btn sm">Save changes</button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      <section className="ad-col">
+        <h2 className="cd-h2">Videos ({subs.length})</h2>
+        <AdminVideoTable subs={subs} showCampaign={false} empty="No videos posted for this campaign yet." />
+      </section>
+
+      <section className="ad-col">
+        <h2 className="cd-h2">The brief</h2>
+        <CampaignKit c={c} />
+      </section>
+    </div>
+  );
+}

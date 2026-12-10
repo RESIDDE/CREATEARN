@@ -1,5 +1,5 @@
-import { ANCHORS, CtaPanel, FaqPanel, HeroPanel, IntroPanel, MoneyPanel } from "../parts";
-import { C, DEFAULT_FEE, MIN_FUNDING } from "../content";
+import { ANCHORS, CtaPanel, FaqPanel, HeroPanel, IntroPanel, MoneyPanel, SharePanel } from "../parts";
+import { C, MIN_FUNDING } from "../content";
 import { naira } from "../../lib/format";
 
 export function Pricing() {
@@ -15,10 +15,11 @@ export function Pricing() {
           ["Pricing", "0.9em"],
           ["& FAQ.", 0],
         ]}
-        caption={[`${DEFAULT_FEE}% platform fee,`, `from ${naira(MIN_FUNDING)} per campaign,`, "nothing hidden"]}
+        caption={["Pay for real views,", `from ${naira(MIN_FUNDING)} per campaign,`, "nothing hidden"]}
       />
-      <IntroPanel title="Simple pricing" sub="One fee. Everything else goes to creators." />
+      <IntroPanel title="Simple pricing" sub="Your budget buys verified views. See how it compares with ads." />
       <MoneyPanel />
+      <SharePanel />
       <FaqPanel />
       <CtaPanel />
     </>

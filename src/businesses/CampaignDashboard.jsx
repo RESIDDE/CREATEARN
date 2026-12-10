@@ -64,13 +64,13 @@ export function CampaignDashboard({ go, params }) {
               ))}
           </div>
           <StatCard
-            title="Campaign pool"
+            title="Campaign budget"
             stats={[
-              { label: "Left for creators", value: naira(m.left), note: `about ${compact(m.viewsLeft)} more views` },
-              { label: "Paid to creators", value: naira(m.spent), note: `of ${naira(m.pool)} pool` },
+              { label: "Budget left", value: naira(m.left), note: `about ${compact(m.viewsLeft)} more views` },
+              { label: "Spent on verified views", value: naira(m.spent), note: `of ${naira(m.pool)} budget` },
             ]}
             pct={c.funded ? 100 - m.usedPct : 0}
-            ringLabel="pool left"
+            ringLabel="budget left"
           />
           <div className="cd-btns">
             <button className="cd-btn" onClick={() => setFunding(true)}>
@@ -87,7 +87,7 @@ export function CampaignDashboard({ go, params }) {
               </button>
             )}
           </div>
-          {c.status === "finished" && <p className="bz-warn">The pool has run out, so the campaign has closed. Top up to keep it running.</p>}
+          {c.status === "finished" && <p className="bz-warn">The budget has run out, so the campaign has closed. Top up to keep it running.</p>}
           {c.status === "draft" && <p className="bz-warn">Creators can't see this campaign until you fund it.</p>}
         </div>
         <div className="cd-gig-hero-card" aria-hidden="true">
@@ -166,7 +166,7 @@ export function CampaignDashboard({ go, params }) {
               <p>Nothing yet. Fund the campaign from your wallet to go live.</p>
             )}
             <p className="cd-pc-note">
-              {naira(m.pool)} goes to creators <span className="fee-note">· {c.fee}% service fee included</span>
+              About {compact(m.estViews)} verified views for your {naira(c.funded)}
             </p>
             <button className="cd-pc-link" onClick={() => setFunding(true)}>
               <span className="cd-pc-go">

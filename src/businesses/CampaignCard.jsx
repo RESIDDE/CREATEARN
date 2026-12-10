@@ -1,5 +1,5 @@
 import { compact, naira } from "../lib/format";
-import { campaignMoney } from "../lib/payouts";
+import { budgetMoney } from "../lib/payouts";
 import { campaignPlatforms } from "../lib/social";
 import { FACES } from "../components/faces";
 import { PlatformMark } from "../components/SocialIcons";
@@ -10,7 +10,7 @@ export const STATUS = { active: "Live", paused: "Paused", draft: "Not funded", f
 
 /** Everything the business pages need about one campaign. */
 export function campaignView(db, c, i = 0) {
-  const m = campaignMoney(c, db.subs);
+  const m = budgetMoney(c, db.subs); // in budget terms: the business never sees the fee
   const subs = db.subs.filter((s) => s.campaignId === c.id);
   const paid = subs.filter((s) => s.status === "paid");
   return {
@@ -49,7 +49,7 @@ export function CampaignFront({ v, i = 0 }) {
         <span>
           {v.creators} creator{v.creators === 1 ? "" : "s"}
         </span>
-        <span>{naira(v.m.spent)} paid out</span>
+        <span>{naira(v.m.spent)} spent</span>
       </span>
     </div>
   );
@@ -64,7 +64,7 @@ export function CampaignBack({ v, i = 0 }) {
       <span className="au-shop-back">
         <b>“{v.c.title}”</b>
         <small>
-          {naira(v.m.left)} left of {naira(v.m.pool)} for creators
+          {naira(v.m.left)} left of your {naira(v.m.pool)} budget
         </small>
         <small>
           {v.subs.length} video{v.subs.length === 1 ? "" : "s"} · {v.flagged} flagged as fake

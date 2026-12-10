@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
-import { campaignMoney } from "../lib/payouts";
+import { campaignMoney, isOpenGig } from "../lib/payouts";
 import { compact, naira } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
@@ -59,7 +59,7 @@ export function GigFront({ g, i = 0 }) {
 
 /** A gig's card colours: the same ones it has on the gigs deck. */
 export function gigFace(db, campaignId) {
-  const live = db.campaigns.filter((c) => c.status === "active").sort((a, b) => b.createdAt - a.createdAt);
+  const live = db.campaigns.filter((c) => isOpenGig(c, db)).sort((a, b) => b.createdAt - a.createdAt);
   const i = Math.max(0, live.findIndex((c) => c.id === campaignId));
   return FACES[i % FACES.length];
 }
@@ -77,7 +77,7 @@ export function GigBoard({ go }) {
   const connected = Object.keys(me.accounts).length > 0;
 
   const gigs = db.campaigns
-    .filter((c) => c.status === "active")
+    .filter((c) => isOpenGig(c, db))
     .sort((a, b) => b.createdAt - a.createdAt)
     .map((c, i) => {
       const m = campaignMoney(c, db.subs);

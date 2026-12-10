@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Reasons } from "../components/Reasons";
 import { VerdictChip } from "../components/Chips";
 import { compact, naira, shortDate } from "../lib/format";
-import { campaignPlatforms, recentPosts } from "../lib/social";
+import { campaignPlatforms, postFromLink, recentPosts } from "../lib/social";
 import { PlatformMark } from "../components/SocialIcons";
 import { useMe, useStore } from "../context/StoreContext";
 
-export function SubmitVideo({ campaign, className = "card", badge = null, art = null }) {
+export function SubmitVideo({ campaign, className = "card", badge = null, art = null, go = null }) {
   const { db, submitVideo, toast } = useStore();
   const me = useMe();
   const allowed = campaignPlatforms(campaign);
@@ -17,6 +17,8 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [result, setResult] = useState(null);
+  const [mode, setMode] = useState("link"); // "link" | "pick"
+  const [link, setLink] = useState("");
   const used = new Set(db.subs.map((s) => s.postId));
   if (!platforms.length)
     return (
@@ -43,13 +45,19 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
       setBusy("");
     }
   };
-  const submit = async () => {
+  const submit = async (fromLink) => {
     setBusy("submit");
     setErr("");
     try {
-      const sub = await submitVideo(campaign.id, pick);
+      let post = pick;
+      if (fromLink) {
+        post = await postFromLink(link, me.accounts, campaign.hashtag);
+        if (!allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos.`);
+      }
+      const sub = await submitVideo(campaign.id, post);
       setResult(sub);
       setPick(null);
+      setLink("");
       toast(
         sub.status === "paid"
           ? `Verified! ${naira(sub.pay)} added to your wallet (on 7-day hold).`
@@ -67,7 +75,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
   return (
     <div className={className}>
       {badge}
-      <h3>Submit a video</h3>
+      {!go && <h3>Submit a video</h3>}
       <ol className="small mute steps-list">
         <li>
           {"Post your video on "}
@@ -85,8 +93,54 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           )}
           .
         </li>
-        <li>Load your recent posts and pick it.</li>
+        <li>Paste the video's link below, or pick it from your recent posts.</li>
       </ol>
+      <div className="sv-modes" role="tablist" aria-label="How to add your video">
+        {[
+          ["link", "Paste link"],
+          ["pick", "Pick from my posts"],
+        ].map(([k, l]) => (
+          <button
+            type="button"
+            role="tab"
+            key={k}
+            aria-selected={mode === k}
+            className={mode === k ? "on" : ""}
+            onClick={() => {
+              setMode(k);
+              setErr("");
+            }}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+      {mode === "link" && (
+        <form
+          className="sv-link"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(true);
+          }}
+        >
+          <input
+            type="text"
+            inputMode="url"
+            autoCapitalize="off"
+            spellCheck={false}
+            autoComplete="off"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder={allowed.includes("TikTok") ? "https://www.tiktok.com/@you/video/…" : "https://www.instagram.com/reel/…"}
+            aria-label="Video link"
+          />
+          <button className="btn pri wide" disabled={busy === "submit" || !link.trim()}>
+            {busy === "submit" ? "Checking the video…" : "Submit video"}
+          </button>
+          <small className="mute">On your video, tap Share, then Copy link.</small>
+        </form>
+      )}
+      {mode === "pick" && (
       <div className="row tight">
         {platforms.length > 1 && (
           <select
@@ -106,7 +160,8 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           {busy === "load" ? "Loading…" : posts ? "Refresh posts" : `Load my ${platform} posts`}
         </button>
       </div>
-      {posts && (
+      )}
+      {mode === "pick" && posts && (
         <div className="posts" role="radiogroup" aria-label="Your recent posts">
           {posts.map((p) => {
             const tagged = p.caption.toLowerCase().includes(campaign.hashtag.toLowerCase());
@@ -134,8 +189,8 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
         </div>
       )}
       {err && <p className="err">{err}</p>}
-      {pick && (
-        <button className="btn pri wide" disabled={busy === "submit"} onClick={submit}>
+      {mode === "pick" && pick && (
+        <button className="btn pri wide" disabled={busy === "submit"} onClick={() => submit(false)}>
           {busy === "submit" ? "Pulling stats and checking views…" : "Submit this video"}
         </button>
       )}
@@ -155,15 +210,26 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           </p>
           {result.status === "paid" && result.pay === 0 && (
             <p className="small warn-text">
-              You've reached your earning limit for this campaign, or the pool is empty.
+              You've reached your earning limit for this gig, or its money has run out, so these views aren't paid.
+              Try another gig – the limit is per gig.
+            </p>
+          )}
+          {result.status === "paid" && result.pay > 0 && result.pay < (result.check.payableViews / 1000) * campaign.rate - 1 && (
+            <p className="small warn-text">
+              {`${compact((result.pay / campaign.rate) * 1000)} of your ${compact(result.check.payableViews)} verified views were paid. The rest went past your limit on this gig or what was left in it.`}
             </p>
           )}
           <Reasons why={result.check.why} />
+          {go && (
+            <button className="btn wide" onClick={() => go("my-videos")}>
+              See it in My videos
+            </button>
+          )}
         </div>
       )}
       <p className="note">
         Prototype: posts and stats are simulated, and about 1 in 3 videos come back with bought views so you
-        can see the checker work.
+        can see the checker work. Any TikTok link from your connected account works, e.g. tiktok.com/{me.accounts.TikTok || "@you"}/video/123.
       </p>
       {art}
     </div>

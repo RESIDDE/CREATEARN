@@ -169,6 +169,9 @@ function Menu({ open, current, onClose }) {
           <a href="#privacy" onClick={to("privacy", C.paper)}>
             Privacy policy
           </a>
+          <a href="#terms" onClick={to("terms", C.paper)}>
+            Terms of service
+          </a>
         </div>
       </div>
     </div>

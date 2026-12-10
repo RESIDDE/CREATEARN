@@ -1,26 +1,31 @@
+import { AdCompare } from "../../components/AdCompare";
 import { compact, naira } from "../../lib/format";
+import { viewsFor } from "../../lib/payouts";
 
-/** What a budget buys: what goes to creators and roughly how many verified views. The fee is a quiet footnote. */
+/**
+ * What a budget buys: roughly how many verified views, and what the same money gets in ads.
+ * The platform fee is already taken out of the view estimate and is never shown to businesses.
+ */
 export function BudgetBreakdown({ amount, fee, rate }) {
-  const pool = amount * (1 - fee / 100);
+  const views = viewsFor(amount, { rate, fee });
   return (
     <div className="card">
       <div className="mute small">You get about</div>
-      <div className="odo">{compact((pool / Math.max(rate, 1)) * 1e3)}</div>
+      <div className="odo">{compact(views)}</div>
       <div className="mute">verified Nigerian views</div>
       <table className="sum">
         <tbody>
           <tr>
-            <td>You put in</td>
+            <td>Your budget</td>
             <td className="r">{naira(amount)}</td>
           </tr>
           <tr>
-            <td>Goes to creators</td>
-            <td className="r">{naira(pool)}</td>
+            <td>Estimated verified views</td>
+            <td className="r">≈ {compact(views)}</td>
           </tr>
         </tbody>
       </table>
-      <p className="fee-note">Includes our {fee}% service fee</p>
+      <AdCompare amount={amount} views={views} />
     </div>
   );
 }

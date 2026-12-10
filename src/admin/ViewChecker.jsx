@@ -5,6 +5,7 @@ import { RULES, checkVideo } from "../lib/fraudCheck";
 import { Reasons } from "../components/Reasons";
 import { VerdictChip } from "../components/Chips";
 import { naira } from "../lib/format";
+import { DEFAULT_RATE } from "../lib/payouts";
 
 const PRESETS = {
   "Real video": {
@@ -58,7 +59,7 @@ const TONE = {
 
 export function ViewChecker() {
   const [s, setS] = useState(PRESETS["Real video"]);
-  const [rate, setRate] = useState(100);
+  const [rate, setRate] = useState(DEFAULT_RATE);
   const v = checkVideo({
     ...s,
     ng: s.ng === "" ? null : s.ng,

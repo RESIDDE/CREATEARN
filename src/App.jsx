@@ -10,13 +10,19 @@ import { MyVideos } from "./creators/MyVideos";
 import { NewCampaign } from "./businesses/NewCampaign";
 import { Profile } from "./creators/Profile";
 import { AdminEntry } from "./admin/AdminEntry";
-import { ReviewQueue } from "./admin/ReviewQueue";
+import { Suspended } from "./admin/Suspended";
+import { AdminOverview } from "./admin/AdminOverview";
+import { AdminCampaign, AdminCampaigns } from "./admin/AdminCampaigns";
+import { AdminVideos } from "./admin/AdminVideos";
+import { AdminBusinesses, AdminCreators } from "./admin/AdminPeople";
+import { AdminMoney } from "./admin/AdminMoney";
+import { AdminSettings } from "./admin/AdminSettings";
 import { Toast } from "./components/Toast";
 import { TopBar } from "./components/TopBar";
-import { ViewChecker } from "./admin/ViewChecker";
 import { Wallet } from "./creators/Wallet";
 import { useMe, useStore } from "./context/StoreContext";
 import { useRoute } from "./lib/router";
+import { fetchTikTok, toTikTokAccount } from "./lib/tiktok";
 import { MarketingLayout } from "./landing/MarketingLayout";
 import { TransitionProvider } from "./landing/motion/Transition";
 import { Home } from "./landing/pages/Home";
@@ -25,6 +31,7 @@ import { ForCreators } from "./landing/pages/ForCreators";
 import { HowItWorks } from "./landing/pages/HowItWorks";
 import { Pricing } from "./landing/pages/Pricing";
 import { Privacy } from "./legal/Privacy";
+import { Terms } from "./legal/Terms";
 
 // Public pages that use the full-screen marketing layout (top-left menu, sideways scrolling).
 const MARKETING = {
@@ -35,9 +42,10 @@ const MARKETING = {
   pricing: Pricing,
 };
 
-// Open to everyone, signed in or not (TikTok and Meta need a public privacy policy URL).
+// Open to everyone, signed in or not (TikTok and Meta need public privacy policy and terms URLs).
 const LEGAL = {
   privacy: Privacy,
+  terms: Terms,
 };
 
 const ROUTES = {
@@ -67,20 +75,44 @@ const ROUTES = {
     ...LEGAL,
   },
   admin: {
-    review: ReviewQueue,
-    checker: ViewChecker,
+    overview: AdminOverview,
+    campaigns: AdminCampaigns,
+    "a-campaign": AdminCampaign,
+    videos: AdminVideos,
+    businesses: AdminBusinesses,
+    creators: AdminCreators,
+    money: AdminMoney,
+    settings: AdminSettings,
     ...LEGAL,
   },
 };
 
 export function App() {
-  const { db } = useStore();
+  const { db, linkTikTok, toast } = useStore();
   const me = useMe();
   const { route, go } = useRoute("home");
+  // Coming back from TikTok's log-in page (api/tiktok/callback adds ?tiktok=ok or ?tiktok_error=…).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const ok = q.get("tiktok");
+    const error = q.get("tiktok_error");
+    if (!ok && !error) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    if (error) return void toast(error, "err");
+    fetchTikTok()
+      .then((d) => {
+        const acc = toTikTokAccount(d);
+        const r = linkTikTok(acc);
+        toast(`TikTok connected as ${acc.handle}`);
+        go(r.created || r.linked ? "profile" : "gigs", r.created ? { onboarding: true } : {});
+      })
+      .catch((e) => toast(e.message, "err"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const role = db.session.role && (db.session.role === "admin" || me) ? db.session.role : "guest";
   // The creator and business sides are dark throughout, like the wallet and log-in screens.
   useEffect(() => {
-    document.documentElement.classList.toggle("dark-app", role === "creator" || role === "business");
+    document.documentElement.classList.toggle("dark-app", role === "creator" || role === "business" || role === "admin");
   }, [role]);
   const pages = ROUTES[role];
   const name = pages[route.name] ? route.name : Object.keys(pages)[0];
@@ -88,6 +120,13 @@ export function App() {
   useEffect(() => {
     if (name !== route.name) go(name, route.params);
   }, [name, route.name, route.params, go]);
+  if ((role === "creator" || role === "business") && me?.suspended && !LEGAL[name])
+    return (
+      <TransitionProvider go={go}>
+        <Suspended go={go} role={role} />
+        <Toast />
+      </TransitionProvider>
+    );
   if (role === "guest" && MARKETING[name])
     return (
       <TransitionProvider go={go}>

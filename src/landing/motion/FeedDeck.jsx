@@ -5,7 +5,7 @@ import { FACES } from "../../components/faces";
 import { InstagramIcon, TikTokIcon } from "../../components/SocialIcons";
 import { SHOP_EXAMPLES, ShopBack, ShopFront } from "../../components/ShopCards";
 import { GigFront } from "../../creators/GigBoard";
-import { campaignMoney } from "../../lib/payouts";
+import { campaignMoney, isOpenGig } from "../../lib/payouts";
 import { compact, naira } from "../../lib/format";
 import "../../creators/dash.css";
 import "../../creators/auth.css";
@@ -49,7 +49,7 @@ function useGigs(db) {
   return useMemo(
     () =>
       db.campaigns
-        .filter((c) => c.status === "active")
+        .filter((c) => isOpenGig(c, db))
         .sort((a, b) => b.createdAt - a.createdAt)
         .slice(0, 9)
         .map((c, i) => ({

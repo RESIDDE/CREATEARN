@@ -74,3 +74,54 @@ export async function fetchStats(post) {
     peak: Math.round(fake ? rand(65, 90) : rand(8, 28)),
   };
 }
+
+/**
+ * Read a pasted TikTok or Instagram video link.
+ * Returns { platform, id, handle? } or throws a message the creator can act on.
+ */
+export function parseVideoLink(text) {
+  const raw = (text || "").trim();
+  if (!raw) throw new Error("Paste the link to your video.");
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+  } catch {
+    throw new Error("That doesn't look like a link. Copy it from the Share button on your video.");
+  }
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  if (host === "tiktok.com") {
+    const m = u.pathname.match(/^\/(@[\w.]+)\/(?:video|photo)\/(\d+)/);
+    if (!m) throw new Error("Use the link to one TikTok video. It looks like tiktok.com/@you/video/123…");
+    return { platform: "TikTok", handle: m[1], id: m[2], url: `https://www.tiktok.com/${m[1]}/video/${m[2]}` };
+  }
+  if (host === "vm.tiktok.com" || host === "vt.tiktok.com") return { platform: "TikTok", id: u.pathname.replace(/\//g, ""), url: `https://${host}${u.pathname}` };
+  if (host === "instagram.com") {
+    const m = u.pathname.match(/^\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);
+    if (!m) throw new Error("Use the link to one Instagram reel or post. It looks like instagram.com/reel/Abc123…");
+    return { platform: "Instagram", id: m[2], url: `https://www.instagram.com/reel/${m[2]}` };
+  }
+  throw new Error("Only TikTok and Instagram links work here.");
+}
+
+/**
+ * Look up a pasted video on the creator's own connected account.
+ * Prototype: simulated. The real app asks TikTok's Display API (video/query with the video id)
+ * or Instagram's Graph API for the creator's media, which only returns videos they own,
+ * so a link to somebody else's video is turned down.
+ */
+export async function postFromLink(link, accounts, hashtag) {
+  const p = parseVideoLink(link);
+  const mine = accounts?.[p.platform];
+  if (!mine) throw new Error(`Connect your ${p.platform} account in your profile first, so we can check the video is yours.`);
+  if (p.handle && p.handle.toLowerCase() !== mine.toLowerCase())
+    throw new Error(`That video is from ${p.handle}, but your connected ${p.platform} account is ${mine}. You can only submit your own videos.`);
+  await wait(800);
+  return {
+    id: "post_" + p.id,
+    platform: p.platform,
+    url: p.url,
+    caption: `New video for the campaign ${hashtag}`,
+    postedAt: Date.now() - DAY / 8,
+    length: Math.round(rand(20, 55)),
+  };
+}

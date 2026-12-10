@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BudgetBreakdown } from "./components/BudgetBreakdown";
-import { DEFAULT_CAP, DEFAULT_FEE, MIN_FUNDING, campaignMoney } from "../lib/payouts";
+import { MIN_FUNDING, budgetMoney, settingsOf } from "../lib/payouts";
 import { Field } from "../components/Field";
 import { FundModal } from "./components/FundModal";
 import { UploadField } from "./components/UploadField";
@@ -18,8 +18,6 @@ import { LENGTHS, lengthAdvice } from "../lib/nigeria";
 import "../creators/dash.css";
 import "./biz.css";
 
-// What creators earn is set by Createarn, not the business.
-const RATE = 100;
 const asTag = (s) => {
   const t = s.trim().replace(/^#+/, "").replace(/[^\p{L}\p{N}_]/gu, "");
   return t ? "#" + t : "";
@@ -46,7 +44,9 @@ function Group({ n, title, sub, children }) {
 }
 
 export function NewCampaign({ go }) {
-  const { createCampaign, setBusinessCategory } = useStore();
+  const { db, createCampaign, setBusinessCategory } = useStore();
+  // What creators earn, the fee and the cap are set by Createarn (admin settings), not the business.
+  const { rate: RATE, fee: FEE } = settingsOf(db);
   const me = useMe();
   const base = (me?.name || "Brand").replace(/[^a-z0-9]/gi, "");
   const [f, setF] = useState({
@@ -104,8 +104,6 @@ export function NewCampaign({ go }) {
           hashtag: f.hashtags[0],
           tagHandles: Object.fromEntries(f.platforms.map((p) => [p, asHandle(f.tagHandles[p])])),
           materials: kit.length ? kit.join(", ").replace(/^./, (s) => s.toUpperCase()) : "",
-          rate: RATE,
-          capPct: DEFAULT_CAP,
           endDate: f.endDate || null,
         }),
       );
@@ -113,8 +111,8 @@ export function NewCampaign({ go }) {
   };
 
   const preview = {
-    c: { ...f, hashtag: f.hashtags[0] || "#YourHashtag", title: f.title || "Your campaign title", status: "active", rate: RATE, fee: DEFAULT_FEE, funded: f.budget },
-    m: campaignMoney({ funded: f.budget, fee: DEFAULT_FEE, rate: RATE, id: "_" }, []),
+    c: { ...f, hashtag: f.hashtags[0] || "#YourHashtag", title: f.title || "Your campaign title", status: "active", rate: RATE, fee: FEE, funded: f.budget },
+    m: budgetMoney({ funded: f.budget, fee: FEE, rate: RATE, id: "_" }, []),
     subs: [],
     views: 0,
     creators: 0,
@@ -320,7 +318,7 @@ export function NewCampaign({ go }) {
         </div>
         <div className="cd-pc sky bz-break">
           <span className="cd-pc-badge">Your budget</span>
-          <BudgetBreakdown amount={f.budget} fee={DEFAULT_FEE} rate={RATE} />
+          <BudgetBreakdown amount={f.budget} fee={FEE} rate={RATE} />
           <p className="cd-pc-note">Only views that pass our fake-view checks are paid. When the budget runs out, the campaign pauses until you top up.</p>
         </div>
       </div>

@@ -2,20 +2,35 @@ import { EmptyState } from "../components/EmptyState";
 import { SubChip } from "../components/Chips";
 import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
 import { compact, naira, shortDate } from "../lib/format";
+import { useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
+import { Tabs, usePages } from "../admin/parts";
 import { CreatorHead, gigFace } from "./GigBoard";
 import { PlayIcon, StatCard } from "./StatCard";
 import "./dash.css";
 
 const ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 
+// [key, label, test]
+const TABS = [
+  ["all", "All", () => true],
+  ["paid", "Paid", (s) => s.status === "paid"],
+  ["review", "In review", (s) => s.status === "review"],
+  ["flagged", "Not paid", (s) => s.status === "flagged" || s.status === "rejected"],
+];
+
 export function MyVideos({ go }) {
   const { db } = useStore();
   const me = useMe();
   const mine = db.subs.filter((s) => s.creatorId === me.id).sort((a, b) => b.submittedAt - a.submittedAt);
-  const earned = mine.reduce((a, s) => a + (s.pay || 0), 0);
-  const views = mine.reduce((a, s) => a + (s.stats?.views || 0), 0);
-  const paid = mine.filter((s) => s.status === "paid").length;
+  const [tab, setTab] = useState("all");
+  const shown = mine.filter(TABS.find(([k]) => k === tab)[2]);
+  const [page, pager] = usePages(shown, 10, tab);
+  const paidSubs = mine.filter((s) => s.status === "paid");
+  const earned = paidSubs.reduce((a, s) => a + (s.pay || 0), 0);
+  // Only views that passed the checks: flagged and rejected videos don't count.
+  const views = paidSubs.reduce((a, s) => a + (s.check?.payableViews || 0), 0);
+  const paid = paidSubs.length;
 
   if (!mine.length)
     return (
@@ -44,15 +59,18 @@ export function MyVideos({ go }) {
         label="Totals"
         stats={[
           { label: "Earned", value: naira(earned) },
-          { label: "Views", value: compact(views) },
+          { label: "Verified views", value: compact(views) },
           { label: "Paid videos", value: `${paid}/${mine.length}` },
         ]}
         pct={mine.length ? (paid / mine.length) * 100 : 0}
         ringLabel="paid"
       />
 
+      <Tabs label="Video status" value={tab} onChange={setTab} tabs={TABS.map(([k, l, t]) => [k, l, mine.filter(t).length])} />
+
+      {!shown.length && <p className="cd-dim">No videos here yet.</p>}
       <ul className="cd-videos">
-        {mine.map((s) => {
+        {page.map((s) => {
           const c = db.campaigns.find((x) => x.id === s.campaignId);
           const f = gigFace(db, s.campaignId);
           const Icon = ICON[s.platform] || TikTokIcon;
@@ -65,11 +83,11 @@ export function MyVideos({ go }) {
                 <span className="cd-v-main">
                   <b>{c?.title || "Gig"}</b>
                   <small className="cd-mono cd-dim">
-                    {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats.views)} views
+                    {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views
                   </small>
                 </span>
                 <span className="cd-v-score cd-mono" title="Check score out of 100">
-                  {s.check.score}
+                  {s.check?.score ?? "–"}
                   <small>/100</small>
                 </span>
                 <span className="cd-v-status">
@@ -81,6 +99,7 @@ export function MyVideos({ go }) {
           );
         })}
       </ul>
+      {pager}
     </div>
   );
 }

@@ -33,10 +33,10 @@ export function BizWallet({ go }) {
 
   const cards = [
     { key: "balance", label: "Ready to fund campaigns", value: naira(w.balance), foot: me.name, sub: me.area, back: "Your wallet", backSub: "Move it into any campaign whenever you like" },
-    { key: "in", label: "Waiting in campaigns", value: naira(w.inCampaigns), foot: `${liveCount} live campaign${liveCount === 1 ? "" : "s"}`, back: "Left for creators", backSub: "Paid out only for views that pass the checks" },
-    { key: "spent", label: "Paid to creators", value: naira(w.spent), foot: "Verified views only", back: "Every naira earned", backSub: "Bought views are flagged and never paid" },
-    { key: "paidin", label: "Paid in with Paystack", value: naira(w.paidIn), foot: `${w.topups.length} top-up${w.topups.length === 1 ? "" : "s"}`, back: w.topups[0] ? `Last: ${naira(w.topups[w.topups.length - 1].amount)}` : "No top-ups yet", backSub: "Card, bank transfer or USSD" },
-    { key: "pool", label: "Went to creator pools", value: naira(w.funded - w.fees), foot: "After a 20% service fee", back: "One flat fee", backSub: "Already included in what you fund" },
+    { key: "in", label: "Budget left in campaigns", value: naira(w.budgetLeft), foot: `${liveCount} live campaign${liveCount === 1 ? "" : "s"}`, back: "Still yours to spend", backSub: "Used only for views that pass the checks" },
+    { key: "spent", label: "Spent on verified views", value: naira(w.budgetUsed), foot: "Verified views only", back: "Every naira earned", backSub: "Bought views are flagged and never paid" },
+    { key: "paidin", label: "Paid in with Paystack", value: naira(w.paidIn), foot: `${w.topups.filter((t) => !t.kind).length} top-up${w.topups.filter((t) => !t.kind).length === 1 ? "" : "s"}`, back: w.topups[0] ? `Last: ${naira(w.topups[w.topups.length - 1].amount)}` : "No top-ups yet", backSub: "Card, bank transfer or USSD" },
+    { key: "pool", label: "Total campaign budgets", value: naira(w.funded), foot: `${camps.length} campaign${camps.length === 1 ? "" : "s"}`, back: "Pay only for real views", backSub: "Bought views are flagged and never charged" },
   ];
   const vars = (i) => {
     const f = FACES[(i + 2) % FACES.length];
@@ -44,7 +44,7 @@ export function BizWallet({ go }) {
   };
 
   const ledger = [
-    ...w.topups.map((t) => ({ id: t.id, at: t.at, kind: "in", text: "Wallet top-up with Paystack", amount: t.amount, note: t.reference })),
+    ...w.topups.map((t) => ({ id: t.id, at: t.at, kind: t.amount < 0 ? "out" : "in", text: t.kind ? t.note : "Wallet top-up with Paystack", amount: t.amount, note: t.reference })),
     ...fromWallet.map((f) => ({ id: f.id, at: f.at, kind: "out", text: `Moved into “${title(f.campaignId)}”`, amount: -f.amount, note: f.reference })),
   ].sort((a, b) => b.at - a.at);
 
@@ -147,7 +147,7 @@ export function BizWallet({ go }) {
                         <span className="cd-opt-label">
                           <b>{c.title}</b> <small>({STATUS[c.status]})</small>
                         </span>
-                        <span className="cd-opt-desc">{c.funded ? `${naira(v.m.left)} left for creators` : "Not funded yet"}</span>
+                        <span className="cd-opt-desc">{c.funded ? `${naira(v.m.left)} budget left` : "Not funded yet"}</span>
                       </span>
                       <button className="cd-btn sm" onClick={() => setFund({ campaign: c })}>
                         {c.funded ? "Top up" : "Fund"}

@@ -77,7 +77,7 @@ export function Home() {
               <ShopCarousel />
             </Framed>
           ),
-          text: "Write a short brief, choose how much you pay per 1,000 views and fund the campaign with Paystack. Creators film your products, shop or service and post on their own accounts.",
+          text: "Write a short brief, set your budget and fund the campaign with Paystack. Creators film your products, shop or service and post on their own accounts.",
           points: ["Only views that pass our checks are paid", "Pause any time, leftover money stays yours", "Every creator and video on one dashboard"],
           actions: () => <Actions page="for-businesses" color={C.amber} signup="business-signup" signupLabel="Create an account" />,
         }}
@@ -138,7 +138,7 @@ export function Home() {
       <FeaturePanel
         label="Pricing and FAQ"
         lines={["Pricing", "& FAQ"]}
-        caption={["One flat fee,", "nothing hidden,", "answers to the rest"]}
+        caption={["Pay for real views,", "nothing hidden,", "answers to the rest"]}
         icon="naira"
         tilt={3}
         color={C.green}
@@ -154,7 +154,7 @@ export function Home() {
               <MoneyPreview />
             </Framed>
           ),
-          text: "The platform keeps a flat fee. Everything else goes into the creator pool and is paid out per verified view, with a cap so many creators share it.",
+          text: "Your budget is paid out per verified view, with a cap so many creators share it. See what the same money would buy in TikTok or Instagram ads.",
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />

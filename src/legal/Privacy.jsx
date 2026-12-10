@@ -1,32 +1,13 @@
 import { HOLD_DAYS } from "../lib/payouts";
 import { RULES } from "../lib/fraudCheck";
+import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
 
 /*
  * Createarn Privacy Policy. Reachable at /#privacy whether or not you're signed in, so it can
  * be linked from sign-up forms and given to TikTok and Meta as the app's privacy policy URL.
- *
- * Fill in the details below before publishing. Anything still null shows on the page
- * as a highlighted [placeholder] so it can't slip through unnoticed.
+ * Company details live in ./shared.jsx.
  */
-const LAST_UPDATED = "Dec 7, 2026";
-const D = {
-  company: null, // registered company name
-  rc: null, // CAC RC number
-  address: null, // registered address (street and area; "Abuja, Nigeria" is added)
-  domain: null, // e.g. createarn.ng
-  supportEmail: null,
-  privacyEmail: null,
-  dpo: null, // data protection officer's name
-  hosting: null, // hosting provider
-  messaging: null, // email or SMS provider
-};
-
-/** A detail from D, or a visible placeholder if it hasn't been filled in. */
-function Fill({ k, label }) {
-  const v = D[k];
-  if (v) return k.endsWith("Email") ? <a href={"mailto:" + v}>{v}</a> : v;
-  return <mark className="legal-blank">[{label}]</mark>;
-}
+const LAST_UPDATED = "Dec 10, 2026";
 
 const SECTIONS = [
   ["about", "About this policy"],
@@ -39,69 +20,18 @@ const SECTIONS = [
   ["rights", "Your rights and contact"],
 ];
 
-function Table({ head, rows }) {
-  return (
-    <div className="legal-table">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {r.map((c, j) => (
-                <td key={j}>{c}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Section({ id, title, lead, children }) {
-  return (
-    <section id={"privacy-" + id} aria-labelledby={"privacy-" + id + "-h"}>
-      <h2 id={"privacy-" + id + "-h"}>{title}</h2>
-      {lead && <p className="legal-lead">{lead}</p>}
-      {children}
-    </section>
-  );
-}
+const Section = makeSection("privacy");
 
 export function Privacy({ go }) {
-  const jump = (id) => (e) => {
+  const jump = (id) => jumpTo("privacy", id);
+  const toTerms = (e) => {
     e.preventDefault();
-    document.getElementById("privacy-" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    go("terms");
+    window.scrollTo(0, 0);
   };
 
   return (
-    <article className="legal">
-      <button className="legal-back" onClick={() => go("home")}>
-        ← Back to Createarn
-      </button>
-      <header>
-        <h1>Privacy Policy</h1>
-        <p className="mute">Last updated {LAST_UPDATED}</p>
-      </header>
-
-      <nav className="legal-toc" aria-label="On this page">
-        <ol>
-          {SECTIONS.map(([id, t]) => (
-            <li key={id}>
-              <a href={"#privacy-" + id} onClick={jump(id)}>
-                {t}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
+    <LegalPage go={go} prefix="privacy" title="Privacy Policy" updated={LAST_UPDATED} sections={SECTIONS} other={["terms", "Terms of Service"]}>
       <Section
         id="about"
         title="About this policy"
@@ -132,7 +62,7 @@ export function Privacy({ go }) {
             ["Creators", "Full name, phone, city, email", "You, when you sign up"],
             ["Creators", "Bank name, account number, account name confirmed by Paystack", "You and Paystack, for payouts"],
             ["Creators", "Social handle, profile name and picture, list of recent videos (link, caption, date, length)", "TikTok or Instagram, after you connect and approve"],
-            ["Creators", "Video stats: views, likes, comments, shares, average watch time, audience country, view growth over time", "TikTok or Instagram, for videos you submit to a campaign"],
+            ["Creators", "Video stats: views, likes, comments, shares and how they grow over time; plus average watch time and audience country where the platform provides them", "TikTok or Instagram, for videos you submit to a campaign"],
             ["Creators", "Submission history, check scores, earnings, holds and withdrawals", "Created by Createarn as you use it"],
             ["Everyone", "IP address, device and browser type, pages visited, log-in times", "Automatically, through server logs and essential cookies"],
           ]}
@@ -154,8 +84,8 @@ export function Privacy({ go }) {
             carries the campaign hashtag, and hasn't been submitted before.
           </li>
           <li>
-            <strong>Check views (automated):</strong> scoring each video from 0 to 100 on engagement, share of viewers in
-            Nigeria, watch time and sudden spikes in views. Videos that score {RULES.passScore} or more are paid,{" "}
+            <strong>Check views (automated):</strong> scoring each video from 0 to 100 on engagement, sudden spikes in views,
+            and, where the platform provides them, share of viewers in Nigeria and watch time. Videos that score {RULES.passScore} or more are paid,{" "}
             {RULES.reviewScore} to {RULES.passScore - 1} go to a person for review, and below {RULES.reviewScore} are
             flagged and not paid.
           </li>
@@ -169,7 +99,11 @@ export function Privacy({ go }) {
           </li>
           <li>
             <strong>Prevent fraud and abuse:</strong> detecting bought views, fake accounts and repeat cheating, and
-            suspending accounts that break our Terms.
+            suspending accounts that break our{" "}
+            <a href="#terms" onClick={toTerms}>
+              Terms of Service
+            </a>
+            .
           </li>
           <li>
             <strong>Communicate:</strong> receipts, payout notices, account and security messages. Marketing messages only
@@ -195,8 +129,8 @@ export function Privacy({ go }) {
           rows={[
             [
               "TikTok",
-              <code key="t">user.info.basic, video.list</code>,
-              "Your display name and avatar, the list of your public videos, and each video's views, likes, comments and shares",
+              <code key="t">user.info.basic, user.info.profile, video.list</code>,
+              "Your display name, avatar and username (to confirm a submitted video is yours), the list of your public videos, and each video's views, likes, comments and shares",
             ],
             [
               "Instagram (creator or business accounts)",
@@ -328,7 +262,7 @@ export function Privacy({ go }) {
         </ul>
         <h3>Deleting your data</h3>
         <p>
-          Go to Profile → Delete account, or email <Fill k="privacyEmail" label="privacy email" /> from your account email
+          Email <Fill k="privacyEmail" label="privacy email" /> from your account email
           with the subject "Delete my data". We confirm within 7 days and finish within 30 days. Creators get any available
           balance paid out first; balances still on hold are paid once the hold ends, unless the videos are found to be fake.
         </p>
@@ -353,6 +287,6 @@ export function Privacy({ go }) {
           Data protection officer: <Fill k="dpo" label="name" />
         </address>
       </Section>
-    </article>
+    </LegalPage>
   );
 }

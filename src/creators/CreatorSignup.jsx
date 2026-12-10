@@ -9,6 +9,7 @@ import { useDarkPage } from "./Wallet";
 import { LocationStep } from "./LocationStep";
 import "./auth.css";
 import { Logo } from "../components/Logo";
+import { startTikTok } from "../lib/tiktok";
 
 /*
  * Full-screen creator log-in and sign-up. Email and password, or TikTok / Instagram.
@@ -152,6 +153,8 @@ function CreatorAuth({ go, mode }) {
                           style={{ animationDelay: i * 60 + "ms" }}
                           autoFocus={i === 0}
                           onClick={() => {
+                            // TikTok is real: off to TikTok's own log-in page. Instagram is still the demo.
+                            if (p === "TikTok") return startTikTok(mode === "signup" ? "creator-signup" : "creator-login");
                             setSocial(p);
                             setErr("");
                           }}
@@ -208,7 +211,8 @@ function CreatorAuth({ go, mode }) {
           </p>
           {!signup && !social && <p className="au-demo au-mono">Demo: chiamaka@example.com with any password</p>}
           <p className="au-legal">
-            By continuing you agree to how we handle your data in our <a href="#privacy">Privacy Policy</a>. We never post on your
+            By continuing you agree to our <a href="#terms">Terms of Service</a> and how we handle your data in our{" "}
+            <a href="#privacy">Privacy Policy</a>. We never post on your
             accounts.
           </p>
         </div>

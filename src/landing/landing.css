@@ -2220,3 +2220,249 @@ html[data-leaving] .mk-lt {
     grid-template-rows: none;
   }
 }
+
+/* Createarn vs ads, under the money breakdown */
+.mk-moneybox > .mk-up:has(> .mk-adc) {
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+}
+.mk-adc {
+  width: 100%;
+  white-space: normal;
+}
+.mk-adc .adc-note {
+  max-width: 70ch !important;
+}
+
+/* Budget calculator on the money panel */
+.mk-calc {
+  display: grid;
+  gap: 8px;
+  max-width: 760px;
+  margin: 2vh 0 3vh;
+}
+.mk-calc label {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.mk-calc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.mk-calc .money-in {
+  --bg: #fff;
+  --line: #0000001f;
+  --mute: #6b6760;
+  margin: 0;
+  flex: 0 1 260px;
+  min-width: 200px;
+  color: var(--ink, #17181c);
+}
+.mk-calc .money-in input {
+  width: 100%;
+  color: inherit;
+}
+.mk-calc .money-in:focus-within {
+  border-color: #17181c;
+  box-shadow: 0 0 0 3px #17181c1f;
+}
+.mk-calc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mk-calc-chips button {
+  font: 600 13px Inter, sans-serif;
+  padding: 8px 12px;
+  border-radius: 99px;
+  border: 1px solid #0000002a;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.mk-calc-chips button:hover {
+  background: #0000000d;
+}
+.mk-calc-chips button.on {
+  background: #17181c;
+  border-color: #17181c;
+  color: #fff;
+}
+.mk-calc-chips button:focus-visible {
+  outline: 2px solid #17181c;
+  outline-offset: 2px;
+}
+.mk-calc small {
+  font-size: 13px;
+  color: #b42318;
+}
+.mk-adc-empty {
+  margin: 16px 0 0;
+  opacity: 0.6;
+  font-size: 14px;
+}
+
+/* 100 creators, one budget */
+.mk-share-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 4vw;
+  align-items: center;
+  align-content: center;
+}
+.mk-share .mk-lead {
+  max-width: 46ch;
+}
+.mk-share-rules {
+  list-style: none;
+  counter-reset: r;
+  margin: 3vh 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.mk-share-rules li {
+  counter-increment: r;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.mk-share-rules li::before {
+  content: counter(r);
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #d9f99d;
+  color: #17181c;
+  font-weight: 700;
+  font-size: 13px;
+}
+.mk-share-rules b {
+  font-size: 16px;
+}
+.mk-share-rules span {
+  opacity: 0.72;
+}
+.mk-share-card {
+  padding: 26px 26px 22px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #f1ecfd, #e2dffa);
+  color: #17181c;
+  box-shadow: 0 24px 50px -28px #000c;
+}
+.mk-share-badge {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: #ffffffb0;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.mk-share-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.mk-share-card li {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.mk-share-card li span {
+  display: grid;
+}
+.mk-share-card li small {
+  font-size: 12px;
+  opacity: 0.62;
+}
+.mk-share-card li i {
+  height: 10px;
+  border-radius: 99px;
+  background: #0000000f;
+  overflow: hidden;
+}
+.mk-share-card li em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7d45e0, #b794f6);
+}
+.mk-share-card li strong {
+  font-size: 16px;
+}
+.mk-share-card li.more {
+  grid-template-columns: 1fr;
+  padding-top: 10px;
+  border-top: 1px dashed #0000002a;
+}
+.mk-share-card p {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  opacity: 0.72;
+}
+@media (max-width: 860px) {
+  .mk-share-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .mk-share-card li {
+    grid-template-columns: 92px 1fr auto;
+  }
+}
+
+/* FAQ groups and multi-part answers */
+.mk-faq-group + .mk-faq-group {
+  margin-top: 5vh;
+}
+.mk-faq-h {
+  margin: 0 0 1.4vh;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.mk-faq-a {
+  margin: -0.6vh 0 2.4vh;
+  max-width: 62ch;
+}
+.mk-faq-a p,
+.mk-faq-a li {
+  opacity: 0.78;
+  line-height: 1.55;
+}
+.mk-faq-list .mk-faq-a p {
+  margin: 0 0 1vh;
+}
+.mk-faq-a ul {
+  margin: 0 0 1.2vh;
+  padding: 1.4vh 1.4vh 1.4vh 3.2vh;
+  border-radius: 14px;
+  background: #0000000a;
+}
+.mk-faq-a li + li {
+  margin-top: 0.6vh;
+}
+.mk-faq-tag {
+  margin: -0.4vh 0 1.8vh;
+  font-size: clamp(18px, 2.6vh, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  max-width: 30ch;
+}

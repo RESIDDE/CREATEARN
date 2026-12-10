@@ -15,8 +15,13 @@ const NAV = {
     ["profile", "Profile"],
   ],
   admin: [
-    ["review", "Review queue"],
-    ["checker", "View checker"],
+    ["overview", "Overview"],
+    ["campaigns", "Campaigns"],
+    ["videos", "Videos"],
+    ["businesses", "Businesses"],
+    ["creators", "Creators"],
+    ["money", "Money"],
+    ["settings", "Settings"],
   ],
 };
 
@@ -27,7 +32,7 @@ export function TopBar({ route, go }) {
   const links = NAV[role] || [];
   const active = (k) =>
     route.name === k ||
-    (k === "campaigns" && route.name === "campaign") ||
+    (k === "campaigns" && (route.name === "campaign" || route.name === "a-campaign")) ||
     (k === "gigs" && route.name === "gig");
   return (
     <header className={"top" + (role ? " " + role : "")}>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PLATFORMS } from "../lib/social";
+import { forgetTikTok, startTikTok } from "../lib/tiktok";
 import { useMe, useStore } from "../context/StoreContext";
 
 export function ConnectAccounts() {
@@ -9,6 +10,8 @@ export function ConnectAccounts() {
   const [busy, setBusy] = useState(null);
   const [err, setErr] = useState("");
   const connect = async (p) => {
+    // TikTok is real: TikTok's own log-in page, then back to this profile.
+    if (p === "TikTok") return startTikTok("profile");
     setBusy(p);
     setErr("");
     try {
@@ -20,12 +23,16 @@ export function ConnectAccounts() {
       setBusy(null);
     }
   };
+  const disconnect = (p) => {
+    if (p === "TikTok") forgetTikTok();
+    disconnectAccount(p);
+  };
   return (
     <div className="card">
       <h3>Social accounts</h3>
       <p className="mute small">
-        We read your views, likes and audience straight from the platform – no screenshots. In the real app
-        this opens the TikTok or Instagram login. We only read, never post.{" "}
+        We read your views, likes and audience straight from the platform – no screenshots. You log in on
+        TikTok or Instagram itself. We only read, never post.{" "}
         <a href="#privacy">What we read and why</a>
       </p>
       {PLATFORMS.map((p) => {
@@ -36,10 +43,14 @@ export function ConnectAccounts() {
             {handle ? (
               <>
                 <span className="chip verified">{handle}</span>
-                <button className="btn ghost" onClick={() => disconnectAccount(p)}>
+                <button className="btn ghost" onClick={() => disconnect(p)}>
                   Disconnect
                 </button>
               </>
+            ) : p === "TikTok" ? (
+              <button className="btn pri" onClick={() => connect(p)}>
+                Connect with TikTok
+              </button>
             ) : (
               <>
                 <input

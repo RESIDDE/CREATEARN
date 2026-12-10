@@ -96,7 +96,7 @@ export function ForBusinesses() {
       <FeaturePanel
         label="Pricing"
         lines={["What it", "costs"]}
-        caption={["One flat fee", "and nothing else.", "See the numbers"]}
+        caption={["Pay for real views", "and nothing else.", "See the numbers"]}
         icon="naira"
         tilt={3}
         color={C.green}
@@ -110,7 +110,7 @@ export function ForBusinesses() {
               <MoneyPreview />
             </Framed>
           ),
-          text: "You fund the campaign once. The platform fee comes off the top and the rest becomes the creator pool.",
+          text: "You fund the campaign once. Your budget is spent only on views that pass our checks, and usually buys many times more views than the same money on TikTok or Instagram ads.",
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />

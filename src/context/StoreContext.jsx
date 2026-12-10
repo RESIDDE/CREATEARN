@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DAY, uid } from "../lib/format";
-import { DEFAULT_CAP, DEFAULT_FEE, bizWallet, campaignMoney, payFor, releaseDate, walletFor } from "../lib/payouts";
+import { DEFAULT_CAP, DEFAULT_FEE, bizWallet, budgetMoney, campaignMoney, payFor, releaseDate, settingsOf, walletFor } from "../lib/payouts";
 import { buildSample } from "../data/sample";
 import { checkVideo } from "../lib/fraudCheck";
 import { checkout, resolveAccount, transfer } from "../lib/paystack";
@@ -32,6 +32,13 @@ function load() {
       saved.businesses = saved.businesses.map((b) => (b.category ? b : { ...b, category: sample.businesses.find((x) => x.id === b.id)?.category }));
       // ...and the platform each sample gig wants.
       saved.campaigns = saved.campaigns.map((c) => c.platforms ? c : { ...c, platforms: sample.campaigns.find((x) => x.id === c.id)?.platforms });
+      // Creators are paid ₦200 per 1,000 qualified views (was ₦100). Move saved campaigns over once;
+      // payments already made stay as they were.
+      if (!saved.rate200) {
+        saved.campaigns = saved.campaigns.map((c) => ({ ...c, rate: 200 }));
+        if (saved.settings?.rate && saved.settings.rate < 200) saved.settings = { ...saved.settings, rate: 200 };
+        saved.rate200 = true;
+      }
       return saved;
     }
   } catch {}
@@ -118,10 +125,12 @@ export function StoreProvider({ children }) {
           businessId: ref.current.session.id,
           status: "draft",
           funded: 0,
-          fee: DEFAULT_FEE,
-          capPct: DEFAULT_CAP,
           createdAt: Date.now(),
           ...form,
+          // Pay rate, fee and cap come from the platform settings, never from the business.
+          rate: settingsOf(ref.current).rate,
+          fee: settingsOf(ref.current).fee,
+          capPct: settingsOf(ref.current).capPct,
         };
         if (!c.hashtag.startsWith("#")) c.hashtag = "#" + c.hashtag;
         update((d) => ({
@@ -245,6 +254,26 @@ export function StoreProvider({ children }) {
         update((d) => ({ ...d, creators: [...d.creators, cr], session: { role: "creator", id: cr.id } }));
         return { creator: cr, created: true };
       },
+      // Real TikTok log-in came back (see src/lib/tiktok.js). Signed in: link it to this creator.
+      // Signed out: log in the creator who owns this TikTok account, or make a new one.
+      linkTikTok: ({ handle, tiktok }) => {
+        const s = ref.current.session;
+        const withTikTok = (c) => ({ ...c, accounts: { ...c.accounts, TikTok: handle }, tiktok });
+        if (s.role === "creator") {
+          update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === s.id ? withTikTok(c) : c)) }));
+          return { created: false, linked: true };
+        }
+        const found = ref.current.creators.find(
+          (c) => (tiktok.openId && c.tiktok?.openId === tiktok.openId) || (c.accounts?.TikTok || "").toLowerCase() === handle.toLowerCase(),
+        );
+        if (found) {
+          update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === found.id ? withTikTok(c) : c)), session: { role: "creator", id: found.id } }));
+          return { created: false };
+        }
+        const cr = withTikTok({ id: uid("cr"), name: tiktok.name || handle.slice(1), accounts: {}, bank: null });
+        update((d) => ({ ...d, creators: [...d.creators, cr], session: { role: "creator", id: cr.id } }));
+        return { created: true };
+      },
       connectAccount: async (platform, handle) => {
         const res = await connectAccount(platform, handle);
         const id = ref.current.session.id;
@@ -282,6 +311,7 @@ export function StoreProvider({ children }) {
             return {
               ...c,
               accounts,
+              ...(platform === "TikTok" ? { tiktok: undefined } : {}),
             };
           }),
         }));
@@ -401,27 +431,69 @@ export function StoreProvider({ children }) {
         }));
       },
       /* ---------- admin ---------- */
-      decideReview: (subId, approve) =>
+      /**
+       * One video, any status:
+       *  approve  pay it (from review, flagged or rejected), 7-day hold
+       *  reject   no pay
+       *  reverse  take back a payment still on hold
+       *  release  end the hold now, so the creator can withdraw
+       */
+      adminVideo: (subId, action) => {
+        const d0 = ref.current;
+        const s0 = d0.subs.find((x) => x.id === subId);
+        if (!s0) throw new Error("That video no longer exists.");
+        if (action === "reverse" && !(s0.status === "paid" && s0.releaseAt > Date.now()))
+          throw new Error("Only payments still on hold can be reversed. This one may already be withdrawn.");
         update((d) => {
           const s = d.subs.find((x) => x.id === subId);
           const c = d.campaigns.find((x) => x.id === s.campaignId);
-          const next = approve
-            ? {
-                ...s,
-                status: "paid",
-                pay: payFor(c, d.subs, s.creatorId, s.check.payableViews, s.id),
-                releaseAt: Date.now() + 7 * DAY,
-              }
-            : {
-                ...s,
-                status: "rejected",
-                pay: 0,
-              };
-          return {
-            ...d,
-            subs: d.subs.map((x) => (x.id === subId ? next : x)),
-          };
-        }),
+          const next =
+            action === "approve"
+              ? { ...s, status: "paid", pay: payFor(c, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now() + 7 * DAY, decidedBy: "admin" }
+              : action === "release"
+                ? { ...s, releaseAt: Date.now() - 1e3 }
+                : { ...s, status: "rejected", pay: 0, decidedBy: "admin" };
+          return { ...d, subs: d.subs.map((x) => (x.id === subId ? next : x)) };
+        });
+      },
+      decideReview: (subId, approve) => actions.adminVideo(subId, approve ? "approve" : "reject"),
+      /** Change anything about a campaign: status, pay rate, cap, fee, category, title. */
+      adminCampaign: (id, patch) => update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+      /** End a campaign and send what's left in its pool back to the business's wallet. */
+      adminEndCampaign: (id) => {
+        const d0 = ref.current;
+        const c = d0.campaigns.find((x) => x.id === id);
+        // The business gets back the unspent part of its budget in full, fee included.
+        const left = campaignMoney(c, d0.subs).left;
+        const back = Math.floor(budgetMoney(c, d0.subs).left);
+        update((d) => ({
+          ...d,
+          campaigns: d.campaigns.map((x) =>
+            x.id === id ? { ...x, status: "finished", refunded: (x.refunded || 0) + left, refundedFee: (x.refundedFee || 0) + Math.max(0, back - left), endedBy: "admin" } : x,
+          ),
+          topups: back
+            ? [...(d.topups || []), { id: uid("t"), businessId: c.businessId, amount: back, at: Date.now(), reference: "RFD_" + uid("").toUpperCase(), kind: "refund", note: `Refund from “${c.title}”` }]
+            : d.topups,
+        }));
+        return back;
+      },
+      /** Add (or, with a negative amount, remove) money in a business wallet. */
+      adminAdjustWallet: (businessId, amount, note) => {
+        if (!amount) throw new Error("Enter an amount.");
+        const { balance } = bizWallet(businessId, ref.current);
+        if (amount < 0 && -amount > balance) throw new Error(`The wallet only has ₦${Math.floor(balance).toLocaleString("en-NG")}.`);
+        update((d) => ({
+          ...d,
+          topups: [...(d.topups || []), { id: uid("t"), businessId, amount, at: Date.now(), reference: "ADM_" + uid("").toUpperCase(), kind: "adjust", note: note || "Admin adjustment" }],
+        }));
+      },
+      /** Suspend or restore a business or creator. Suspended businesses' gigs disappear for creators. */
+      adminSuspend: (kind, id, suspended) =>
+        update((d) => ({ ...d, [kind]: d[kind].map((x) => (x.id === id ? { ...x, suspended } : x)) })),
+      /** A bank transfer that bounced: the money goes back to the creator's wallet. */
+      adminFailWithdrawal: (id) => update((d) => ({ ...d, withdrawals: d.withdrawals.map((w) => (w.id === id ? { ...w, status: "failed" } : w)) })),
+      /** Platform defaults for new campaigns. */
+      adminSettings: (patch) => update((d) => ({ ...d, settings: { ...settingsOf(d), ...patch } })),
     }),
     [update],
   );

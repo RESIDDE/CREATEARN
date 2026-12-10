@@ -1,5 +1,6 @@
 import { BankDetails } from "./BankDetails";
 import { ConnectAccounts } from "./ConnectAccounts";
+import { TikTokCard } from "./TikTokCard";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead } from "./GigBoard";
 import { FACES } from "../components/faces";
@@ -64,6 +65,7 @@ export function Profile({ go, params }) {
         <ConnectAccounts />
         <BankDetails />
       </div>
+      <TikTokCard />
       {ready && (
         <div>
           <button className="cd-btn" onClick={() => go("gigs")}>

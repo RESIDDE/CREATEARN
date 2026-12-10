@@ -112,7 +112,7 @@ export function CampaignList({ go }) {
                     <i style={{ width: `${100 - cur.m.usedPct}%` }} />
                   </div>
                   <span className="cd-opt-desc">
-                    {cur.c.funded ? `${naira(cur.m.left)} left of ${naira(cur.m.pool)} · ${cur.creators} creators` : "Not funded yet – creators can't see it."}
+                    {cur.c.funded ? `${naira(cur.m.left)} left of ${naira(cur.m.pool)} budget · ${cur.creators} creators` : "Not funded yet – creators can't see it."}
                   </span>
                 </div>
                 <div className="cd-btns">

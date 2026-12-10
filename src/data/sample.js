@@ -4,10 +4,10 @@ import { checkVideo } from "../lib/fraudCheck";
 
 // Live gigs from businesses other than car dealers, so the demo shows the range.
 const EXTRA_CAMPAIGNS = [
-  { id: "c4", platforms: ["TikTok"], businessId: "b3", title: "Jollof Friday lunch rush", brief: "Order the Friday jollof combo, show the portion and your first bite. Mention Mama Put Kitchen, Garki.", materials: "Menu, logo", hashtag: "#MamaPutFriday", rate: 100, fee: 20, capPct: 20, funded: 3e5, status: "active", daysAgo: 3 },
-  { id: "c5", platforms: ["Instagram"], businessId: "b4", title: "Bridal glam, before and after", brief: "Film a before-and-after of any glam session at the studio. Tag the stylist and say where we are.", materials: "Price list, booking link", hashtag: "#GlowLabGlam", rate: 120, fee: 20, capPct: 20, funded: 25e4, status: "active", daysAgo: 5 },
-  { id: "c6", platforms: ["Instagram"], businessId: "b5", title: "New-season Ankara drop", brief: "Try on two pieces from the new collection and style them your way. Show the shop sign at the end.", materials: "Lookbook, logo", hashtag: "#AnkaraHouseDrop", rate: 100, fee: 20, capPct: 20, funded: 4e5, status: "active", daysAgo: 2 },
-  { id: "c7", platforms: ["TikTok"], businessId: "b6", title: "Unboxing this week's arrivals", brief: "Unbox any phone from this week's arrivals in store and give one honest first impression.", materials: "Stock list, logo", hashtag: "#GadgetCornerUnbox", rate: 90, fee: 20, capPct: 20, funded: 35e4, status: "active", daysAgo: 1 },
+  { id: "c4", platforms: ["TikTok"], businessId: "b3", title: "Jollof Friday lunch rush", brief: "Order the Friday jollof combo, show the portion and your first bite. Mention Mama Put Kitchen, Garki.", materials: "Menu, logo", hashtag: "#MamaPutFriday", rate: 200, fee: 20, capPct: 20, funded: 3e5, status: "active", daysAgo: 3 },
+  { id: "c5", platforms: ["Instagram"], businessId: "b4", title: "Bridal glam, before and after", brief: "Film a before-and-after of any glam session at the studio. Tag the stylist and say where we are.", materials: "Price list, booking link", hashtag: "#GlowLabGlam", rate: 200, fee: 20, capPct: 20, funded: 25e4, status: "active", daysAgo: 5 },
+  { id: "c6", platforms: ["Instagram"], businessId: "b5", title: "New-season Ankara drop", brief: "Try on two pieces from the new collection and style them your way. Show the shop sign at the end.", materials: "Lookbook, logo", hashtag: "#AnkaraHouseDrop", rate: 200, fee: 20, capPct: 20, funded: 4e5, status: "active", daysAgo: 2 },
+  { id: "c7", platforms: ["TikTok"], businessId: "b6", title: "Unboxing this week's arrivals", brief: "Unbox any phone from this week's arrivals in store and give one honest first impression.", materials: "Stock list, logo", hashtag: "#GadgetCornerUnbox", rate: 200, fee: 20, capPct: 20, funded: 35e4, status: "active", daysAgo: 1 },
 ];
 
 export function buildSample() {
@@ -117,7 +117,7 @@ export function buildSample() {
       brief: "Show the interior, the boot and the price tag. Mention Redline Autos, Wuse 2.",
       materials: "Logo, price list, showroom address",
       hashtag: "#RedlineWuse2",
-      rate: 100,
+      rate: 200,
       fee: 20,
       capPct: 20,
       funded: 15e5,
@@ -132,7 +132,7 @@ export function buildSample() {
       brief: "Pick any three SUVs on the lot and compare them in under 60 seconds.",
       materials: "Stock list",
       hashtag: "#RedlineSUVs",
-      rate: 100,
+      rate: 200,
       fee: 20,
       capPct: 20,
       funded: 0,
@@ -147,7 +147,7 @@ export function buildSample() {
       brief: "Film a short test drive around Jabi Lake. End with “Cedar Motors, Jabi”.",
       materials: "Logo, booking number",
       hashtag: "#CedarJabi",
-      rate: 120,
+      rate: 200,
       fee: 20,
       capPct: 20,
       funded: 8e5,

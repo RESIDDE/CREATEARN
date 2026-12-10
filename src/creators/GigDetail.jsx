@@ -2,10 +2,11 @@ import { lengthOf } from "../lib/nigeria";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { useState } from "react";
 import { EmptyState } from "../components/EmptyState";
+import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
 import { campaignMoney } from "../lib/payouts";
-import { naira } from "../lib/format";
+import { compact, naira } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
@@ -18,8 +19,9 @@ export function GigDetail({ go, params }) {
   const { db, toast } = useStore();
   const me = useMe();
   const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const c = db.campaigns.find((x) => x.id === params.id);
-  if (!c)
+  if (!c || db.businesses.find((x) => x.id === c.businessId)?.suspended)
     return (
       <EmptyState
         title="Gig not found"
@@ -35,6 +37,8 @@ export function GigDetail({ go, params }) {
   const mine = db.subs.filter((s) => s.campaignId === c.id && s.creatorId === me.id);
   const earned = mine.reduce((a, s) => a + s.pay, 0);
   const cap = (m.pool * c.capPct) / 100;
+  // what this creator can still be paid here: their own limit, or what's left, whichever is smaller
+  const canEarn = Math.max(0, Math.min(cap - earned, m.left));
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
   const caption = [...tags, ...new Set(handles.map(([, h]) => h))].join(" ");
@@ -64,6 +68,13 @@ export function GigDetail({ go, params }) {
               {c.hashtag} · {copied ? "Copied" : "Copy"}
             </button>
           </div>
+          {c.status === "active" && (
+            <div className="cd-btns">
+              <button className="cd-btn" onClick={() => setSubmitting(true)}>
+                Submit your video
+              </button>
+            </div>
+          )}
           <StatCard
             title="Your earnings on this gig"
             stats={[
@@ -102,9 +113,14 @@ export function GigDetail({ go, params }) {
             <ul>
               <li>Only viewers in Nigeria count, when the platform tells us the country.</li>
               <li>
-                {"Submit as many new videos as you like, up to "}
-                {naira(cap)}
-                {" from this gig."}
+                {`Your limit on this gig is `}
+                <b>{naira(cap)}</b>
+                {` (${c.capPct}% of its money for creators), shared across all the videos you submit here.`}
+              </li>
+              <li>
+                {"You're paid until your limit or the gig's money runs out, whichever comes first. Views after that aren't paid. Right now you can still earn up to "}
+                <b>{naira(canEarn)}</b>
+                {` (about ${compact((canEarn / c.rate) * 1e3)} views).`}
               </li>
               <li>Money waits 7 days in your wallet, then you can withdraw it.</li>
               <li>Bought views get flagged and are never paid.</li>
@@ -119,14 +135,26 @@ export function GigDetail({ go, params }) {
             <CampaignKit c={c} />
           </div>
         </div>
-        <div className="sticky-col">
+        <div className="sticky-col" id="submit-video">
           {c.status === "active" ? (
-            <SubmitVideo
-              campaign={c}
-              className="cd-pc mint"
-              badge={<span className="cd-pc-badge">{campaignPlatforms(c).length > 1 ? "TikTok or Instagram" : `${campaignPlatforms(c)[0]} only`}</span>}
-              art={<span className="cd-pc-art play" aria-hidden="true" />}
-            />
+            <div className="cd-pc mint">
+              <span className="cd-pc-badge">{campaignPlatforms(c).length > 1 ? "TikTok or Instagram" : `${campaignPlatforms(c)[0]} only`}</span>
+              <h3>Posted your video?</h3>
+              <ol className="small steps-list">
+                <li>
+                  {"Post it on "}
+                  {campaignPlatforms(c).join(" or ")}
+                  {" with "}
+                  <b>{c.hashtag}</b>
+                  {" in the caption."}
+                </li>
+                <li>Send us the link. We check the views and pay you for the real ones.</li>
+              </ol>
+              <button className="cd-btn" onClick={() => setSubmitting(true)}>
+                Submit your video
+              </button>
+              <span className="cd-pc-art play" aria-hidden="true" />
+            </div>
           ) : (
             <div className="cd-pc sky">
               <span className="cd-pc-badge">{c.status === "finished" ? "Pool empty" : "Paused"}</span>
@@ -139,6 +167,11 @@ export function GigDetail({ go, params }) {
           )}
         </div>
       </div>
+      {submitting && (
+        <Modal title="Submit your video" onClose={() => setSubmitting(false)}>
+          <SubmitVideo campaign={c} className="sv-modal" go={go} />
+        </Modal>
+      )}
       {mine.length > 0 && (
         <section className="sec">
           <h2>Your videos for this gig</h2>
