@@ -190,12 +190,17 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             <span>
                               <b>{round1(s.check.engagement)}%</b> engagement
                             </span>
-                            <span>
-                              <b>{s.stats.watch}s</b> of {s.stats.length}s watched
-                            </span>
-                            <span>
-                              <b>{s.stats.peak}%</b> in the busiest hour
-                            </span>
+                            {s.stats.watch != null && (
+                              <span>
+                                <b>{s.stats.watch}s</b> of {s.stats.length}s watched
+                              </span>
+                            )}
+                            {s.stats.peak != null && (
+                              <span>
+                                <b>{s.stats.peak}%</b> in the busiest hour
+                              </span>
+                            )}
+                            {s.stats.source === "tiktok" && <span>Numbers from TikTok</span>}
                           </div>
                           <Reasons why={s.check.why} />
                           <VideoActions s={s} />

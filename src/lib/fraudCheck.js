@@ -49,14 +49,18 @@ export function checkVideo(s) {
     why.push(["warn", `${s.ng}% of viewers in Nigeria`]);
   } else why.push(["ok", `${s.ng}% of viewers in Nigeria`]);
   const ret = (s.watch / Math.max(s.length, 1)) * 100;
-  if (ret < R3.retention.bad) {
+  if (s.watch == null) {
+    why.push(["info", "Watch time not available from TikTok"]);
+  } else if (ret < R3.retention.bad) {
     score -= 25;
     why.push(["bad", `Viewers watch only ${Math.round(ret)}% of the video – bots barely watch`]);
   } else if (ret < R3.retention.low) {
     score -= 10;
     why.push(["warn", `Average watch time is ${Math.round(ret)}% of the video`]);
   } else why.push(["ok", `Average watch time is ${Math.round(ret)}% of the video`]);
-  if (s.peak > R3.spike.bad) {
+  if (s.peak == null) {
+    // TikTok doesn't share hourly views, so a sudden spike can't be checked here.
+  } else if (s.peak > R3.spike.bad) {
     score -= 25;
     why.push(["bad", `${s.peak}% of all views landed in one hour – sudden spike`]);
   } else if (s.peak > R3.spike.high) {

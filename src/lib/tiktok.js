@@ -9,8 +9,25 @@ export function startTikTok(back) {
 export async function fetchTikTok() {
   const r = await fetch("/api/tiktok/me", { credentials: "same-origin" });
   const d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error("Your TikTok connection has expired. Reconnect TikTok on your Profile page, then try again.");
   if (!r.ok) throw new Error(d.error || "Couldn't read your TikTok account.");
   return d;
+}
+
+/** The creator's recent TikTok videos as posts the submit screen can use, with their real numbers. */
+export async function realTikTokPosts() {
+  const { videos = [] } = await fetchTikTok();
+  return videos.map((v) => ({
+    id: "tt_" + v.id,
+    videoId: v.id,
+    platform: "TikTok",
+    url: v.share_url,
+    // TikTok keeps the caption (with hashtags) in the description; the title is often empty.
+    caption: [v.title, v.video_description].filter(Boolean).join(" ").trim() || "Untitled video",
+    postedAt: v.create_time ? v.create_time * 1000 : Date.now(),
+    length: v.duration || 0,
+    real: { views: v.view_count || 0, likes: v.like_count || 0, comments: v.comment_count || 0, shares: v.share_count || 0 },
+  }));
 }
 
 export function forgetTikTok() {

@@ -20,6 +20,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
   const [mode, setMode] = useState("link"); // "link" | "pick"
   const [link, setLink] = useState("");
   const used = new Set(db.subs.map((s) => s.postId));
+  const realTikTok = !!me.tiktok; // logged in with real TikTok: use their actual videos and numbers
   if (!platforms.length)
     return (
       <div className={className}>
@@ -40,7 +41,9 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
     setPick(null);
     setResult(null);
     try {
-      setPosts(await recentPosts(p, me.accounts[p], campaign.hashtag));
+      setPosts(await recentPosts(p, me.accounts[p], campaign.hashtag, realTikTok));
+    } catch (e) {
+      setErr(e.message);
     } finally {
       setBusy("");
     }
@@ -51,7 +54,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
     try {
       let post = pick;
       if (fromLink) {
-        post = await postFromLink(link, me.accounts, campaign.hashtag);
+        post = await postFromLink(link, me.accounts, campaign.hashtag, realTikTok);
         if (!allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos.`);
       }
       const sub = await submitVideo(campaign.id, post);
@@ -181,6 +184,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
                   {" · "}
                   {p.length}
                   {"s · "}
+                  {p.real ? `${compact(p.real.views)} views · ` : ""}
                   {done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag"}
                 </span>
               </button>
@@ -227,9 +231,11 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           )}
         </div>
       )}
+      {mode === "pick" && posts && posts.length === 0 && <p className="mute small">No public videos on your TikTok yet.</p>}
       <p className="note">
-        Prototype: posts and stats are simulated, and about 1 in 3 videos come back with bought views so you
-        can see the checker work. Any TikTok link from your connected account works, e.g. tiktok.com/{me.accounts.TikTok || "@you"}/video/123.
+        {realTikTok && platform === "TikTok"
+          ? "Your videos and their views, likes, comments and shares come straight from TikTok. TikTok doesn't share viewer country or watch time, so the check uses engagement."
+          : `Prototype: posts and stats are simulated, and about 1 in 3 videos come back with bought views so you can see the checker work. Any TikTok link from your connected account works, e.g. tiktok.com/${me.accounts.TikTok || "@you"}/video/123.`}
       </p>
       {art}
     </div>

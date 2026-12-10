@@ -1,4 +1,5 @@
 import { DAY, rand, uid, wait } from "./format";
+import { realTikTokPosts } from "./tiktok";
 
 export const PLATFORMS = ["TikTok", "Instagram"];
 
@@ -24,7 +25,9 @@ const CAPTIONS = [
   "Day in my life as a creator",
 ];
 
-export async function recentPosts(platform, handle, hashtag) {
+/** `realTikTok`: the creator logged in with real TikTok, so read their actual videos. */
+export async function recentPosts(platform, handle, hashtag, realTikTok = false) {
+  if (platform === "TikTok" && realTikTok) return realTikTokPosts();
   await wait(700);
   const posts = CAPTIONS.map((caption, i) => ({
     id: uid("post_"),
@@ -59,6 +62,12 @@ export async function recentPosts(platform, handle, hashtag) {
 }
 
 export async function fetchStats(post) {
+  // Real TikTok video: views, likes, comments and shares are TikTok's own numbers. TikTok's API
+  // doesn't give viewer country, watch time or hourly views, so those are left out, not invented.
+  if (post.real) {
+    const { views, likes, comments, shares } = post.real;
+    return { views, likes, comments, shares, ng: null, length: post.length, watch: null, peak: null, source: "tiktok" };
+  }
   await wait(900);
   const fake = Math.random() < 0.3;
   const views = Math.round(fake ? rand(4e4, 15e4) : rand(3e3, 6e4));
@@ -109,10 +118,17 @@ export function parseVideoLink(text) {
  * or Instagram's Graph API for the creator's media, which only returns videos they own,
  * so a link to somebody else's video is turned down.
  */
-export async function postFromLink(link, accounts, hashtag) {
+export async function postFromLink(link, accounts, hashtag, realTikTok = false) {
   const p = parseVideoLink(link);
   const mine = accounts?.[p.platform];
   if (!mine) throw new Error(`Connect your ${p.platform} account in your profile first, so we can check the video is yours.`);
+  if (p.platform === "TikTok" && realTikTok) {
+    // Look the video up among the creator's own recent videos, so nobody can submit someone else's.
+    if (!/^\d+$/.test(p.id)) throw new Error("Use the full video link (tiktok.com/@you/video/123…). Open the video in a browser and copy the address.");
+    const found = (await realTikTokPosts()).find((x) => x.videoId === p.id);
+    if (!found) throw new Error("That video isn't one of the recent videos on your connected TikTok account. You can only submit your own videos.");
+    return found;
+  }
   if (p.handle && p.handle.toLowerCase() !== mine.toLowerCase())
     throw new Error(`That video is from ${p.handle}, but your connected ${p.platform} account is ${mine}. You can only submit your own videos.`);
   await wait(800);
