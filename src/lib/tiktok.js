@@ -14,6 +14,19 @@ export async function fetchTikTok() {
   return d;
 }
 
+/**
+ * TikTok sends a title and a description, and the description usually repeats the title, so
+ * joining them printed every caption twice. Use the description (it has the hashtags) and only
+ * add the title when it says something the description doesn't.
+ */
+function captionOf(v) {
+  const title = (v.title || "").trim();
+  const desc = (v.video_description || "").trim();
+  if (!desc) return title || "Untitled video";
+  if (!title || desc.includes(title) || title.includes(desc)) return desc.length >= title.length ? desc : title;
+  return `${title} ${desc}`;
+}
+
 /** The creator's recent TikTok videos as posts the submit screen can use, with their real numbers. */
 export async function realTikTokPosts() {
   const { videos = [] } = await fetchTikTok();
@@ -22,8 +35,8 @@ export async function realTikTokPosts() {
     videoId: v.id,
     platform: "TikTok",
     url: v.share_url,
-    // TikTok keeps the caption (with hashtags) in the description; the title is often empty.
-    caption: [v.title, v.video_description].filter(Boolean).join(" ").trim() || "Untitled video",
+    caption: captionOf(v),
+    cover: v.cover_image_url,
     postedAt: v.create_time ? v.create_time * 1000 : Date.now(),
     length: v.duration || 0,
     real: { views: v.view_count || 0, likes: v.like_count || 0, comments: v.comment_count || 0, shares: v.share_count || 0 },
@@ -50,7 +63,7 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
       videoCount: user.video_count,
       videos: videos.map((v) => ({
         id: v.id,
-        title: v.title || v.video_description || "Untitled video",
+        title: captionOf(v),
         cover: v.cover_image_url,
         url: v.share_url,
         views: v.view_count,

@@ -588,6 +588,7 @@ table.sum td {
 .post {
   text-align: left;
   display: grid;
+  min-width: 0;
   gap: 2px;
   padding: 12px;
   border-radius: 10px;
@@ -604,8 +605,31 @@ table.sum td {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.post-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+/* Real TikTok captions can be long, with very long hashtags: keep them inside the card, two lines max. */
 .post-cap {
   font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.post.has-thumb {
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.post-thumb {
+  width: 48px;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--line);
 }
 .result {
   margin-top: 14px;

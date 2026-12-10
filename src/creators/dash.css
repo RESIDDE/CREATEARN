@@ -1970,5 +1970,5 @@ html:root .cd-pc .sv-link .btn:disabled {
 .tt-videos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .tt-videos a { display: grid; gap: 6px; color: inherit; text-decoration: none; }
 .tt-videos img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; background: var(--cd-line); }
-.tt-v-title { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tt-v-title { overflow-wrap: anywhere; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tt-v-stats { color: var(--cd-dim); font-variant-numeric: tabular-nums; }

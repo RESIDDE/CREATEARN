@@ -174,18 +174,25 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
                 role="radio"
                 aria-checked={pick?.id === p.id}
                 disabled={done}
-                className={"post" + (pick?.id === p.id ? " on" : "")}
+                className={"post" + (p.cover ? " has-thumb" : "") + (pick?.id === p.id ? " on" : "")}
                 onClick={() => setPick(p)}
                 key={p.id}
               >
-                <span className="post-cap">{p.caption}</span>
-                <span className="small mute">
-                  {shortDate(p.postedAt)}
-                  {" · "}
-                  {p.length}
-                  {"s · "}
-                  {p.real ? `${compact(p.real.views)} views · ` : ""}
-                  {done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag"}
+                {p.cover && <img className="post-thumb" src={p.cover} alt="" loading="lazy" />}
+                <span className="post-body">
+                  <span className="post-cap" title={p.caption}>
+                    {p.caption}
+                  </span>
+                  <span className="small mute">
+                    {[
+                      shortDate(p.postedAt),
+                      p.length ? `${p.length}s` : null,
+                      p.real ? `${compact(p.real.views)} views` : null,
+                      done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </span>
               </button>
             );
