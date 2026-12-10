@@ -199,11 +199,15 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           })}
         </div>
       )}
-      {err && <p className="err">{err}</p>}
-      {mode === "pick" && pick && (
-        <button className="btn pri wide" disabled={busy === "submit"} onClick={() => submit(false)}>
-          {busy === "submit" ? "Pulling stats and checking views…" : "Submit this video"}
-        </button>
+      {err && !(mode === "pick" && posts?.length) && <p className="err">{err}</p>}
+      {/* Pinned to the bottom of the popup so it's always in sight, however long the list is. */}
+      {mode === "pick" && posts?.length > 0 && (
+        <div className="sv-sticky">
+          {err && <p className="err">{err}</p>}
+          <button className="btn pri wide" disabled={!pick || busy === "submit"} onClick={() => submit(false)}>
+            {busy === "submit" ? "Pulling stats and checking views…" : pick ? "Submit this video" : "Tap a video above to pick it"}
+          </button>
+        </div>
       )}
       {result && (
         <div className="result">

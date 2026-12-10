@@ -1487,3 +1487,16 @@ span.fee-note {
     height: 22px;
   }
 }
+/* Submit button stays at the bottom of the scrolling popup (.modal has 22px padding). */
+.sv-sticky {
+  position: sticky;
+  bottom: -22px;
+  margin: 12px -22px -22px;
+  padding: 12px 22px 22px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}
+.sv-sticky .err {
+  margin: 0 0 8px;
+}
