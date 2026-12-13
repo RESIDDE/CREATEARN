@@ -1,0 +1,80 @@
+/* Gigs-style 3D deck on a dark panel (see FeedDeck) */
+.mk-intro.dark {
+  border-right: 0;
+}
+.mk-intro.dark .mk-intro-sub {
+  opacity: 0.55;
+}
+.mk-intro.dark .mk-intro-body {
+  top: 23vh;
+  bottom: 13vh; /* clear of the page's footer links */
+  left: 0;
+  right: 0;
+}
+.mk-fd {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.mk-fd-stage {
+  position: relative;
+  min-height: 0;
+}
+.mk-fd-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 3vw 0 3.4vw;
+}
+.mk-fd-bar-row p {
+  margin: 0;
+  font-size: 14px;
+  color: #ffffffa6;
+}
+.mk-fd-bar-row b {
+  color: #fff;
+  font-weight: 600;
+}
+.mk-fd-btns {
+  display: flex;
+  gap: 8px;
+}
+.mk-fd-btns button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #ffffff2e;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.mk-fd-btns button:hover {
+  background: #ffffff14;
+}
+.mk-fd-btns button:focus-visible {
+  outline: 2px solid #fff8;
+  outline-offset: 2px;
+}
+
+/* Stacked (phone) layout of the landing page */
+.mk-viewport.is-v .mk-intro.dark {
+  min-height: 100svh;
+}
+.mk-viewport.is-v .mk-intro.dark .mk-intro-body {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  height: 74svh;
+  padding: 0;
+  margin-top: 24px;
+}
+@media (max-width: 860px) {
+  .mk-fd-bar-row {
+    padding: 0 20px;
+  }
+}

@@ -3,19 +3,17 @@ import { WalletCarousel } from "../motion/WalletCarousel";
 import { ShopCarousel } from "../motion/ShopCarousel";
 import { GigsPanel } from "../GigsPanel";
 import { useMedia } from "../motion/useMedia";
-import { FactsDeck } from "../motion/FactsDeck";
 import {
   ANCHORS,
   CtaPanel,
   FeaturePanel,
   Framed,
   HeroPanel,
-  IntroPanel,
   MoneyPreview,
   RollPanel,
   StepsPreview,
 } from "../parts";
-import { C, FACTS } from "../content";
+import { C } from "../content";
 
 /** Buttons at the bottom of a detail card: read the full page, and optionally sign up. */
 export function Actions({ page, color, signup, signupLabel, label = "Read more" }) {
@@ -80,17 +78,6 @@ export function Home() {
   return (
     <>
       <Opening />
-
-      <IntroPanel
-        title="Two sides, one deal"
-        sub="Businesses fund. Creators post. We check."
-        w="40vw"
-        bg="#0b0b0d"
-        fg="#f4f3f0"
-        className="dark"
-      >
-        <FactsDeck facts={FACTS} />
-      </IntroPanel>
 
       <FeaturePanel
         label="For businesses"

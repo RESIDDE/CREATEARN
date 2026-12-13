@@ -10,7 +10,7 @@ import { compact, naira, rateBoth } from "../../lib/format";
 import "../../creators/dash.css";
 import "../../creators/auth.css";
 import "../../components/shop.css";
-import "./facts-deck.css";
+import "./feed-deck.css";
 import { Logo } from "../../components/Logo";
 
 const ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };

@@ -32,13 +32,6 @@ export const EXAMPLE_BUDGET = 100000;
 export const EXAMPLE_RATE = DEFAULT_RATE;
 export { DEFAULT_CAP, DEFAULT_FEE, HOLD_DAYS, MIN_FUNDING, RULES };
 
-export const FACTS = [
-  [`${naira(MIN_RATE)}–${naira(MAX_RATE)}`, "pay per 1,000 verified views"],
-  ["4 checks", "on every video before money moves"],
-  [`${HOLD_DAYS} days`, "hold before earnings can be withdrawn"],
-  ["Free", "bonus views past each creator's limit"],
-];
-
 export const STEPS = [
   ["Business funds a campaign", "Write a short brief, say what creators must show and tag, then fund it from your wallet with Paystack."],
   ["Creators post videos", "Creators film the product, add the campaign hashtag and submit the post from their connected TikTok or Instagram."],

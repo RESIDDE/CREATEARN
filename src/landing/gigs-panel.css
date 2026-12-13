@@ -1,7 +1,4 @@
 /* ---------- Live gigs, right after the opening screen (Home) ---------- */
-.mk-gigs {
-  border-right: 1px solid #ffffff14;
-}
 /* The red opening melts into the black of the gigs: eased stops, so neither end shows a line */
 .mk-hero,
 .mk-melt {
@@ -219,7 +216,6 @@
     /* a strip of the opening stays at the top when scrolled down, so the Menu button has its own space */
     height: calc(100vh - 72px);
     height: calc(100svh - 72px);
-    border-right: 0;
   }
   .mk-gigs-live {
     font-size: 13px;

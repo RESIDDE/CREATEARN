@@ -34,7 +34,7 @@ export function GigsPanel() {
   };
 
   return (
-    <Panel w="96vw" bg="#0b0b0d" fg="#f4f3f0" tone="light" className="mk-gigs" label="Gigs you can earn from today">
+    <Panel bg="#0b0b0d" fg="#f4f3f0" tone="light" className="mk-gigs" label="Gigs you can earn from today">
       <div className="mk-gigs-in">
         <div className="mk-gigs-copy">
           <span className="mk-gigs-live">
