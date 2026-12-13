@@ -1,6 +1,8 @@
 import { useNavigate } from "../motion/Transition";
 import { WalletCarousel } from "../motion/WalletCarousel";
 import { ShopCarousel } from "../motion/ShopCarousel";
+import { GigsPanel } from "../GigsPanel";
+import { useMedia } from "../motion/useMedia";
 import { FactsDeck } from "../motion/FactsDeck";
 import {
   ANCHORS,
@@ -32,19 +34,52 @@ export function Actions({ page, color, signup, signupLabel, label = "Read more" 
   );
 }
 
-export function Home() {
-  return (
-    <>
+/** Write-ups the folded hero title waves through: the deal, the business side, the creator side, the promise. */
+const HERO_SETS = [
+  ["Brands", "Creators", "Videos", "Views", "Verified", "Paid"],
+  ["Fund", "Launch", "Approve", "Track", "Reach", "Grow"],
+  ["Pick", "Film", "Post", "Earn", "Cash out", "Repeat"],
+  ["Real", "People", "Real", "Videos", "Real", "Views"],
+];
+
+/**
+ * The opening screen with the live gigs next to it. Wide screens: the gigs are the next screen along.
+ * Phones: one screen you scroll down, with the gigs under the red.
+ */
+function Opening() {
+  const phone = useMedia("(max-width: 820px)");
+  const hero = (
       <HeroPanel
         bg={C.red}
         anchors={ANCHORS.corner}
         icons
         layered={{
-          words: ["Brands", "Creators", "Videos", "Views", "Verified", "Paid"],
+          sets: HERO_SETS,
           label: "Businesses fund videos, creators post them and get paid for every verified view.",
         }}
         caption={["Creator marketing", "for any Nigerian business,", "paid per verified view"]}
       />
+  );
+  if (phone)
+    return (
+      <div className="mk-panel mk-open" data-tone="light" data-scroll-y>
+        {hero}
+        <GigsPanel />
+      </div>
+    );
+  return (
+    <>
+      {hero}
+      <GigsPanel />
+      <i className="mk-melt" data-melt aria-hidden="true" />
+    </>
+  );
+}
+
+export function Home() {
+  return (
+    <>
+      <Opening />
 
       <IntroPanel
         title="Two sides, one deal"
@@ -103,7 +138,7 @@ export function Home() {
               <WalletCarousel />
             </Framed>
           ),
-          text: "Browse live campaigns from Nigerian businesses, film it your way and submit the post. You see your score in seconds, and verified earnings go to your wallet.",
+          text: "Browse live campaigns from Nigerian businesses, film it your way and submit the post. Once the business approves it, we check the views and your earnings go to your wallet.",
           points: ["No need to share your login", "See exactly why a video scored what it did", "Withdraw to any Nigerian bank"],
           actions: () => <Actions page="for-creators" color={C.violet} signup="creator-signup" signupLabel="Join as a creator" />,
         }}
@@ -154,7 +189,7 @@ export function Home() {
               <MoneyPreview />
             </Framed>
           ),
-          text: "Your budget is paid out per verified view, with a cap so many creators share it. See what the same money would buy in TikTok or Instagram ads.",
+          text: "Your budget is paid out per verified view, with a cap so many creators share it. Views past each creator's cap still count for you, free.",
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />

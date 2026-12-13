@@ -10,7 +10,7 @@ export const STATUS = { active: "Live", paused: "Paused", draft: "Not funded", f
 
 /** Everything the business pages need about one campaign. */
 export function campaignView(db, c, i = 0) {
-  const m = budgetMoney(c, db.subs); // in budget terms: the business never sees the fee
+  const m = budgetMoney(c, db.subs); // in budget terms, so spent and left add up to what the business paid in
   const subs = db.subs.filter((s) => s.campaignId === c.id);
   const paid = subs.filter((s) => s.status === "paid");
   return {
@@ -18,7 +18,11 @@ export function campaignView(db, c, i = 0) {
     m,
     subs,
     views: paid.reduce((a, s) => a + s.check.payableViews, 0),
+    // Verified views past a creator's 20% limit or after the money ran out still count for
+    // the business, at no cost: the views it got minus the views it paid for.
+    bonus: Math.max(0, paid.reduce((a, s) => a + s.check.payableViews - ((s.pay || 0) / Math.max(c.rate, 1)) * 1e3, 0)),
     creators: new Set(subs.map((s) => s.creatorId)).size,
+    waiting: subs.filter((s) => s.status === "awaiting").length,
     flagged: subs.filter((s) => s.status === "flagged" || s.status === "rejected").length,
     face: FACES[i % FACES.length],
   };

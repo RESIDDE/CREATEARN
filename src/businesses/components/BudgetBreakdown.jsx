@@ -1,18 +1,15 @@
-import { AdCompare } from "../../components/AdCompare";
 import { compact, naira } from "../../lib/format";
-import { viewsFor } from "../../lib/payouts";
+import { splitBudget, viewsFor } from "../../lib/payouts";
 
-/**
- * What a budget buys: roughly how many verified views, and what the same money gets in ads.
- * The platform fee is already taken out of the view estimate and is never shown to businesses.
- */
+/** What a budget buys and where it goes: Createarn's fee, the money for creators, and the views that pays for. */
 export function BudgetBreakdown({ amount, fee, rate }) {
   const views = viewsFor(amount, { rate, fee });
+  const split = splitBudget(amount, fee);
   return (
     <div className="card">
       <div className="mute small">You get about</div>
       <div className="odo">{compact(views)}</div>
-      <div className="mute">verified Nigerian views</div>
+      <div className="mute">verified Nigerian views, plus free bonus views</div>
       <table className="sum">
         <tbody>
           <tr>
@@ -20,12 +17,23 @@ export function BudgetBreakdown({ amount, fee, rate }) {
             <td className="r">{naira(amount)}</td>
           </tr>
           <tr>
+            <td>Createarn fee ({fee}%)</td>
+            <td className="r">{naira(split.fee)}</td>
+          </tr>
+          <tr>
+            <td>For creators</td>
+            <td className="r">{naira(split.creators)}</td>
+          </tr>
+          <tr>
             <td>Estimated verified views</td>
             <td className="r">≈ {compact(views)}</td>
           </tr>
+          <tr>
+            <td>Bonus views</td>
+            <td className="r">+ extra, free</td>
+          </tr>
         </tbody>
       </table>
-      <AdCompare amount={amount} views={views} />
     </div>
   );
 }

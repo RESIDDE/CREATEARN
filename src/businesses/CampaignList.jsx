@@ -29,6 +29,8 @@ export function CampaignList({ go }) {
     .sort((a, b) => b.createdAt - a.createdAt)
     .map((c, i) => campaignView(db, c, i));
   const open = (v) => go("campaign", { id: v.c.id });
+  const waiting = views.filter((v) => v.waiting > 0);
+  const waitingVideos = waiting.reduce((a, v) => a + v.waiting, 0);
   const live = views.filter((v) => v.c.status === "active").length;
 
   // The deck needs a few cards to fold nicely; repeat short lists. With no campaigns, show examples.
@@ -45,6 +47,25 @@ export function CampaignList({ go }) {
               ? "Every campaign is a shop front on Createarn. Fund one from your wallet and creators start posting."
               : "Write a brief, fund it from your wallet, and Nigerian creators start posting about your business."}
           </CreatorHead>
+
+          {waitingVideos > 0 && (
+            <button className="cd-opt" onClick={() => open(waiting[0])}>
+              <span className="cd-opt-logo bz-naira" aria-hidden="true">
+                {waitingVideos}
+              </span>
+              <span className="cd-opt-text">
+                <span className="cd-opt-label">
+                  <b>{waitingVideos === 1 ? "A video needs" : "Videos need"} your approval</b>
+                </span>
+                <span className="cd-opt-desc">
+                  {waiting.length === 1 ? `For “${waiting[0].c.title}”.` : `Across ${waiting.length} campaigns.`} Creators are paid only after you approve.
+                </span>
+              </span>
+              <span className="cd-opt-go" aria-hidden="true">
+                →
+              </span>
+            </button>
+          )}
 
           <button className="cd-opt bz-wallet-opt" onClick={() => go("wallet")}>
             <span className="cd-opt-logo bz-naira" aria-hidden="true">
@@ -201,6 +222,7 @@ export function CampaignList({ go }) {
                           {v.c.funded
                             ? `${naira(v.m.left)} left · ${compact(v.views)} verified views · ${v.creators} creators`
                             : "Not funded yet – creators can't see it until you fund it."}
+                          {v.waiting > 0 && <span className="bz-waiting"> · {v.waiting} to approve</span>}
                         </span>
                       </span>
                       <span className="cd-opt-radio" aria-hidden="true" />

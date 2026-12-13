@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
-import { campaignMoney, isOpenGig } from "../lib/payouts";
-import { compact, naira } from "../lib/format";
+import { byPay, campaignMoney, isOpenGig } from "../lib/payouts";
+import { compact, naira, rateBoth, usd } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms } from "../lib/social";
@@ -42,7 +42,10 @@ export function GigFront({ g, i = 0 }) {
       </span>
       <span className="cd-gig-foot">
         <span className="cd-rate">
-          <span className="dk-big">{naira(g.c.rate)}</span>
+          <span className="cd-rate-row">
+            <span className="dk-big">{naira(g.c.rate)}</span>
+            <span className="cd-usd dk-mono">{usd(g.c.rate)}</span>
+          </span>
           <small className="dk-cap">per 1,000 views</small>
         </span>
         <span className="cd-gig-bar">
@@ -59,7 +62,7 @@ export function GigFront({ g, i = 0 }) {
 
 /** A gig's card colours: the same ones it has on the gigs deck. */
 export function gigFace(db, campaignId) {
-  const live = db.campaigns.filter((c) => isOpenGig(c, db)).sort((a, b) => b.createdAt - a.createdAt);
+  const live = db.campaigns.filter((c) => isOpenGig(c, db)).sort(byPay);
   const i = Math.max(0, live.findIndex((c) => c.id === campaignId));
   return FACES[i % FACES.length];
 }
@@ -78,7 +81,7 @@ export function GigBoard({ go }) {
 
   const gigs = db.campaigns
     .filter((c) => isOpenGig(c, db))
-    .sort((a, b) => b.createdAt - a.createdAt)
+    .sort(byPay) // highest pay first: better-paying gigs get seen first
     .map((c, i) => {
       const m = campaignMoney(c, db.subs);
       const b = db.businesses.find((x) => x.id === c.businessId);
@@ -137,7 +140,7 @@ export function GigBoard({ go }) {
                     <b>{cur.c.title}</b> <small>({cur.b?.name})</small>
                   </span>
                   <span className="cd-opt-desc">
-                    {[cur.b?.area, `${naira(cur.c.rate)} per 1,000 views`, cur.c.hashtag].filter(Boolean).join(" · ")}
+                    {[cur.b?.area, `${rateBoth(cur.c.rate)} per 1,000 views`, cur.c.hashtag].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </div>
@@ -202,12 +205,13 @@ GigBoard.bleed = true;
 
 const PER_PAGE = 6;
 const SORTS = [
+  ["pay", "Highest pay"],
   ["new", "Newest"],
   ["pool", "Most left to earn"],
   ["ending", "Ending soon"],
 ];
 
-const NO_FILTERS = { cat: "all", plat: "any", mine: false, sort: "new" };
+const NO_FILTERS = { cat: "all", plat: "any", mine: false, sort: "pay" };
 const PLATS = [
   ["any", "Any app"],
   ["TikTok", "TikTok"],
@@ -227,7 +231,9 @@ function applyFilters(list, f, words, me) {
         ? b.m.left - a.m.left
         : f.sort === "ending"
           ? (a.c.endDate ? Date.parse(a.c.endDate) : Infinity) - (b.c.endDate ? Date.parse(b.c.endDate) : Infinity)
-          : b.c.createdAt - a.c.createdAt,
+          : f.sort === "new"
+            ? b.c.createdAt - a.c.createdAt
+            : byPay(a.c, b.c),
     );
 }
 
@@ -266,7 +272,7 @@ function AllGigs({ gigs, me, db, cur, open }) {
     f.cat !== "all" && ["cat", categoryLabel(f.cat)],
     f.plat !== "any" && ["plat", f.plat],
     f.mine && ["mine", `Viewers in ${me.state}`],
-    f.sort !== "new" && ["sort", SORTS.find(([k]) => k === f.sort)[1]],
+    f.sort !== "pay" && ["sort", SORTS.find(([k]) => k === f.sort)[1]],
   ].filter(Boolean);
 
   const openPanel = () => {
@@ -436,7 +442,7 @@ function AllGigs({ gigs, me, db, cur, open }) {
                       <b>{g.c.title}</b> <small>({g.b?.name})</small>
                     </span>
                     <span className="cd-opt-desc">
-                      {categoryLabel(g.cat)} · {naira(g.c.rate)} per 1,000 views · {naira(g.m.left)} left
+                      {categoryLabel(g.cat)} · {rateBoth(g.c.rate)} per 1,000 views · {naira(g.m.left)} left
                       {g.c.endDate ? ` · ${endDateLabel(g.c.endDate)}` : ""}
                     </span>
                   </span>

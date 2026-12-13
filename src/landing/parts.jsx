@@ -1,10 +1,9 @@
 // Sections shared between the marketing pages.
 import { useCallback, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { campaignMoney, viewsFor, walletFor } from "../lib/payouts";
-import { AdCompare } from "../components/AdCompare";
+import { MAX_RATE, MIN_RATE, campaignMoney, reachFor, splitBudget, viewsFor, walletFor } from "../lib/payouts";
 import { MoneyInput } from "../components/MoneyInput";
-import { compact, naira, shortDate } from "../lib/format";
+import { compact, naira, shortDate, usd } from "../lib/format";
 import { SubChip } from "../components/Chips";
 import { useNavigate } from "./motion/Transition";
 import { Panel } from "./motion/Panel";
@@ -71,7 +70,7 @@ export function HeroPanel({ bg, ball = C.ink, fg = "#fff", lines, caption, ancho
     <Panel w={w} bg={bg} fg={fg} tone={fg === "#fff" ? "light" : "dark"} className="mk-hero" label="Introduction">
       <Blobs color={ball} anchors={anchors} floaters={16} seed={seed} icons={icons} avoid={layered ? ".mk-lt" : halftone ? ".mk-ht" : undefined} />
       {layered ? (
-        <LayeredText words={layered.words} label={layered.label} caption={caption} />
+        <LayeredText sets={layered.sets} label={layered.label} caption={caption} />
       ) : halftone ? (
         <HalftoneTitle lines={lines.map(([t]) => t)} caption={caption} ink={halftone.ink ?? fg} warm={halftone.warm} />
       ) : (
@@ -186,11 +185,13 @@ export function PointsPanel({ kicker, title, points, w = "64vw", shapes = [] }) 
 }
 
 const BUDGETS = [50000, 100000, 500000, 1000000, 5000000];
+const RATES = [200, 500, 1000, 1500];
 const short = (n) => "₦" + (n >= 1e6 ? n / 1e6 + "M" : n / 1e3 + "K");
 
-/** Type any budget and see the views it buys here vs on TikTok and Instagram ads. */
+/** Set a budget and what creators earn per 1,000 views, and see roughly what that buys. */
 export function MoneyPanel() {
   const [amount, setAmount] = useState(EXAMPLE_BUDGET);
+  const [rate, setRate] = useState(EXAMPLE_RATE);
   const shown = Math.min(amount || 0, 1e10);
   return (
     <Panel w="96vw" bg={C.cream} fg={C.ink} className="mk-money" label="What your budget gets you">
@@ -199,8 +200,11 @@ export function MoneyPanel() {
       <div className="mk-pad">
         <BlockTitle lines={["What your", "budget gets you"]} align="left" size="clamp(40px, 7.6vh, 88px)" />
         <div className="mk-calc mk-up" style={{ "--d": 2 }}>
-          <label htmlFor="mk-budget">Try any budget</label>
-          <div className="mk-calc-row">
+          <div className="mk-calc-col">
+            <div className="mk-calc-head">
+              <label htmlFor="mk-budget">Your budget</label>
+              <span className="mk-calc-usd">≈ {usd(shown)}</span>
+            </div>
             <MoneyInput id="mk-budget" value={amount} onChange={setAmount} />
             <div className="mk-calc-chips" role="group" aria-label="Example budgets">
               {BUDGETS.map((b) => (
@@ -209,20 +213,51 @@ export function MoneyPanel() {
                 </button>
               ))}
             </div>
+            {amount > 0 && amount < MIN_FUNDING && <small>Campaigns start at {naira(MIN_FUNDING)}.</small>}
           </div>
-          {amount > 0 && amount < MIN_FUNDING && <small>Campaigns start at {naira(MIN_FUNDING)}.</small>}
+          <div className="mk-calc-col">
+            <div className="mk-calc-head">
+              <label htmlFor="mk-rate">Pay creators per 1,000 views</label>
+              <span className="mk-calc-usd">≈ {usd(rate)}</span>
+            </div>
+            <div className="mk-rate">
+              <output htmlFor="mk-rate">{naira(rate)}</output>
+              <input
+                id="mk-rate"
+                type="range"
+                min={MIN_RATE}
+                max={MAX_RATE}
+                step={10}
+                value={rate}
+                aria-valuetext={`${naira(rate)}, about ${usd(rate)}`}
+                onChange={(e) => setRate(+e.target.value)}
+                style={{ "--fill": `${reachFor(rate).pct}%` }}
+              />
+            </div>
+            <div className="mk-calc-chips" role="group" aria-label="Example pay rates">
+              {RATES.map((r) => (
+                <button type="button" key={r} className={rate === r ? "on" : ""} aria-pressed={rate === r} onClick={() => setRate(r)}>
+                  {naira(r)}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <MoneyBreakdown amount={shown} />
+        <MoneyBreakdown amount={shown} rate={rate} />
       </div>
     </Panel>
   );
 }
 
-export function MoneyBreakdown({ compactView, amount = EXAMPLE_BUDGET }) {
-  const views = viewsFor(amount, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE });
+export function MoneyBreakdown({ compactView, amount = EXAMPLE_BUDGET, rate = EXAMPLE_RATE }) {
+  const reach = reachFor(rate);
+  const split = splitBudget(amount, DEFAULT_FEE);
+  const views = viewsFor(amount, { rate, fee: DEFAULT_FEE });
   const items = [
-    [amount >= 1e6 ? "₦" + +(amount / 1e6).toFixed(2) + "M" : naira(amount), "Your budget", "Spent only on views that pass our checks", true],
+    [amount >= 1e6 ? "₦" + +(amount / 1e6).toFixed(2) + "M" : naira(amount), "Your budget", `${naira(split.creators)} for creators, ${naira(split.fee)} Createarn fee (${DEFAULT_FEE}%)`, true],
     [`≈ ${compact(views)}`, "Verified views", "Real people in Nigeria watching"],
+    // higher pay buys fewer paid views but draws more creators, so show both sides
+    ...(compactView ? [] : [[reach.label, "Visibility to creators", reach.note]]),
     [`${DEFAULT_CAP}%`, "Max per creator", "So your budget reaches more people"],
   ];
   return (
@@ -239,15 +274,6 @@ export function MoneyBreakdown({ compactView, amount = EXAMPLE_BUDGET }) {
           </div>
         ))}
       </div>
-      {!compactView && (
-        <div className="mk-up" style={{ "--d": 7 }}>
-          {amount > 0 ? (
-            <AdCompare amount={amount} views={views} className="mk-adc" title="Compared with running ads" />
-          ) : (
-            <p className="mk-adc-empty">Type a budget to compare it with ads.</p>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -497,7 +523,7 @@ export function CampaignPreview() {
             <span>
               <b>{handle(s)}</b>
               <small>
-                {s.platform} · {compact(s.stats.views)} views · score {s.check.score}
+                {s.platform} · {compact(s.stats.views)} views · {s.check ? `score ${s.check.score}` : "not checked yet"}
               </small>
             </span>
             <SubChip sub={s} />

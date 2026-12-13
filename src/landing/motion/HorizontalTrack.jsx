@@ -7,6 +7,7 @@ export const HORIZONTAL_QUERY = "(prefers-reduced-motion: no-preference)";
  * Turns vertical scrolling into a smooth sideways ride through full-height panels.
  * Wheel, trackpad, touch, keyboard and Tab focus all move the track.
  * Elements with data-speed drift at a different pace for parallax.
+ * An element with data-melt softens the first panel's right edge into the next one as it leaves.
  * Phones get the same sideways ride (swipe with momentum). With reduced motion it falls back
  * to a normal vertical page.
  */
@@ -21,9 +22,20 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
   useImperativeHandle(
     ref,
     () => ({
+      /** Back to the first panel. */
+      start() {
+        if (horizontal) {
+          state.current.target = 0;
+          track.current.querySelector(":scope > [data-scroll-y]")?.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      },
       next() {
         const s = state.current;
         if (horizontal) {
+          // A screen with more below it (the phone opening) scrolls down before moving along.
+          const here = panels().find((p) => Math.abs(p.offsetLeft - s.target) < 8 && p.matches("[data-scroll-y]"));
+          if (here && here.scrollTop + here.clientHeight < here.scrollHeight - 8) return here.scrollTo({ top: here.scrollHeight, behavior: "smooth" });
           if (s.target >= s.max - 2) return (s.target = 0);
           const next = panels().find((p) => p.offsetLeft > s.target + 8);
           s.target = Math.min(s.max, next ? next.offsetLeft : s.max);
@@ -61,6 +73,7 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
     s.target = s.current = 0;
     let parallax = [];
     let pops = [];
+    let melt = null;
     let list = [];
     let tone = "";
     let raf = 0;
@@ -78,6 +91,7 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
         const p = el.closest(".mk-panel");
         return { el, left: p.offsetLeft, width: p.offsetWidth };
       });
+      melt = tr.querySelector("[data-melt]");
       list = panels().map((p) => ({ tone: p.dataset.tone, left: p.offsetLeft, right: p.offsetLeft + p.offsetWidth }));
       apply();
     };
@@ -93,6 +107,11 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
           if (on) p.el.dataset.on = "";
           else delete p.el.dataset.on;
         }
+      }
+      // No width at rest, then it grows with the scroll, so the next panel never shows a hard edge.
+      if (melt) {
+        const p = Math.min(1, s.current / (vw * 0.7));
+        melt.style.transform = `scaleX(${1 - (1 - p) ** 3})`;
       }
       const x = s.current + 60;
       const under = list.find((p) => p.left <= x && p.right > x);
@@ -126,8 +145,11 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
     let touch = null;
     const innerScroller = (el) => el.closest?.("[data-scroll-y], .mk-pad");
     const onTouchStart = (e) => {
+      if (e.target.closest?.('input[type="range"]')) return (touch = null); // dragging a slider, not the page
       const t = e.touches[0];
-      touch = { x: t.clientX, y: t.clientY, start: s.target, axis: null, inner: innerScroller(e.target), samples: [] };
+      // a deck that turns with sideways swipes keeps them; up/down swipes still move the page
+      const own = !!e.target.closest?.("[data-own-swipe]");
+      touch = { x: t.clientX, y: t.clientY, start: s.target, axis: null, own, inner: innerScroller(e.target), samples: [] };
     };
     const onTouchMove = (e) => {
       if (!touch) return;
@@ -135,7 +157,7 @@ export const HorizontalTrack = forwardRef(function HorizontalTrack({ children, o
       const dx = touch.x - t.clientX;
       const dy = touch.y - t.clientY;
       if (!touch.axis && Math.hypot(dx, dy) > 6) touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (!touch.axis) return;
+      if (!touch.axis || (touch.own && touch.axis === "x")) return;
       // a vertical swipe inside a section that can still scroll scrolls that section first
       if (touch.axis === "y" && touch.inner) {
         const el = touch.inner;

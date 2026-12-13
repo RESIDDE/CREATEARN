@@ -2,6 +2,15 @@ export const DAY = 24 * 60 * 60 * 1e3;
 
 export const naira = (n) => "₦" + Math.round(n || 0).toLocaleString("en-NG");
 
+/** Naira to the US dollar, for showing rates in both. Update when the rate moves a lot. */
+export const NGN_PER_USD = 1500;
+export const usd = (n) => {
+  const d = (n || 0) / NGN_PER_USD;
+  return "$" + (d < 100 ? d.toFixed(2) : Math.round(d).toLocaleString("en-US"));
+};
+/** A pay rate in both currencies: "₦1,500 · $1.00". */
+export const rateBoth = (n) => `${naira(n)} · ${usd(n)}`;
+
 export const compact = (n) =>
   new Intl.NumberFormat("en", {
     notation: "compact",

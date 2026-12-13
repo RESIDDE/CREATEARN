@@ -6,7 +6,7 @@ import { InstagramIcon, TikTokIcon } from "../../components/SocialIcons";
 import { SHOP_EXAMPLES, ShopBack, ShopFront } from "../../components/ShopCards";
 import { GigFront } from "../../creators/GigBoard";
 import { campaignMoney, isOpenGig } from "../../lib/payouts";
-import { compact, naira } from "../../lib/format";
+import { compact, naira, rateBoth } from "../../lib/format";
 import "../../creators/dash.css";
 import "../../creators/auth.css";
 import "../../components/shop.css";
@@ -45,7 +45,7 @@ function usePosts(db) {
 }
 
 /** Live gigs, exactly as creators see them on their gigs screen. */
-function useGigs(db) {
+export function useGigs(db) {
   return useMemo(
     () =>
       db.campaigns
@@ -88,7 +88,7 @@ export function FeedDeck({ kind = "posts", tone = "dark", fill = 0.46, fillSmall
       </>
     ) : kind === "gigs" ? (
       <>
-        <b>{cur.b?.name}</b> · {naira(cur.c.rate)} per 1,000 views
+        <b>{cur.b?.name}</b> · {rateBoth(cur.c.rate)} per 1,000 views
       </>
     ) : (
       <>

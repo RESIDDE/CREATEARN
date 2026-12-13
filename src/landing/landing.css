@@ -1065,7 +1065,9 @@ html[data-intro] .mk-panel[data-in] .mk-hl-bar {
   opacity: 0.7;
 }
 .mk-money-item strong {
-  font: 700 clamp(30px, 5.4vh, 58px) / 1 var(--cond);
+  /* four across: sized so "Standard" and "₦100,000" fit their column */
+  font: 700 clamp(28px, min(5vh, 3vw), 46px) / 1.1 var(--cond);
+  white-space: nowrap;
 }
 
 /* ---------- Fraud score ---------- */
@@ -1365,6 +1367,16 @@ html[data-intro] .mk-panel[data-in] .mk-hl-bar {
   font-size: 22px;
   letter-spacing: 0.01em;
   text-transform: none; /* the Createarn wordmark is lowercase */
+}
+.mk-home {
+  all: unset;
+  margin-right: 22px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.mk-home:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
 }
 .mk-nav a {
   position: relative;
@@ -1905,7 +1917,7 @@ html.mk-page body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6vh;
+  gap: 8vh;
 }
 .mk-lt-stack {
   list-style: none;
@@ -1937,9 +1949,12 @@ html.mk-page body {
 .mk-lt-word {
   margin: 0;
   padding: 0 0.2em;
-  height: var(--lt-h);
+  height: calc(var(--lt-h) * 1.15); /* taller than the row, so the next word never peeks in */
   line-height: calc(var(--lt-h) * 0.92);
   white-space: nowrap;
+  text-align: center;
+}
+.mk-lt-reel {
   will-change: transform;
 }
 .mk-lt-caps {
@@ -1956,7 +1971,7 @@ html[data-leaving] .mk-lt {
     right: 0;
     top: 40%;
     align-items: center;
-    gap: 4vh;
+    gap: 5.5vh;
   }
   .mk-lt-stack {
     translate: -6vw 0; /* the folds lean right; pull the stack back to centre */
@@ -1964,6 +1979,7 @@ html[data-leaving] .mk-lt {
   .mk-lt-caps {
     align-self: flex-start;
     margin-left: 20px;
+    font-size: 12px;
   }
 }
 
@@ -2221,50 +2237,125 @@ html[data-leaving] .mk-lt {
   }
 }
 
-/* Createarn vs ads, under the money breakdown */
-.mk-moneybox > .mk-up:has(> .mk-adc) {
-  width: 100%;
-  max-width: 760px;
-  min-width: 0;
-}
-.mk-adc {
-  width: 100%;
-  white-space: normal;
-}
-.mk-adc .adc-note {
-  max-width: 70ch !important;
-}
-
 /* Budget calculator on the money panel */
 .mk-calc {
   display: grid;
-  gap: 8px;
-  max-width: 760px;
-  margin: 2vh 0 3vh;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 4vw;
+  width: 100%;
+  max-width: 1100px;
+  margin: 3vh 0 0;
+}
+.mk-calc-col {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.mk-calc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
 }
 .mk-calc label {
-  font-size: 14px;
   font-weight: 600;
   opacity: 0.75;
 }
-.mk-calc-row {
+.mk-calc-usd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Pay per 1,000 views: the amount beside its slider, as tall as the budget box */
+.mk-rate {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
   align-items: center;
+  gap: 18px;
+  min-height: 52px;
+}
+.mk-rate output {
+  min-width: 4.2em;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mk-rate input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 28px; /* a comfortable touch area around the thin line */
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--red) var(--fill), #0000001f var(--fill)) center / 100% 6px no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+.mk-rate input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #17181c;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px #0004;
+}
+.mk-rate input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #17181c;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px #0004;
+}
+.mk-rate input[type="range"]:focus-visible {
+  outline: 2px solid #17181c;
+  outline-offset: 4px;
+}
+@media (max-width: 820px) {
+  .mk-calc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* fit one phone screen, clear of the logo and arrow at the bottom */
+  .mk-calc {
+    gap: 12px;
+    margin: 12px 0 18px;
+  }
+  .mk-calc-col {
+    gap: 7px;
+  }
+  .mk-rate {
+    min-height: 38px;
+  }
+  .mk-money .mk-money-bar {
+    display: none;
+  }
+  .mk-money .mk-money-item {
+    padding-left: 12px;
+  }
+  .mk-money .mk-money-item :is(span, small) {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
 }
 .mk-calc .money-in {
   --bg: #fff;
   --line: #0000001f;
   --mute: #6b6760;
   margin: 0;
-  flex: 0 1 260px;
-  min-width: 200px;
+  min-width: 0;
   color: var(--ink, #17181c);
 }
 .mk-calc .money-in input {
   width: 100%;
   color: inherit;
+}
+.mk-calc .money-in input:focus-visible {
+  outline: none; /* the box itself shows the focus ring */
 }
 .mk-calc .money-in:focus-within {
   border-color: #17181c;
@@ -2299,11 +2390,6 @@ html[data-leaving] .mk-lt {
 .mk-calc small {
   font-size: 13px;
   color: #b42318;
-}
-.mk-adc-empty {
-  margin: 16px 0 0;
-  opacity: 0.6;
-  font-size: 14px;
 }
 
 /* 100 creators, one budget */

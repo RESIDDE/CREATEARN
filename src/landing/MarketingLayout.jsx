@@ -16,6 +16,7 @@ export function MarketingLayout({ name, Page }) {
   const trackApi = useRef(null);
   const [open, setOpen] = useState(false);
   const [tone, setTone] = useState("light");
+  const navigate = useNavigate();
 
   const close = useCallback(() => setOpen(false), []);
   const onProgress = useCallback((p) => root.current?.style.setProperty("--p", p.toFixed(4)), []);
@@ -43,11 +44,16 @@ export function MarketingLayout({ name, Page }) {
       <MenuButton open={open} onClick={() => setOpen((o) => !o)} />
       <Menu open={open} current={name} onClose={close} />
 
-      {/* Bottom-left: just the logo. The pages are in the Menu (top left). */}
+      {/* Bottom-left: the logo, which takes you home. The pages are in the Menu (top left). */}
       <div className="mk-nav mk-chrome mk-serif" aria-hidden={open || undefined}>
-        <span className="mk-nav-name">
+        <button
+          type="button"
+          className="mk-nav-name mk-home"
+          aria-label="Createarn home"
+          onClick={(e) => (name === "home" ? trackApi.current?.start() : navigate("home", e))}
+        >
           <Logo size={22} />
-        </span>
+        </button>
       </div>
 
       <button className="mk-next mk-chrome" onClick={() => trackApi.current?.next()} aria-label="Next section">

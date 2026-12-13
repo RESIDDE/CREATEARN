@@ -9,7 +9,7 @@ export function TikTokCard() {
   const me = useMe();
   const [busy, setBusy] = useState(false);
   const t = me.tiktok;
-  if (!t) return null;
+  if (!t || t.sample) return null; // sample creators' numbers are only for the admin's account check
 
   const refresh = async () => {
     setBusy(true);

@@ -1,3 +1,4 @@
+import { APPROVAL_DAYS } from "../lib/approvals";
 import { DEFAULT_FEE, HOLD_DAYS, MIN_FUNDING } from "../lib/payouts";
 import { RULES } from "../lib/fraudCheck";
 import { naira } from "../lib/format";
@@ -8,7 +9,7 @@ import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
  * be linked from sign-up forms and given to TikTok and Meta as the app's terms URL.
  * Company details live in ./shared.jsx.
  */
-const LAST_UPDATED = "Dec 10, 2026";
+const LAST_UPDATED = "Dec 13, 2026";
 
 const SECTIONS = [
   ["about", "About these terms"],
@@ -85,6 +86,11 @@ export function Terms({ go }) {
           </li>
           <li>Each video can be submitted once, to one gig.</li>
           <li>
+            The business decides whether your video follows the brief, within {APPROVAL_DAYS} days. If it doesn't decide in
+            time, Createarn decides. If a video is declined, we show you the reason and it isn't paid. If you think the
+            decision is unfair, you can ask us to review it, and we may approve the video.
+          </li>
+          <li>
             Keep the video public and posted while the gig is running and for at least {HOLD_DAYS} days after you submit it.
             Deleting it or making it private during that time can cancel its earnings.
           </li>
@@ -102,7 +108,7 @@ export function Terms({ go }) {
       <Section
         id="checks"
         title="How views are checked"
-        lead="Every submitted video is checked before it is paid. Bought or fake views are never paid."
+        lead="Once a video is approved, its views are checked before it is paid. Bought or fake views are never paid."
       >
         <p>
           Our checker scores each video from 0 to 100 using the video's engagement (likes, comments and shares compared with
@@ -134,8 +140,9 @@ export function Terms({ go }) {
           <li>
             Each gig shows its rate in naira per 1,000 verified views. You earn that rate on your verified views, until{" "}
             <strong>your limit on that gig</strong> or <strong>the gig's money</strong> runs out, whichever comes first. Views
-            after that are not paid.
+            after that are not paid. Some gigs also limit what one video can earn, and show that limit on the gig.
           </li>
+          <li>Createarn doesn't take a fee from creators' earnings. Our fee comes from the business's budget.</li>
           <li>
             Earnings wait in your wallet for {HOLD_DAYS} days, so we can catch fake views. After that you can withdraw them to
             your bank account.
@@ -167,12 +174,18 @@ export function Terms({ go }) {
             as unlicensed gambling, weapons, drugs, adult content or financial schemes promising guaranteed returns.
           </li>
           <li>
-            Creators decide how to film their videos within your brief. You don't get to approve videos before they go live,
-            and you can't ask creators to remove a video that follows the brief.
+            Creators decide how to film their videos within your brief. Videos are already posted when they reach
+            you, and you can't ask creators to remove a video that follows the brief.
+          </li>
+          <li>
+            You have {APPROVAL_DAYS} days to approve or decline each video. You may decline one only for a real reason, such as
+            not following the brief, and you must give that reason. Nothing is paid from your budget for a video before it is
+            approved. If you don't decide in time, or a creator disputes your decision, Createarn may decide for you.
           </li>
           <li>
             You may reuse creators' videos only by sharing or reposting them on the platforms where they were posted, with
-            credit. Any other use, such as in paid ads, needs the creator's own written permission.
+            credit. You may use an approved video in your own paid ads only if the creator agreed to it when submitting. Any
+            other use needs the creator's own written permission.
           </li>
           <li>We may review, pause or turn down any campaign that breaks these terms.</li>
         </ul>
@@ -208,6 +221,10 @@ export function Terms({ go }) {
           <li>
             By submitting a video, you let Createarn show its link, thumbnail, caption and stats to the business running the
             gig, and in our own app, so we can run and report on the campaign.
+          </li>
+          <li>
+            If you agree to ad use when you submit, the business running that gig may use that video, once approved, in its own
+            ads. You still own it. Saying no doesn't affect your pay.
           </li>
           <li>
             By uploading brand files, a business lets creators on that campaign use them in their videos for that campaign.

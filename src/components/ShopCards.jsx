@@ -1,15 +1,15 @@
-import { compact, naira } from "../lib/format";
+import { compact, naira, rateBoth } from "../lib/format";
 import { FACES } from "./faces";
 import "./shop.css";
 
 // Illustrative campaigns from different kinds of business. Spend follows the pay rate.
 export const SHOP_EXAMPLES = [
-  { name: "Mama Put Kitchen", kind: "Restaurant", area: "Garki, Abuja", campaign: "Jollof Friday lunch rush", views: 48200, creators: 9, rate: 200, budget: 60000 },
-  { name: "Glow Lab Studio", kind: "Salon", area: "Lekki, Lagos", campaign: "Bridal glam, before and after", views: 31500, creators: 6, rate: 200, budget: 50000 },
-  { name: "Ankara House", kind: "Fashion", area: "Wuse 2, Abuja", campaign: "New-season Ankara drop", views: 92000, creators: 14, rate: 200, budget: 120000 },
-  { name: "Gadget Corner", kind: "Phones and gadgets", area: "Ikeja, Lagos", campaign: "Unboxing this week's arrivals", views: 57400, creators: 11, rate: 200, budget: 80000 },
+  { name: "Mama Put Kitchen", kind: "Restaurant", area: "Garki, Abuja", campaign: "Jollof Friday lunch rush", views: 48200, creators: 9, rate: 300, budget: 60000 },
+  { name: "Glow Lab Studio", kind: "Salon", area: "Lekki, Lagos", campaign: "Bridal glam, before and after", views: 31500, creators: 6, rate: 450, budget: 50000 },
+  { name: "Ankara House", kind: "Fashion", area: "Wuse 2, Abuja", campaign: "New-season Ankara drop", views: 92000, creators: 14, rate: 1500, budget: 120000 },
+  { name: "Gadget Corner", kind: "Phones and gadgets", area: "Ikeja, Lagos", campaign: "Unboxing this week's arrivals", views: 57400, creators: 11, rate: 600, budget: 80000 },
   { name: "Sweet Crumbs", kind: "Bakery", area: "Bodija, Ibadan", campaign: "Birthday cake reveals", views: 21700, creators: 5, rate: 200, budget: 30000 },
-  { name: "Redline Autos", kind: "Car dealer", area: "Wuse 2, Abuja", campaign: "2021 Lexus RX 350 walkaround", views: 15800, creators: 4, rate: 200, budget: 150000 },
+  { name: "Redline Autos", kind: "Car dealer", area: "Wuse 2, Abuja", campaign: "2021 Lexus RX 350 walkaround", views: 15800, creators: 4, rate: 1000, budget: 150000 },
 ].map((e) => ({ ...e, spent: (e.views / 1000) * e.rate }));
 
 const vars = (i) => {
@@ -53,7 +53,7 @@ export function ShopBack(e, i) {
       <span className="dk-strip" />
       <span className="au-shop-back dk-mono">
         <b>“{e.campaign}”</b>
-        <small>{naira(e.rate)} per 1,000 views</small>
+        <small>{rateBoth(e.rate)} per 1,000 views</small>
         <small>
           Budget {naira(e.budget)} · {Math.round((e.spent / e.budget) * 100)}% used
         </small>

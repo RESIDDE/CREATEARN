@@ -9,19 +9,13 @@ import { GigDetail } from "./creators/GigDetail";
 import { MyVideos } from "./creators/MyVideos";
 import { NewCampaign } from "./businesses/NewCampaign";
 import { Profile } from "./creators/Profile";
-import { AdminEntry } from "./admin/AdminEntry";
 import { Suspended } from "./admin/Suspended";
-import { AdminOverview } from "./admin/AdminOverview";
-import { AdminCampaign, AdminCampaigns } from "./admin/AdminCampaigns";
-import { AdminVideos } from "./admin/AdminVideos";
-import { AdminBusinesses, AdminCreators } from "./admin/AdminPeople";
-import { AdminMoney } from "./admin/AdminMoney";
-import { AdminSettings } from "./admin/AdminSettings";
 import { Toast } from "./components/Toast";
 import { TopBar } from "./components/TopBar";
 import { Wallet } from "./creators/Wallet";
 import { useMe, useStore } from "./context/StoreContext";
 import { useRoute } from "./lib/router";
+import { goAfterAuth } from "./lib/wantedGig";
 import { fetchTikTok, toTikTokAccount } from "./lib/tiktok";
 import { MarketingLayout } from "./landing/MarketingLayout";
 import { TransitionProvider } from "./landing/motion/Transition";
@@ -56,8 +50,6 @@ const ROUTES = {
     "business-login": BusinessLogin,
     "creator-signup": CreatorSignup,
     "creator-login": CreatorLogin,
-    // Not linked anywhere: open /#admin to reach the admin side.
-    admin: AdminEntry,
   },
   business: {
     campaigns: CampaignList,
@@ -72,17 +64,6 @@ const ROUTES = {
     "my-videos": MyVideos,
     wallet: Wallet,
     profile: Profile,
-    ...LEGAL,
-  },
-  admin: {
-    overview: AdminOverview,
-    campaigns: AdminCampaigns,
-    "a-campaign": AdminCampaign,
-    videos: AdminVideos,
-    businesses: AdminBusinesses,
-    creators: AdminCreators,
-    money: AdminMoney,
-    settings: AdminSettings,
     ...LEGAL,
   },
 };
@@ -104,15 +85,16 @@ export function App() {
         const acc = toTikTokAccount(d);
         const r = linkTikTok(acc);
         toast(`TikTok connected as ${acc.handle}`);
-        go(r.created || r.linked ? "profile" : "gigs", r.created ? { onboarding: true } : {});
+        goAfterAuth(go, db, r.created || r.linked ? "profile" : "gigs", r.created ? { onboarding: true } : {});
       })
       .catch((e) => toast(e.message, "err"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const role = db.session.role && (db.session.role === "admin" || me) ? db.session.role : "guest";
+  // The admin is a separate app (the admin/ folder), so an old "admin" session here is treated as signed out.
+  const role = db.session.role && db.session.role !== "admin" && me ? db.session.role : "guest";
   // The creator and business sides are dark throughout, like the wallet and log-in screens.
   useEffect(() => {
-    document.documentElement.classList.toggle("dark-app", role === "creator" || role === "business" || role === "admin");
+    document.documentElement.classList.toggle("dark-app", role === "creator" || role === "business");
   }, [role]);
   const pages = ROUTES[role];
   const name = pages[route.name] ? route.name : Object.keys(pages)[0];

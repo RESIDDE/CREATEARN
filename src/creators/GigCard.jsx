@@ -1,5 +1,5 @@
 import { ProgressBar } from "../components/ProgressBar";
-import { naira } from "../lib/format";
+import { naira, rateBoth } from "../lib/format";
 
 export function GigCard({ campaign, business, money, myEarned, onOpen }) {
   const cap = (money.pool * campaign.capPct) / 100;
@@ -12,7 +12,7 @@ export function GigCard({ campaign, business, money, myEarned, onOpen }) {
       <h3>{campaign.title}</h3>
       <div className="row tight">
         <span className="chip verified">
-          {naira(campaign.rate)}
+          {rateBoth(campaign.rate)}
           {" per 1,000 views"}
         </span>
         <span className="chip neutral">{campaign.hashtag}</span>

@@ -1,14 +1,15 @@
+import { needsTeam } from "../lib/approvals";
 import { useEffect, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
 import { CampaignKit } from "../components/CampaignKit";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { Field } from "../components/Field";
-import { StatCard } from "../creators/StatCard";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
 import { budgetMoney, campaignMoney } from "../lib/payouts";
-import { AdminHead, AdminVideoTable, ConfirmBtn, Search, Tabs, usePages } from "./parts";
+import { AdminHead, AdminVideoTable, ConfirmBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
+import { Kpi } from "./charts";
 import "../businesses/biz.css";
 
 const STATUSES = [
@@ -85,7 +86,7 @@ export function AdminCampaigns({ go, params }) {
                       <td className="r">{naira(m.left)}</td>
                       <td className="r">
                         {vids.length}
-                        {vids.some((s) => s.status === "review") && <span className="ad-pill bad">review</span>}
+                        {vids.some((s) => needsTeam(s)) && <span className="ad-pill bad">review</span>}
                       </td>
                       <td className="r">₦{c.rate}/1k</td>
                     </tr>
@@ -106,10 +107,11 @@ export function AdminCampaigns({ go, params }) {
 /** One campaign, with every control an admin has over it. */
 export function AdminCampaign({ go, params }) {
   const { db, adminCampaign, adminEndCampaign, toast } = useStore();
+  const { can } = useAdmin();
   const c = db.campaigns.find((x) => x.id === params.id);
   const [form, setForm] = useState(null);
   useEffect(() => {
-    if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, category: categoryOf(c, db) });
+    if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, maxPerVideo: c.maxPerVideo || 0, category: categoryOf(c, db) });
   }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c)
     return (
@@ -127,11 +129,11 @@ export function AdminCampaign({ go, params }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value === "" ? "" : +e.target.value });
   const save = (e) => {
     e.preventDefault();
-    const { rate, capPct, fee, category } = form;
+    const { rate, capPct, fee, maxPerVideo, category } = form;
     if (!(rate > 0)) return toast("The pay rate must be more than ₦0.", "err");
     if (!(capPct > 0 && capPct <= 100)) return toast("The creator cap must be between 1% and 100%.", "err");
     if (!(fee >= 0 && fee < 100)) return toast("The fee must be between 0% and 99%.", "err");
-    adminCampaign(c.id, { rate, capPct, fee, category });
+    adminCampaign(c.id, { rate, capPct, fee, maxPerVideo: +maxPerVideo || 0, category });
     toast("Campaign updated.");
   };
 
@@ -146,23 +148,19 @@ export function AdminCampaign({ go, params }) {
       </AdminHead>
       {b?.suspended && <p className="ad-suspended">{b.name} is suspended, so creators can't see this campaign.</p>}
 
-      <StatCard
-        title="The pool"
-        stats={[
-          { label: "Funded", value: naira(c.funded), note: `${naira(m.fee)} fee (${c.fee}%)` },
-          { label: "Paid to creators", value: naira(m.spent), note: `${compact(views)} verified views` },
-          { label: "Left", value: naira(m.left), note: c.refunded ? `${naira(c.refunded)} refunded` : `~${compact(m.viewsLeft)} views` },
-        ]}
-        pct={m.pool ? (m.left / m.pool) * 100 : 0}
-        ringLabel="left"
-      />
-
+      <div className="ad-kpis">
+        <Kpi label="Funded" value={naira(c.funded)} note={`${naira(m.fee)} fee (${c.fee}%)`} />
+        <Kpi label="Paid to creators" value={naira(m.spent)} note={`${compact(views)} verified views`} />
+        <Kpi label="Left in the pool" value={naira(m.left)} note={c.refunded ? `${naira(c.refunded)} refunded` : `About ${compact(m.viewsLeft)} more views`} />
+        <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`Max ${c.capPct}% of the pool per creator`} />
+      </div>
       <div className="ad-two">
         <section className="ad-panel">
           <h3>Status</h3>
           <p>Pausing hides the campaign from creators. Ending it closes it for good and refunds the unspent budget (fee included) to {b?.name || "the business"}'s wallet.</p>
           <div className="ad-acts">
-            {c.status === "active" && (
+            {!can("campaigns") && <NoAccess>Only Finance and Owners can pause or end campaigns.</NoAccess>}
+            {can("campaigns") && c.status === "active" && (
               <button
                 type="button"
                 className="cd-btn ghost sm"
@@ -174,7 +172,7 @@ export function AdminCampaign({ go, params }) {
                 Pause
               </button>
             )}
-            {c.status === "paused" && (
+            {can("campaigns") && c.status === "paused" && (
               <button
                 type="button"
                 className="cd-btn sm"
@@ -186,7 +184,7 @@ export function AdminCampaign({ go, params }) {
                 Resume
               </button>
             )}
-            {c.status !== "finished" && c.status !== "draft" && (
+            {can("campaigns") && c.status !== "finished" && c.status !== "draft" && (
               <ConfirmBtn
                 className="cd-btn sm danger"
                 confirm={`Refund ${naira(Math.floor(budgetMoney(c, db.subs).left))}?`}
@@ -210,12 +208,11 @@ export function AdminCampaign({ go, params }) {
             <div className="ad-form">
               <Field label="Pay per 1,000 views (₦)" type="number" min={1} value={form.rate} onChange={set("rate")} />
               <Field label="Max per creator (% of pool)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />
+              <Field label="Max per video (₦, 0 for no limit)" type="number" min={0} value={form.maxPerVideo} onChange={set("maxPerVideo")} />
               <Field label="Service fee (%)" type="number" min={0} max={99} value={form.fee} onChange={set("fee")} />
             </div>
             <CategoryPicker value={form.category} onChange={(category) => setForm({ ...form, category })} label="Category" />
-            <div className="ad-acts">
-              <button className="cd-btn sm">Save changes</button>
-            </div>
+            <div className="ad-acts">{can("campaigns") ? <button className="cd-btn sm">Save changes</button> : <NoAccess />}</div>
           </form>
         )}
       </div>

@@ -219,6 +219,7 @@
 }
 .bz-amt {
   all: unset;
+  white-space: nowrap;
   padding: 6px 12px;
   border-radius: 99px;
   border: 1px solid var(--line);
@@ -227,6 +228,107 @@
 }
 .bz-amt:hover {
   background: #ffffff10;
+}
+.bz-usd {
+  align-self: center;
+  font-size: 14px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.bz-amt.on {
+  border-color: #e7fbb8;
+  background: #e7fbb814;
+}
+.bz-amt:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+
+/* Visibility meter under the pay slider: four bars that light up as the rate rises */
+.bz-reach {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff06;
+}
+.bz-reach-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--mute);
+}
+.bz-reach-head b {
+  color: #e7fbb8;
+  font-size: 14px;
+}
+.bz-reach-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.bz-reach-bars i {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+  transition: background 0.2s;
+}
+.bz-reach-bars i.on {
+  background: #e7fbb8;
+}
+.bz-reach small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.bz-results .bz-bonus dt {
+  color: #3d7a0f; /* green that reads on the light results card */
+}
+
+/* Pay per 1,000 views: a slider from ₦200 to ₦500 */
+.bz-rate label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bz-rate-val {
+  font-size: 22px;
+  color: #e7fbb8;
+  font-variant-numeric: tabular-nums;
+}
+.bz-rate input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  margin: 18px 0 20px;
+  border-radius: 99px;
+  background: linear-gradient(to right, #e7fbb8 var(--p), var(--line) var(--p));
+  cursor: pointer;
+}
+.bz-rate input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e7fbb8;
+  border: 3px solid #111;
+}
+.bz-rate input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e7fbb8;
+  border: 3px solid #111;
+}
+.bz-rate input[type="range"]:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 4px;
 }
 
 /* ---- Wallet: shop-front wallet cards ---- */
@@ -749,4 +851,71 @@
 }
 .bz-split li small {
   opacity: 0.75;
+}
+
+/* ---- Videos waiting for the business to approve ---- */
+.bz-queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.bz-queue > li {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #ffffff08;
+}
+.bz-q-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.bz-q-main {
+  flex: 1;
+  min-width: 0;
+}
+.bz-q-main small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+.bz-q-main p {
+  margin: 8px 0;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.bz-q-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.bz-q-top a {
+  flex: none;
+  text-decoration: none;
+}
+.bz-q-decline {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+.cd-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.bz-waiting {
+  color: #e7fbb8;
+}
+@media (max-width: 600px) {
+  .bz-q-top {
+    flex-wrap: wrap;
+  }
+  .bz-q-main {
+    flex-basis: calc(100% - 50px);
+  }
 }

@@ -1,6 +1,10 @@
+import { isOverdue } from "../lib/approvals";
+
 function subStatus(s, now = Date.now()) {
   if (s.status === "paid") return s.releaseAt > now ? ["held", "On hold"] : ["verified", "Paid"];
   if (s.status === "review") return ["review", "Manual review"];
+  if (s.status === "awaiting") return isOverdue(s, now) ? ["review", "With our team"] : ["review", "Awaiting approval"];
+  if (s.status === "declined") return ["neutral", "Not approved"];
   if (s.status === "rejected") return ["flagged", "Rejected"];
   return ["flagged", "Flagged"];
 }

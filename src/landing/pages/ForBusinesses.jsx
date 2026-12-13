@@ -88,7 +88,7 @@ export function ForBusinesses() {
               <ShopCarousel />
             </Framed>
           ),
-          text: "See which creators joined, what they posted, how each video scored and how much of your pool is left. Pause or top up whenever you like.",
+          text: "See which creators joined, what they posted, how each video scored and how much of your pool is left. Approve videos before they earn, and pause or top up whenever you like.",
           actions: () => <Actions page="business-signup" color={C.cream} label="Create an account" />,
         }}
       />
@@ -110,7 +110,7 @@ export function ForBusinesses() {
               <MoneyPreview />
             </Framed>
           ),
-          text: "You fund the campaign once. Your budget is spent only on views that pass our checks, and usually buys many times more views than the same money on TikTok or Instagram ads.",
+          text: "You fund the campaign once, and see our fee before you pay. Your budget is spent only on views that pass our checks, and views past each creator's limit come free.",
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />

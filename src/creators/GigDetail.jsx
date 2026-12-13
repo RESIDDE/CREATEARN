@@ -5,14 +5,15 @@ import { EmptyState } from "../components/EmptyState";
 import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
+import { APPROVAL_DAYS } from "../lib/approvals";
 import { campaignMoney } from "../lib/payouts";
-import { compact, naira } from "../lib/format";
+import { compact, naira, rateBoth } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms } from "../lib/social";
 import { StatCard } from "./StatCard";
-import { CampaignKit, CampaignRules, campaignRules } from "../components/CampaignKit";
+import { CampaignKit, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
 
 export function GigDetail({ go, params }) {
@@ -61,7 +62,7 @@ export function GigDetail({ go, params }) {
           <CreatorHead label={`${b?.name || "Gig"}${b?.area ? " · " + b.area : ""}`} title={c.title} />
           <div className="cd-chips">
             <PlatformMark platforms={campaignPlatforms(c)} className="cd-chip plat" size={16} />
-            <span className="cd-chip ok">{naira(c.rate)} per 1,000 views</span>
+            <span className="cd-chip ok">{rateBoth(c.rate)} per 1,000 views</span>
             <span className="cd-chip">{categoryLabel(categoryOf(c, db))}</span>
             {lengthOf(c.length) && <span className="cd-chip">{lengthOf(c.length).label} video</span>}
             <button className="cd-chip mono cd-copy" onClick={copy} aria-label={`Copy hashtag ${c.hashtag}`}>
@@ -79,7 +80,7 @@ export function GigDetail({ go, params }) {
             title="Your earnings on this gig"
             stats={[
               { label: "You've earned", value: naira(earned), note: `of ${naira(cap)} max` },
-              { label: "Left in the pool", value: naira(m.left), note: `${100 - m.usedPct}% still to earn` },
+              { label: "Left in the pool", value: naira(m.left), note: `${Math.round(100 - m.usedPct)}% still to earn` },
             ]}
             pct={100 - m.usedPct}
             ringLabel="pool left"
@@ -98,6 +99,7 @@ export function GigDetail({ go, params }) {
             <span className="cd-pc-badge">The brief</span>
             <h3>What to film</h3>
             <p>{c.brief}</p>
+            <CampaignPoints c={c} />
             <CampaignRules c={c} />
             <button className="cd-pc-link" onClick={copy} aria-label={`Copy caption tags: ${caption}`}>
               <span className="cd-pc-tag">{caption}</span>
@@ -108,7 +110,7 @@ export function GigDetail({ go, params }) {
             <span className="cd-pc-art hash" aria-hidden="true">#</span>
           </div>
           <div className="cd-pc lilac">
-            <span className="cd-pc-badge">{naira(c.rate)} per 1,000 views</span>
+            <span className="cd-pc-badge">{rateBoth(c.rate)} per 1,000 views</span>
             <h3>How you get paid</h3>
             <ul>
               <li>Only viewers in Nigeria count, when the platform tells us the country.</li>
@@ -122,6 +124,16 @@ export function GigDetail({ go, params }) {
                 <b>{naira(canEarn)}</b>
                 {` (about ${compact((canEarn / c.rate) * 1e3)} views).`}
               </li>
+              {c.maxPerVideo > 0 && (
+                <li>
+                  One video can earn at most <b>{naira(c.maxPerVideo)}</b>.
+                </li>
+              )}
+              <li>
+                {b?.name || "The business"} approves your video first, within {APPROVAL_DAYS} days. If they don't answer in time, our team decides.
+              </li>
+              <li>You keep 100% of this rate. Createarn's fee comes from the business, not from you.</li>
+              {c.adRights && <li>They'd like to use approved videos in their ads. You choose yes or no when you submit.</li>}
               <li>Money waits 7 days in your wallet, then you can withdraw it.</li>
               <li>Bought views get flagged and are never paid.</li>
             </ul>
@@ -148,7 +160,7 @@ export function GigDetail({ go, params }) {
                   <b>{c.hashtag}</b>
                   {" in the caption."}
                 </li>
-                <li>Send us the link. We check the views and pay you for the real ones.</li>
+                <li>Send us the link. Once the business approves it, we check the views and pay you for the real ones.</li>
               </ol>
               <button className="cd-btn" onClick={() => setSubmitting(true)}>
                 Submit your video

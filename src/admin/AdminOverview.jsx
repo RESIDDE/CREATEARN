@@ -1,155 +1,242 @@
 import { useStore } from "../context/StoreContext";
-import { StatCard } from "../creators/StatCard";
+import { CampaignChip } from "../components/Chips";
 import { compact, naira, shortDate } from "../lib/format";
-import { activity, platformTotals } from "./adminData";
+import { campaignMoney } from "../lib/payouts";
+import { activity, creatorRow, platformTotals, revenue, riskyCreators } from "./adminData";
+import { Icon } from "./AdminShell";
+import { Kpi, MoneyChart } from "./charts";
 import { AdminHead } from "./parts";
-import "../businesses/biz.css";
 
-/** The admin's home: all the money, what needs a decision, and what just happened. */
+const greet = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+/** The admin's home: the money, what needs a decision, who's doing well, and what just happened. */
 export function AdminOverview({ go }) {
   const { db } = useStore();
   const t = platformTotals(db);
-  const feed = activity(db, 9);
+  const rev = revenue(db);
+  const risky = riskyCreators(db);
+  const feed = activity(db, 8);
   const views = t.verifiedViews + t.checkingViews + t.flaggedViews;
   const todo = [
-    t.review > 0 && ["videos", { tab: "review" }, `${t.review} video${t.review === 1 ? "" : "s"} need review`, "Scores 50–74. Watch, then approve or reject.", "!"],
-    t.drafts > 0 && ["campaigns", { status: "draft" }, `${t.drafts} campaign${t.drafts === 1 ? "" : "s"} not funded`, "Saved by businesses but not live yet.", "₦"],
-    t.suspended > 0 && ["creators", {}, `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}`, "Businesses and creators on hold.", "⏸"],
+    t.review > 0 && ["videos", { tab: "review" }, `${t.review} video${t.review === 1 ? "" : "s"} to review`, "Borderline scores, or the business didn't decide in time.", "videos", "hot"],
+    risky.length > 0 && ["creators", { tab: "look" }, `${risky.length} creator${risky.length === 1 ? "" : "s"} may have bought followers`, "Account check found warning signs. Flag, restrict or clear.", "creators", "bad"],
+    t.drafts > 0 && ["campaigns", { status: "draft" }, `${t.drafts} campaign${t.drafts === 1 ? "" : "s"} not funded`, "Saved by businesses but not live yet.", "campaigns", "warn"],
+    t.suspended > 0 && ["creators", {}, `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}`, "Businesses and creators on hold.", "creators", ""],
   ].filter(Boolean);
+  const topCreators = db.creators
+    .map((cr) => creatorRow(db, cr))
+    .filter((r) => r.lifetime > 0)
+    .sort((a, b) => b.lifetime - a.lifetime)
+    .slice(0, 5);
+  const topCampaigns = db.campaigns
+    .filter((c) => c.status !== "draft")
+    .map((c) => ({ c, m: campaignMoney(c, db.subs) }))
+    .sort((a, b) => b.m.spent - a.m.spent)
+    .slice(0, 5);
+  const today = new Date().toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <div className="cd-page ad-page">
-      <AdminHead label="Admin · Overview" title="Everything on Createarn">
-        Every business, creator, campaign, video and naira on the platform. Open any of them to change it.
+      <AdminHead
+        label={today}
+        title={`${greet()}, Admin`}
+        actions={
+          t.review > 0 && (
+            <button className="cd-btn sm" onClick={() => go("videos", { tab: "review" })}>
+              Review {t.review} video{t.review === 1 ? "" : "s"}
+            </button>
+          )
+        }
+      >
+        Every business, creator, campaign and naira on Createarn.
       </AdminHead>
 
-      <div className="ad-stats">
-        <StatCard
-          title="Money from businesses"
-          stats={[
-            { label: "Funded into campaigns", value: naira(t.funded), note: `${naira(t.wallets)} waiting in wallets` },
-            { label: "Fees earned", value: naira(t.fees), note: "Createarn's share" },
-          ]}
-          pct={t.pools ? (t.inPools / t.pools) * 100 : 0}
-          ringLabel="pools left"
-          label="Money from businesses"
-        />
-        <StatCard
-          tone="violet"
-          title="Money to creators"
-          stats={[
-            { label: "Paid for views", value: naira(t.paidOut), note: `${naira(t.held)} still on hold` },
-            { label: "Withdrawn to banks", value: naira(t.withdrawn), note: `${t.transfers} transfer${t.transfers === 1 ? "" : "s"}` },
-          ]}
-          pct={t.paidOut ? (t.withdrawn / t.paidOut) * 100 : 0}
-          ringLabel="withdrawn"
-          label="Money to creators"
-        />
+      <div className="ad-kpis">
+        <Kpi label="Createarn revenue" value={naira(rev.net)} note={`${naira(rev.thisMonth)} this month · from ${naira(t.funded)} funded`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} tone="hero" />
+        <Kpi label="Paid to creators" value={naira(t.paidOut)} note={`${naira(t.held)} still on hold`} icon={<Icon name="creators" size={18} />} onClick={() => go("creators")} />
+        <Kpi label="Withdrawn to banks" value={naira(t.withdrawn)} note={`${t.transfers} transfer${t.transfers === 1 ? "" : "s"}`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} />
+        <Kpi label="Waiting in wallets" value={naira(t.wallets)} note={`${naira(t.inPools)} left in campaign pools`} icon={<Icon name="businesses" size={18} />} onClick={() => go("businesses")} />
       </div>
 
-      <div className="ad-grid">
-        <section className="ad-col">
-          <h2 className="cd-h2">Needs you</h2>
-          {todo.length ? (
-            <ul className="ad-todo">
-              {todo.map(([page, params, title, desc, icon]) => (
-                <li key={title}>
-                  <button className="cd-opt" onClick={() => go(page, params)}>
-                    <span className="cd-opt-logo bz-naira" aria-hidden="true">
-                      {icon}
-                    </span>
-                    <span className="cd-opt-text">
-                      <span className="cd-opt-label">
-                        <b>{title}</b>
+      <div className="ad-row a">
+        <MoneyChart db={db} />
+        <div className="ad-stackcol">
+          <section className="ad-card">
+            <div className="ad-card-head">
+              <h2>Needs you</h2>
+              {todo.length > 0 && <span className="ad-count">{todo.length}</span>}
+            </div>
+            {todo.length ? (
+              <ul className="ad-todo">
+                {todo.map(([page, params, title, desc, icon, tone]) => (
+                  <li key={title}>
+                    <button type="button" onClick={() => go(page, params)}>
+                      <span className={"ad-todo-ic " + tone}>
+                        <Icon name={icon} size={18} />
                       </span>
-                      <span className="cd-opt-desc">{desc}</span>
+                      <span>
+                        <b>{title}</b>
+                        <small>{desc}</small>
+                      </span>
+                      <span className="ad-go" aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ad-empty">All clear. Nothing is waiting on you.</p>
+            )}
+          </section>
+          <section className="ad-card">
+            <div className="ad-card-head">
+              <h2>On the platform</h2>
+            </div>
+            <dl className="ad-counts">
+              {[
+                [db.businesses.length, "Businesses", "businesses"],
+                [db.creators.length, "Creators", "creators"],
+                [t.live, "Live campaigns", "campaigns"],
+                [db.subs.length, "Videos", "videos"],
+              ].map(([n, l, page]) => (
+                <button type="button" key={l} onClick={() => go(page)}>
+                  <dt>{l}</dt>
+                  <dd>{n}</dd>
+                </button>
+              ))}
+            </dl>
+          </section>
+        </div>
+      </div>
+
+      <div className="ad-row b">
+        <section className="ad-card">
+          <div className="ad-card-head">
+            <div>
+              <h2>Views checked</h2>
+              <p>{compact(views)} views submitted in total</p>
+            </div>
+          </div>
+          {views > 0 ? (
+            <div className="ad-split">
+              <div className="ad-split-bar" aria-hidden="true">
+                {t.verifiedViews > 0 && <span className="ok" style={{ flexGrow: t.verifiedViews }} />}
+                {t.checkingViews > 0 && <span className="wait" style={{ flexGrow: t.checkingViews }} />}
+                {t.flaggedViews > 0 && <span className="bad" style={{ flexGrow: t.flaggedViews }} />}
+              </div>
+              <ul>
+                {[
+                  ["ok", "✓", "Verified and paid", t.verifiedViews],
+                  ["wait", "!", "Waiting for review", t.checkingViews],
+                  ["bad", "×", "Flagged or rejected", t.flaggedViews],
+                ].map(([k, mark, l, n]) => (
+                  <li key={k}>
+                    <i className={k} aria-hidden="true">
+                      {mark}
+                    </i>
+                    <span>{l}</span>
+                    <b>{compact(n)}</b>
+                    <small>{pct(n, views)}%</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="ad-empty">No videos submitted yet.</p>
+          )}
+        </section>
+
+        <section className="ad-card">
+          <div className="ad-card-head">
+            <h2>Top campaigns</h2>
+            <button className="ad-more" onClick={() => go("campaigns")}>
+              All →
+            </button>
+          </div>
+          {topCampaigns.length ? (
+            <ol className="ad-rank">
+              {topCampaigns.map(({ c, m }) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => go("a-campaign", { id: c.id })}>
+                    <span className="ad-rank-main">
+                      <b>{c.title}</b>
+                      <small>
+                        {db.businesses.find((b) => b.id === c.businessId)?.name} · <CampaignChip status={c.status} />
+                      </small>
+                      <span className="ad-meter" aria-hidden="true">
+                        <span style={{ width: pct(m.spent, m.pool) + "%" }} />
+                      </span>
                     </span>
-                    <span className="cd-opt-go" aria-hidden="true">
-                      →
+                    <span className="ad-rank-val">
+                      {naira(m.spent)}
+                      <small>{pct(m.spent, m.pool)}% spent</small>
                     </span>
                   </button>
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : (
-            <p className="gf-none">All clear. Nothing is waiting on you.</p>
+            <p className="ad-empty">No live campaigns yet.</p>
           )}
-
-          <div className="cd-pc lilac ad-pc">
-            <span className="cd-pc-badge">Every view checked</span>
-            <h3>{compact(views)} views submitted</h3>
-            {views > 0 && (
-              <div className="bz-split">
-                <div className="bz-split-bar" aria-hidden="true">
-                  {t.verifiedViews > 0 && <span className="ok" style={{ flexGrow: t.verifiedViews }} />}
-                  {t.checkingViews > 0 && <span className="wait" style={{ flexGrow: t.checkingViews }} />}
-                  {t.flaggedViews > 0 && <span className="bad" style={{ flexGrow: t.flaggedViews }} />}
-                </div>
-                <ul>
-                  <li>
-                    <i className="ok" aria-hidden="true" />
-                    <b>{compact(t.verifiedViews)}</b> verified <small>· paid for</small>
-                  </li>
-                  <li>
-                    <i className="wait" aria-hidden="true" />
-                    <b>{compact(t.checkingViews)}</b> being checked <small>· waiting on you</small>
-                  </li>
-                  <li>
-                    <i className="bad" aria-hidden="true" />
-                    <b>{compact(t.flaggedViews)}</b> flagged or rejected <small>· never paid</small>
-                  </li>
-                </ul>
-              </div>
-            )}
-            <span className="cd-pc-art coin" aria-hidden="true">
-              <i>✓</i>
-            </span>
-          </div>
-
-          <div className="cd-pc peach ad-pc">
-            <span className="cd-pc-badge">On the platform</span>
-            <dl className="bz-results">
-              {[
-                [db.businesses.length, "businesses", "businesses"],
-                [db.creators.length, "creators", "creators"],
-                [t.live, "live campaigns", "campaigns"],
-                [db.subs.length, "videos submitted", "videos"],
-              ].map(([n, l, page]) => (
-                <div key={l}>
-                  <dt>
-                    <button className="ad-num" onClick={() => go(page)}>
-                      {n}
-                    </button>
-                  </dt>
-                  <dd>{l}</dd>
-                </div>
-              ))}
-            </dl>
-            <span className="cd-pc-art hash" aria-hidden="true">
-              #
-            </span>
-          </div>
         </section>
 
-        <section className="ad-col">
-          <h2 className="cd-h2">Latest activity</h2>
-          <ul className="ad-feed">
-            {feed.map((e) => (
-              <li key={e.id + e.at}>
-                <i className={e.tone} aria-hidden="true" />
-                <span>
-                  {e.text}
-                  <small>{shortDate(e.at)}</small>
-                </span>
-                <b className={e.tone}>{e.tail}</b>
-              </li>
-            ))}
-          </ul>
-          <button className="cd-btn ghost sm" onClick={() => go("money")}>
-            See all money movements
-          </button>
+        <section className="ad-card">
+          <div className="ad-card-head">
+            <h2>Top creators</h2>
+            <button className="ad-more" onClick={() => go("creators")}>
+              All →
+            </button>
+          </div>
+          {topCreators.length ? (
+            <ol className="ad-rank">
+              {topCreators.map((r) => (
+                <li key={r.cr.id}>
+                  <button type="button" onClick={() => go("creators")}>
+                    <span className="ad-ava sm" aria-hidden="true">
+                      {(r.cr.name || "?").slice(0, 1)}
+                    </span>
+                    <span className="ad-rank-main">
+                      <b>{r.cr.name}</b>
+                      <small>
+                        {r.videos} video{r.videos === 1 ? "" : "s"} · {compact(r.views)} verified views
+                      </small>
+                    </span>
+                    <span className="ad-rank-val">{naira(r.lifetime)}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="ad-empty">No creator has been paid yet.</p>
+          )}
         </section>
       </div>
+
+      <section className="ad-card">
+        <div className="ad-card-head">
+          <h2>Latest activity</h2>
+          <button className="ad-more" onClick={() => go("money")}>
+            All money movements →
+          </button>
+        </div>
+        <ul className="ad-feed">
+          {feed.map((e) => (
+            <li key={e.id + e.at}>
+              <i className={e.tone} aria-hidden="true" />
+              <span>
+                {e.text}
+                <small>{shortDate(e.at)}</small>
+              </span>
+              <b className={e.tone}>{e.tail}</b>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

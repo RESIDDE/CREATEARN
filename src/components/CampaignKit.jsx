@@ -9,15 +9,25 @@ export function campaignRules(c) {
   return { handles, tags };
 }
 
-/** The brand kit as a pastel card's body: files to download, then address, links and WhatsApp. */
+/** A Nigerian phone number as a wa.me link: 0803 000 0000 → 2348030000000. */
+const waLink = (n) => {
+  const d = (n || "").replace(/\D/g, "");
+  return "https://wa.me/" + (d.startsWith("0") ? "234" + d.slice(1) : d);
+};
+const mapLink = (a) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
+const ext = (props) => ({ target: "_blank", rel: "noreferrer noopener", ...props });
+
+/** The brand kit as a pastel card's body: files to download, then length, address, WhatsApp, links. */
 export function CampaignKit({ c }) {
   const files = c.assets || [];
   const rows = [
-    c.address && ["Address", c.address],
-    c.whatsapp && ["WhatsApp", c.whatsapp],
+    lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
+    c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
+    c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
     ["Viewers in", placesOf(c)?.join(", ") || "All of Nigeria"],
     c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
   ].filter(Boolean);
+  if (!files.length && !rows.length && !c.links?.length) return <p className="kit-empty">The business hasn't added files or details.</p>;
   return (
     <div className="kit">
       {files.length > 0 && (
@@ -88,9 +98,21 @@ export function CampaignRules({ c }) {
         </li>
       )}
       {c.collab && <li>Send {handles.find(([p]) => p === "Instagram")?.[1] || "the business"} an Instagram Collab invite when you post</li>}
-      {c.points?.map((p) => (
-        <li key={p}>{p}</li>
-      ))}
     </ul>
+  );
+}
+
+/** What the business wants said or shown in the video, as a numbered list under its own heading. */
+export function CampaignPoints({ c }) {
+  if (!c.points?.length) return null;
+  return (
+    <div className="kit-must">
+      <h4>Must say or show</h4>
+      <ol>
+        {c.points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ol>
+    </div>
   );
 }

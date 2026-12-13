@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
 import { MoneyInput } from "../components/MoneyInput";
@@ -6,12 +6,15 @@ import { categoryLabel } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
 import { campaignMoney } from "../lib/payouts";
 import { businessRow, creatorRow } from "./adminData";
-import { AdminHead, AdminVideoTable, ConfirmBtn, Search, Tabs, usePages } from "./parts";
+import { AccountCheck, RiskPill, StandingPill } from "./AccountCheck";
+import { AdminHead, AdminVideoTable, ConfirmBtn, ExportBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 
 const matches = (needle, ...xs) => !needle || xs.some((x) => (x || "").toLowerCase().includes(needle));
 
 function SuspendBtn({ kind, x }) {
   const { adminSuspend, toast } = useStore();
+  const { can } = useAdmin();
+  if (!can("accounts")) return <NoAccess>Only Support and Owners can suspend accounts.</NoAccess>;
   return x.suspended ? (
     <button
       type="button"
@@ -40,6 +43,7 @@ function SuspendBtn({ kind, x }) {
 /** Add or take money out of a business wallet, with a note that shows on their statement. */
 function WalletAdjust({ b, balance }) {
   const { adminAdjustWallet, toast } = useStore();
+  const { can } = useAdmin();
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState("");
   const run = (sign) => {
@@ -56,6 +60,10 @@ function WalletAdjust({ b, balance }) {
     <div className="ad-panel">
       <h3>Wallet · {naira(balance)}</h3>
       <p>The note shows on the business's wallet statement.</p>
+      {!can("money") ? (
+        <NoAccess>Only Finance and Owners can change wallets.</NoAccess>
+      ) : (
+        <>
       <div className="ad-inline">
         <MoneyInput value={amount} onChange={setAmount} aria-label="Amount" />
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. Goodwill credit" aria-label="Note" />
@@ -68,15 +76,30 @@ function WalletAdjust({ b, balance }) {
           Take out
         </ConfirmBtn>
       </div>
+        </>
+      )}
     </div>
   );
 }
 
-export function AdminBusinesses({ go }) {
+/** Search results open a row: params.q fills the search box, params.open expands that row. */
+function useJump(params, setQ, setTab, setOpen) {
+  useEffect(() => {
+    if (params?.tab) setTab(params.tab);
+    if (params?.q != null) setQ(params.q);
+    if (params?.open) {
+      setTab("all");
+      setOpen(params.open);
+    }
+  }, [params?.q, params?.open, params?.tab]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function AdminBusinesses({ go, params }) {
   const { db } = useStore();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params?.q || "");
   const [tab, setTab] = useState("all");
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(params?.open || null);
+  useJump(params, setQ, setTab, setOpen);
   const needle = q.trim().toLowerCase();
   const rows = db.businesses
     .map((b) => businessRow(db, b))
@@ -201,23 +224,33 @@ export function AdminBusinesses({ go }) {
   );
 }
 
-export function AdminCreators() {
+export function AdminCreators({ params }) {
   const { db } = useStore();
-  const [q, setQ] = useState("");
-  const [tab, setTab] = useState("all");
-  const [open, setOpen] = useState(null);
+  const [q, setQ] = useState(params?.q || "");
+  const [tab, setTab] = useState(params?.tab || "all");
+  const [open, setOpen] = useState(params?.open || null);
+  useJump(params, setQ, setTab, setOpen);
   const needle = q.trim().toLowerCase();
   const all = db.creators.map((cr) => creatorRow(db, cr));
+  const TABS = [
+    ["all", "All", () => true],
+    ["look", "Needs a look", (r) => r.look],
+    ["watch", "Flagged", (r) => r.cr.standing === "flagged" && !r.cr.suspended],
+    ["restricted", "Restricted", (r) => r.cr.standing === "restricted" && !r.cr.suspended],
+    ["suspended", "Suspended", (r) => r.cr.suspended],
+    ["ready", "Money to withdraw", (r) => r.available > 0],
+  ];
+  const test = (TABS.find(([k]) => k === tab) || TABS[0])[2];
   const rows = all
-    .filter((r) => (tab === "all" ? true : tab === "suspended" ? r.cr.suspended : tab === "flagged" ? r.flagged > 0 : r.available > 0))
+    .filter(test)
     .filter((r) => matches(needle, r.cr.name, r.cr.email, r.cr.state, ...Object.values(r.cr.accounts || {})))
-    .sort((a, b) => b.lifetime - a.lifetime);
+    .sort((a, b) => (tab === "look" ? b.risk.score - a.risk.score : b.lifetime - a.lifetime));
   const [items, pager] = usePages(rows, 10, tab + needle);
 
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Creators" title="Creators">
-        Every creator, what they've earned and how their videos score. Suspend anyone gaming the system.
+        Every creator, what they've earned, and an account check for bought followers, views or likes. Flag, restrict or suspend anyone gaming the system.
       </AdminHead>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by name, email, state or handle" />
@@ -225,12 +258,7 @@ export function AdminCreators() {
           label="Creator filter"
           value={tab}
           onChange={setTab}
-          tabs={[
-            ["all", "All", all.length],
-            ["ready", "Money to withdraw", all.filter((r) => r.available > 0).length],
-            ["flagged", "Has flagged videos", all.filter((r) => r.flagged > 0).length],
-            ["suspended", "Suspended", all.filter((r) => r.cr.suspended).length],
-          ]}
+          tabs={TABS.map(([k, l, t]) => [k, l, all.filter(t).length])}
         />
       </div>
       {rows.length ? (
@@ -240,7 +268,7 @@ export function AdminCreators() {
               <thead>
                 <tr>
                   <th>Creator</th>
-                  <th>State</th>
+                  <th>Risk</th>
                   <th className="r">Videos</th>
                   <th className="r">Verified views</th>
                   <th className="r">Earned</th>
@@ -258,10 +286,13 @@ export function AdminCreators() {
                       <tr className={"click" + (on ? " on" : "")} tabIndex={0} aria-expanded={on} onClick={toggle} onKeyDown={(e) => e.key === "Enter" && toggle()}>
                         <td>
                           <b>{r.cr.name}</b>
-                          {r.cr.suspended && <span className="ad-pill bad">suspended</span>}
+                          <StandingPill cr={r.cr} />
+                          {r.look && <span className="ad-pill warn">needs a look</span>}
                           <div className="mute small">{handles.map(([p, h]) => `${h} (${p})`).join(" · ") || "No accounts linked"}</div>
                         </td>
-                        <td>{r.cr.state || "–"}</td>
+                        <td>
+                          <RiskPill risk={r.risk} />
+                        </td>
                         <td className="r">
                           {r.videos}
                           {r.flagged > 0 && <span className="ad-pill bad">{r.flagged} flagged</span>}
@@ -281,6 +312,10 @@ export function AdminCreators() {
                                   <dd>{r.cr.email || "–"}</dd>
                                 </div>
                                 <div>
+                                  <dt>Location</dt>
+                                  <dd>{r.cr.state || r.cr.city || "–"}</dd>
+                                </div>
+                                <div>
                                   <dt>Withdrawn</dt>
                                   <dd>{naira(r.withdrawn)}</dd>
                                 </div>
@@ -293,11 +328,8 @@ export function AdminCreators() {
                                   <dd>{r.nextRelease ? shortDate(r.nextRelease) : "–"}</dd>
                                 </div>
                               </dl>
+                              <AccountCheck cr={r.cr} risk={r.risk} />
                               <AdminVideoTable subs={r.subs.slice().sort((a, b) => b.submittedAt - a.submittedAt)} empty="No videos yet." />
-                              <div className="ad-acts">
-                                <SuspendBtn kind="creators" x={r.cr} />
-                                {!r.cr.suspended && <span className="ad-note">Suspending locks them out. Payments on hold can still be reversed in their videos.</span>}
-                              </div>
                             </div>
                           </td>
                         </tr>

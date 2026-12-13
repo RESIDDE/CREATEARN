@@ -14,15 +14,6 @@ const NAV = {
     ["wallet", "Wallet"],
     ["profile", "Profile"],
   ],
-  admin: [
-    ["overview", "Overview"],
-    ["campaigns", "Campaigns"],
-    ["videos", "Videos"],
-    ["businesses", "Businesses"],
-    ["creators", "Creators"],
-    ["money", "Money"],
-    ["settings", "Settings"],
-  ],
 };
 
 export function TopBar({ route, go }) {
@@ -41,7 +32,7 @@ export function TopBar({ route, go }) {
           <Logo size={30} />
         </button>
         <AccountMenu
-          name={role === "admin" ? "Admin" : me?.name}
+          name={me?.name}
           role={role}
           onSignOut={() => {
             signOut();

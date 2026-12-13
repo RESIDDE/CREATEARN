@@ -1,13 +1,74 @@
+import { APPROVAL_DAYS, isOverdue, timeLeft } from "../lib/approvals";
 import { Fragment, useEffect, useState } from "react";
 import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
 import { compact, naira, round1, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
+import { ROLES, can as roleCan } from "../lib/adminRoles";
 import "../creators/dash.css";
 import "./admin.css";
 
-export { CreatorHead as AdminHead } from "../creators/GigBoard";
+/** The team member using the admin, and what their role allows. */
+export function useAdmin() {
+  const { db } = useStore();
+  const me = db.team?.find((m) => m.id === db.adminAs) || db.team?.[0] || { id: null, name: "Admin", role: "owner" };
+  return { me, role: me.role, roleLabel: ROLES[me.role]?.label || "Admin", can: (perm) => roleCan(me.role, perm) };
+}
+
+/** Shown in place of controls the current role can't use. */
+export function NoAccess({ children = "Your role can't change this." }) {
+  const { roleLabel } = useAdmin();
+  return (
+    <span className="ad-noaccess">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </svg>
+      {children} <small>({roleLabel})</small>
+    </span>
+  );
+}
+
+/** Download rows as a CSV file that opens in Excel or Google Sheets. cols: [[header, row => value]] */
+export function downloadCsv(filename, cols, rows) {
+  const cell = (v) => {
+    const t = v == null ? "" : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const text = [cols.map(([h]) => cell(h)).join(","), ...rows.map((r) => cols.map(([, f]) => cell(f(r))).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function ExportBtn({ filename, cols, rows, label = "Download CSV" }) {
+  return (
+    <button type="button" className="cd-btn ghost sm ad-export" disabled={!rows.length} onClick={() => downloadCsv(filename, cols, rows)}>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+      </svg>
+      {label}
+    </button>
+  );
+}
+
+/** Page title for every admin page. `label` reads like a breadcrumb: "Admin · Videos". */
+export function AdminHead({ label, title, children, actions }) {
+  return (
+    <header className="ad-head">
+      <div>
+        {label && <span className="ad-crumb">{label}</span>}
+        <h1>{title}</h1>
+        {children && <p>{children}</p>}
+      </div>
+      {actions && <div className="ad-head-acts">{actions}</div>}
+    </header>
+  );
+}
 
 /** Search box in the app's pill style. */
 export function Search({ value, onChange, placeholder }) {
@@ -91,9 +152,11 @@ export function ConfirmBtn({ children, confirm = "Tap again to confirm", onConfi
 /** Admin actions for one video, depending on where it stands. */
 export function VideoActions({ s }) {
   const { db, adminVideo, toast } = useStore();
+  const { can } = useAdmin();
   const c = db.campaigns.find((x) => x.id === s.campaignId);
   const held = s.status === "paid" && s.releaseAt > Date.now();
-  const would = c ? payFor(c, db.subs, s.creatorId, s.check.payableViews, s.id) : 0;
+  const would = c && s.check ? payFor(c, db.subs, s.creatorId, s.check.payableViews, s.id) : 0;
+  const overdue = isOverdue(s);
   const run = (action, msg, tone) => {
     try {
       adminVideo(s.id, action);
@@ -102,9 +165,48 @@ export function VideoActions({ s }) {
       toast(e.message, "err");
     }
   };
+  // Never checked: approving it for the business runs the view check, which decides the pay.
+  const approveForBusiness = () => {
+    try {
+      const r = adminVideo(s.id, "approve");
+      toast(r.status === "paid" ? `Approved – ${naira(r.pay)} to ${creatorName(db, s)} (7-day hold).` : r.status === "review" ? "Approved. The score is borderline, so it still needs your review." : "Approved, but the views failed the check. Nothing paid.", r.status === "flagged" ? "err" : "ok");
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  };
+  if (s.status === "awaiting" && !overdue)
+    return (
+      <div className="ad-acts">
+        <span className="ad-note">With the business. {timeLeft(s)}.</span>
+        <a className="ad-link" href={s.url} target="_blank" rel="noreferrer">
+          Open video ↗
+        </a>
+      </div>
+    );
+  if (!can("videos"))
+    return (
+      <div className="ad-acts">
+        <NoAccess>Only Reviewers and Owners can decide on videos.</NoAccess>
+        <a className="ad-link" href={s.url} target="_blank" rel="noreferrer">
+          Open video ↗
+        </a>
+      </div>
+    );
   return (
     <div className="ad-acts">
-      {s.status !== "paid" && (
+      {!s.check && (
+        <>
+          <button type="button" className="cd-btn sm" onClick={approveForBusiness}>
+            Approve and check views
+          </button>
+          {overdue && (
+            <ConfirmBtn onConfirm={() => run("reject", "Declined – no payout.", "err")} confirm="Decline – sure?">
+              Decline
+            </ConfirmBtn>
+          )}
+        </>
+      )}
+      {s.check && s.status !== "paid" && (
         <button type="button" className="cd-btn sm" onClick={() => run("approve", `Approved – ${naira(would)} to ${creatorName(db, s)} (7-day hold).`)}>
           {s.status === "review" ? "Approve" : "Approve anyway"} · pay {naira(would)}
         </button>
@@ -176,7 +278,7 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                     </td>
                     <td className="r">{compact(s.stats.views)}</td>
                     <td className="r">{s.stats.ng == null ? "n/a" : s.stats.ng + "%"}</td>
-                    <td className="r">{s.check.score}</td>
+                    <td className="r">{s.check?.score ?? "–"}</td>
                     <td>
                       <SubChip sub={s} />
                     </td>
@@ -187,9 +289,11 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                       <td colSpan={cols}>
                         <div className="ad-detail">
                           <div className="mini-stats">
-                            <span>
-                              <b>{round1(s.check.engagement)}%</b> engagement
-                            </span>
+                            {s.check && (
+                              <span>
+                                <b>{round1(s.check.engagement)}%</b> engagement
+                              </span>
+                            )}
                             {s.stats.watch != null && (
                               <span>
                                 <b>{s.stats.watch}s</b> of {s.stats.length}s watched
@@ -202,7 +306,9 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             )}
                             {s.stats.source === "tiktok" && <span>Numbers from TikTok</span>}
                           </div>
-                          <Reasons why={s.check.why} />
+                          {isOverdue(s) && <p className="small">The business didn't decide in {APPROVAL_DAYS} days, so it's up to you. Does the video follow the brief?</p>}
+                          {s.status === "declined" && <p className="small">Not approved: {s.declineReason}</p>}
+                          {s.check && <Reasons why={s.check.why} />}
                           <VideoActions s={s} />
                         </div>
                       </td>

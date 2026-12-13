@@ -4,6 +4,7 @@ import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
 import { compact, naira, shortDate } from "../lib/format";
 import { useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
+import { tiktokPayFor } from "../lib/payouts";
 import { Tabs, usePages } from "../admin/parts";
 import { CreatorHead, gigFace } from "./GigBoard";
 import { PlayIcon, StatCard } from "./StatCard";
@@ -15,8 +16,9 @@ const ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 const TABS = [
   ["all", "All", () => true],
   ["paid", "Paid", (s) => s.status === "paid"],
+  ["awaiting", "Waiting", (s) => s.status === "awaiting"],
   ["review", "In review", (s) => s.status === "review"],
-  ["flagged", "Not paid", (s) => s.status === "flagged" || s.status === "rejected"],
+  ["flagged", "Not paid", (s) => ["flagged", "rejected", "declined"].includes(s.status)],
 ];
 
 export function MyVideos({ go }) {
@@ -31,6 +33,8 @@ export function MyVideos({ go }) {
   // Only views that passed the checks: flagged and rejected videos don't count.
   const views = paidSubs.reduce((a, s) => a + (s.check?.payableViews || 0), 0);
   const paid = paidSubs.length;
+  // What TikTok would have paid for the same verified views, to compare.
+  const onTikTok = tiktokPayFor(views, db);
 
   if (!mine.length)
     return (
@@ -49,7 +53,7 @@ export function MyVideos({ go }) {
   return (
     <div className="cd-page">
       <CreatorHead label={`My videos · ${mine.length}`} title="Your videos">
-        Every video you've submitted, how it scored on our checks, and what it earned.
+        Every video you've submitted, whether the business approved it, how it scored on our checks, and what it earned, next to what TikTok would have paid for the same views.
       </CreatorHead>
 
       <StatCard
@@ -61,6 +65,11 @@ export function MyVideos({ go }) {
           { label: "Earned", value: naira(earned) },
           { label: "Verified views", value: compact(views) },
           { label: "Paid videos", value: `${paid}/${mine.length}` },
+          {
+            label: "TikTok would pay",
+            value: naira(onTikTok),
+            note: onTikTok > 0 && earned > onTikTok ? `You earned ${Math.round(earned / onTikTok)}× more here` : "for the same views",
+          },
         ]}
         pct={mine.length ? (paid / mine.length) * 100 : 0}
         ringLabel="paid"
@@ -85,6 +94,7 @@ export function MyVideos({ go }) {
                   <small className="cd-mono cd-dim">
                     {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views
                   </small>
+                  {s.status === "declined" && <small className="cd-dim">Not approved: {s.declineReason}</small>}
                 </span>
                 <span className="cd-v-score cd-mono" title="Check score out of 100">
                   {s.check?.score ?? "–"}
@@ -93,7 +103,14 @@ export function MyVideos({ go }) {
                 <span className="cd-v-status">
                   <SubChip sub={s} />
                 </span>
-                <b className={"cd-v-pay cd-mono" + (s.pay > 0 ? " in" : "")}>{naira(s.pay)}</b>
+                <span className="cd-v-pay">
+                  <b className={"cd-mono" + (s.pay > 0 ? " in" : "")}>{naira(s.pay)}</b>
+                  {s.status === "paid" && s.pay > 0 && s.platform === "TikTok" && (
+                    <small className="cd-mono cd-dim" title="What TikTok would have paid for the same views">
+                      TikTok {naira(tiktokPayFor(s.check?.payableViews ?? s.stats?.views, db))}
+                    </small>
+                  )}
+                </span>
               </button>
             </li>
           );

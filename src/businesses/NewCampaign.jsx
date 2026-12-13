@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BudgetBreakdown } from "./components/BudgetBreakdown";
-import { MIN_FUNDING, budgetMoney, settingsOf } from "../lib/payouts";
+import { MAX_RATE, MIN_FUNDING, MIN_RATE, REACH, budgetMoney, clampRate, reachFor, settingsOf, tiktokPayFor } from "../lib/payouts";
 import { Field } from "../components/Field";
 import { FundModal } from "./components/FundModal";
 import { UploadField } from "./components/UploadField";
@@ -8,7 +8,7 @@ import { MoneyInput } from "../components/MoneyInput";
 import { TagInput } from "../components/TagInput";
 import { useMe, useStore } from "../context/StoreContext";
 import { PLATFORMS } from "../lib/social";
-import { naira } from "../lib/format";
+import { naira, usd } from "../lib/format";
 import { PlatformMark } from "../components/SocialIcons";
 import { CreatorHead } from "../creators/GigBoard";
 import { CampaignFront } from "./CampaignCard";
@@ -45,8 +45,8 @@ function Group({ n, title, sub, children }) {
 
 export function NewCampaign({ go }) {
   const { db, createCampaign, setBusinessCategory } = useStore();
-  // What creators earn, the fee and the cap are set by Createarn (admin settings), not the business.
-  const { rate: RATE, fee: FEE } = settingsOf(db);
+  // The business picks what creators earn (₦200–₦1,500 per 1,000 views). The fee and the limit per creator are set by Createarn.
+  const { rate: DEFAULT, fee: FEE, capPct: CAP } = settingsOf(db);
   const me = useMe();
   const base = (me?.name || "Brand").replace(/[^a-z0-9]/gi, "");
   const [f, setF] = useState({
@@ -66,7 +66,12 @@ export function NewCampaign({ go }) {
     length: "15-30",
     endDate: "",
     budget: 5e5,
+    rate: clampRate(DEFAULT),
+    maxPerVideo: 0, // 0: no limit per video
+    adRights: false,
   });
+  const RATE = clampRate(f.rate);
+  const reach = reachFor(RATE);
   const [created, setCreated] = useState(null);
   const [err, setErr] = useState("");
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -86,6 +91,7 @@ export function NewCampaign({ go }) {
     if (!f.category) return setErr("Pick a category so creators can find this gig.");
     if (!f.hashtags.length) return setErr("Add at least one hashtag.");
     if (f.budget < MIN_FUNDING) return setErr(`The smallest budget is ${naira(MIN_FUNDING)}.`);
+    if (f.maxPerVideo && f.maxPerVideo < RATE) return setErr(`The most one video can earn must be at least ${naira(RATE)}, the pay for 1,000 views.`);
     setErr("");
     if (!me?.category) setBusinessCategory(f.category); // first campaign sets the business's category
     const { budget, ...rest } = f;
@@ -105,6 +111,7 @@ export function NewCampaign({ go }) {
           tagHandles: Object.fromEntries(f.platforms.map((p) => [p, asHandle(f.tagHandles[p])])),
           materials: kit.length ? kit.join(", ").replace(/^./, (s) => s.toUpperCase()) : "",
           endDate: f.endDate || null,
+          rate: RATE,
         }),
       );
     }
@@ -231,6 +238,15 @@ export function NewCampaign({ go }) {
             </label>
           )}
 
+          <label className="bz-switch">
+            <input type="checkbox" checked={f.adRights} onChange={(e) => put("adRights", e.target.checked)} />
+            <span className="bz-switch-ui" aria-hidden="true" />
+            <span>
+              <b>Ask to use approved videos in your ads</b>
+              <small>Each creator chooses whether to agree when they submit. You'll see who said yes beside each video.</small>
+            </span>
+          </label>
+
           <div className="field">
             <span>Campaign hashtags</span>
             <TagInput values={f.hashtags} onChange={(v) => put("hashtags", v)} clean={asTag} placeholder="#YourBrand" label="Campaign hashtags" max={6} first="main" words />
@@ -284,7 +300,65 @@ export function NewCampaign({ go }) {
           />
         </Group>
 
-        <Group n="5" title="Budget" sub="What you want to spend">
+        <Group n="5" title="Pay and budget" sub="What creators earn and what you spend">
+          <div className="field bz-rate">
+            <label htmlFor="bz-rate">
+              <span>Pay creators per 1,000 views</span>
+              <b className="bz-rate-val">{naira(RATE)}</b>
+            </label>
+            <input
+              id="bz-rate"
+              type="range"
+              min={MIN_RATE}
+              max={MAX_RATE}
+              step={10}
+              value={RATE}
+              onChange={(e) => put("rate", +e.target.value)}
+              style={{ "--p": `${((RATE - MIN_RATE) / (MAX_RATE - MIN_RATE)) * 100}%` }}
+            />
+            <div className="row chips-row">
+              {[200, 500, 1000, 1500].map((v) => (
+                <button type="button" className={"bz-amt" + (RATE === v ? " on" : "")} onClick={() => put("rate", v)} key={v}>
+                  {naira(v)}
+                </button>
+              ))}
+              <span className="bz-usd">≈ {usd(RATE)}</span>
+            </div>
+            <div className={"bz-reach " + reach.key} aria-live="polite">
+              <div className="bz-reach-head">
+                <span>Visibility</span>
+                <b>{reach.label}</b>
+              </div>
+              <div className="bz-reach-bars" aria-hidden="true">
+                {REACH.map((t) => (
+                  <i key={t.key} className={RATE >= t.min ? "on" : ""} />
+                ))}
+              </div>
+              <small>{reach.note}</small>
+            </div>
+            <small className="mute">
+              From {naira(MIN_RATE)} to {naira(MAX_RATE)} (about $1). Higher-paying gigs are shown to creators first, so more of them join and your brand is seen by
+              more people. Each ₦ buys fewer paid views, but views keep counting free after a creator reaches their limit. 100,000 views pays a creator{" "}
+              {naira(100 * RATE)}; TikTok would pay about {naira(tiktokPayFor(1e5, db))}.
+            </small>
+          </div>
+
+          <div className="field">
+            <label htmlFor="bz-max">Most one video can earn (optional)</label>
+            <MoneyInput id="bz-max" value={f.maxPerVideo} onChange={(v) => put("maxPerVideo", v)} placeholder="No limit" />
+            <div className="row chips-row">
+              {[0, 1e4, 25e3, 5e4, 1e5].map((v) => (
+                <button type="button" className={"bz-amt" + (f.maxPerVideo === v ? " on" : "")} onClick={() => put("maxPerVideo", v)} key={v}>
+                  {v ? naira(v) : "No limit"}
+                </button>
+              ))}
+            </div>
+            <small className="mute">
+              Stops one viral video using up too much of your budget. Its extra views still count for you, free. All of a creator's videos together can already earn at most {CAP}% of
+              the money for creators.
+            </small>
+          </div>
+
           <label className="field" htmlFor="bz-budget">
             <span>Budget</span>
           </label>
@@ -296,7 +370,7 @@ export function NewCampaign({ go }) {
               </button>
             ))}
           </div>
-          <small className="mute">Next you move it in from your wallet, or pay with Paystack. Creators are only paid for verified views.</small>
+          <small className="mute">Next you move it in from your wallet, or pay with Paystack. You approve each video before it can earn, and creators are only paid for verified views.</small>
         </Group>
 
         {err && (
@@ -319,7 +393,7 @@ export function NewCampaign({ go }) {
         <div className="cd-pc sky bz-break">
           <span className="cd-pc-badge">Your budget</span>
           <BudgetBreakdown amount={f.budget} fee={FEE} rate={RATE} />
-          <p className="cd-pc-note">Only views that pass our fake-view checks are paid. When the budget runs out, the campaign pauses until you top up.</p>
+          <p className="cd-pc-note">Only views on videos you approve that also pass our fake-view checks are paid. When the budget runs out, the campaign pauses until you top up.</p>
         </div>
       </div>
 

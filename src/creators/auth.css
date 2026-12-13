@@ -544,3 +544,25 @@
     height: 13px;
   }
 }
+
+/* The gig tapped on the landing page, kept in sight while signing up */
+.au-gig {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #e7fbb84d;
+  border-radius: 16px;
+  background: #e7fbb80f;
+}
+.au-gig small {
+  font-size: 12.5px;
+  color: #e7fbb8;
+}
+.au-gig b {
+  font-size: 16px;
+}
+.au-gig span {
+  font-size: 13.5px;
+  color: var(--au-dim);
+}

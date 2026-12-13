@@ -59,6 +59,7 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
       verified: !!user.is_verified,
       link: user.profile_deep_link,
       followers: user.follower_count,
+      following: user.following_count,
       likes: user.likes_count,
       videoCount: user.video_count,
       videos: videos.map((v) => ({

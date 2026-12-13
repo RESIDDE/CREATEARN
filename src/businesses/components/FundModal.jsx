@@ -51,7 +51,7 @@ export function FundModal({ campaign, defaultAmount, onClose, onDone, go }) {
       <p className="mute">
         {!campaign
           ? "Money in your wallet is ready to move into any campaign. Pay in once, fund campaigns whenever you like."
-          : "The money is locked in this campaign. It's spent only on views that pass our checks."}
+          : "The money is locked in this campaign. It's spent only on videos you approve, for views that pass our checks."}
       </p>
       {campaign && (
         <div className="bz-source" role="radiogroup" aria-label="Pay from">

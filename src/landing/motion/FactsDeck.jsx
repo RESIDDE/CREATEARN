@@ -13,7 +13,7 @@ const EXTRA = [
   { icon: "₦", title: "Paid per view", tag: "#PerView", plat: ["TikTok"], fill: 62, back: "Creators earn a set rate for every 1,000 views that pass our checks." },
   { icon: "✓", title: "Every video checked", tag: "#RealViews", plat: ["TikTok", "Instagram"], fill: 100, back: "Hashtag, timing, view pattern and engagement are checked before a single naira moves." },
   { icon: "7", title: "A week's hold", tag: "#7DayHold", plat: ["Instagram"], fill: 45, back: "Earnings wait 7 days in the creator's wallet, then go straight to their bank." },
-  { icon: "×", title: "Beats paid ads", tag: "#MoreViews", plat: ["TikTok", "Instagram"], fill: 90, back: "The same budget buys many times more real views than TikTok or Instagram ads." },
+  { icon: "+", title: "Free bonus views", tag: "#BonusViews", plat: ["TikTok", "Instagram"], fill: 90, back: "Views past a creator's limit still count for your brand, at no extra cost." },
 ];
 
 export function FactsDeck({ facts }) {

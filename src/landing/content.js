@@ -1,7 +1,7 @@
 // Copy, colours and page list for the marketing site. Numbers come from the app's own rules,
 // so changing the fee or hold in lib/payouts.js updates every page.
-import { DEFAULT_CAP, DEFAULT_FEE, DEFAULT_RATE, HOLD_DAYS, MIN_FUNDING, viewsFor } from "../lib/payouts";
-import { adEdge } from "../lib/adBenchmarks";
+import { DEFAULT_CAP, DEFAULT_FEE, DEFAULT_RATE, HOLD_DAYS, MAX_RATE, MIN_FUNDING, MIN_RATE, splitBudget, viewsFor } from "../lib/payouts";
+import { APPROVAL_DAYS } from "../lib/approvals";
 import { RULES } from "../lib/fraudCheck";
 import { naira } from "../lib/format";
 
@@ -33,16 +33,16 @@ export const EXAMPLE_RATE = DEFAULT_RATE;
 export { DEFAULT_CAP, DEFAULT_FEE, HOLD_DAYS, MIN_FUNDING, RULES };
 
 export const FACTS = [
-  [naira(EXAMPLE_RATE), "typical pay per 1,000 verified views"],
+  [`${naira(MIN_RATE)}–${naira(MAX_RATE)}`, "pay per 1,000 verified views"],
   ["4 checks", "on every video before money moves"],
   [`${HOLD_DAYS} days`, "hold before earnings can be withdrawn"],
-  [`${Math.round(adEdge(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }), EXAMPLE_BUDGET))}×`, "more views than the same money on ads"],
+  ["Free", "bonus views past each creator's limit"],
 ];
 
 export const STEPS = [
   ["Business funds a campaign", "Write a short brief, say what creators must show and tag, then fund it from your wallet with Paystack."],
   ["Creators post videos", "Creators film the product, add the campaign hashtag and submit the post from their connected TikTok or Instagram."],
-  ["Every view gets checked", "We look at engagement, audience country, watch time and view spikes. Fake views get flagged."],
+  ["The business approves, we check", "The business approves each video first. Then we look at engagement, audience country, watch time and view spikes. Fake views get flagged."],
   ["Creators get paid", `Verified earnings land in the creator's wallet, wait ${HOLD_DAYS} days, then go straight to their bank.`],
 ];
 
@@ -58,14 +58,14 @@ export const BUSINESS_POINTS = [
   ["Fund in minutes", "Fund your wallet with Paystack, then move money into any campaign."],
   ["One dashboard", "Every creator, video, view and like for the campaign in one place."],
   ["Only real views", "Videos that fail our checks are never paid from your budget."],
-  ["Stay in control", "Pause the campaign at any time. Money left in the pool stays yours to use."],
+  ["You approve first", "No video earns from your budget until you approve it. Pause the campaign at any time."],
 ];
 
 export const CREATOR_POINTS = [
   ["Your account, your style", "Post on your own TikTok or Instagram. No need to hand over your login."],
   ["Pick real gigs", "Browse live campaigns from businesses, read the brief and choose what suits you."],
-  ["Instant score", "Submit your post and see how it scored in seconds, with the reasons why."],
-  ["Clear earnings", "Your wallet shows what's on hold, what's ready and what you've withdrawn."],
+  ["Fair checks", "Once the business approves your video, you see its score and the reasons behind it."],
+  ["Keep 100% of your rate", "We never take a cut of your earnings. Our fee comes from the business."],
   ["Paid to your bank", "Withdraw to any Nigerian bank account once the hold has passed."],
 ];
 
@@ -84,7 +84,16 @@ export const FAQ = [
   {
     title: "For creators: getting paid",
     items: [
-      ["How much do I earn?", [`${naira(EXAMPLE_RATE)} for every 1,000 verified views on your video. So 10,000 views earns ${pay(10000)}, 100,000 views earns ${pay(100000)} and 1,000,000 views earns ${pay(1000000)}.`]],
+      ["How much do I earn?", [`Each business sets its own rate, from ${naira(MIN_RATE)} to ${naira(MAX_RATE)} for every 1,000 verified views. You see the rate on the gig before you film.`, `At ${naira(EXAMPLE_RATE)}, 10,000 views earns ${pay(10000)}, 100,000 views earns ${pay(100000)} and 1,000,000 views earns ${pay(1000000)}. At ${naira(MAX_RATE)}, 100,000 views earns ${naira(100 * MAX_RATE)}.`]],
+      ["Does Createarn take a cut of my earnings?", ["No. You keep 100% of the rate shown on the gig. Our fee comes out of the business's budget before the gig opens, never out of your pay."]],
+      [
+        "Who approves my video?",
+        [
+          `The business does, to make sure it follows the brief. They have ${APPROVAL_DAYS} days. If they don't answer in time, our team decides, so you're never left waiting.`,
+          "Once it's approved, we check the views and pay you for the real ones. If the business says no, you see the reason. If you think it's unfair, contact us and our team will look at it.",
+        ],
+      ],
+      ["Can a business use my video in its ads?", ["Only if you say yes. Some gigs ask when you submit, and you can say no without affecting your pay."]],
       ["What is a verified view?", ["A view from a real person in Nigeria that passes our fake-view checks. Views from outside Nigeria and bought views don't count, so they aren't paid."]],
       [
         `Is there a limit to how much I can earn on one gig?`,
@@ -155,7 +164,7 @@ export const FAQ = [
         [
           "It isn't split evenly. Each creator is paid for the verified views on their own videos, so the most-watched videos earn the most.",
           [
-            "Videos are paid as soon as they pass the checks, in the order they come in.",
+            "Videos are paid once they are approved and pass the checks, in the order they are approved.",
             `No one can take more than ${DEFAULT_CAP}% of the gig's money, so it always reaches at least ${Math.ceil(100 / DEFAULT_CAP)} creators, and usually many more.`,
             "When the money runs out, the gig closes so nobody films for nothing.",
           ],
@@ -189,9 +198,11 @@ export const FAQ = [
   {
     title: "For businesses",
     items: [
-      ["What does it cost?", [`You choose your budget, from ${naira(MIN_FUNDING)}. It's spent only on views that pass our checks, about ${Math.round(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }) / 1000)}K verified views for every ${naira(EXAMPLE_BUDGET)}. You see the estimate before you pay.`]],
-      ["How does that compare with running ads?", ["Ads charge for impressions, which count even when people scroll straight past. On Createarn you pay for real views from real people in Nigeria, and the same money usually goes several times further than TikTok or Instagram ads. Try your own budget in the calculator on this page."]],
-      ["Can one creator use up my whole budget?", [`No. No creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches many different audiences.`]],
+      ["What does it cost?", [`You choose your budget, from ${naira(MIN_FUNDING)}. Our fee is ${DEFAULT_FEE}% of it, and the rest pays creators. From ${naira(EXAMPLE_BUDGET)}, ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).fee)} is our fee and ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).creators)} goes to creators. There's no subscription.`, `The creators' share is spent only on views that pass our checks, about ${Math.round(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }) / 1000)}K verified views for every ${naira(EXAMPLE_BUDGET)}. You see the fee and the estimate before you pay.`]],
+      ["Do I approve videos before they earn?", [`Yes. You get ${APPROVAL_DAYS} days to watch each video and approve or decline it. Nothing is paid from your budget until you approve it and its views pass our checks. If you don't decide in time, our team does.`]],
+      ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign, and you'll see who said yes beside each video."]],
+      ["Do I get views I don't pay for?", ["Yes. Each creator can earn at most a set share of your budget. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
+      ["Can one creator use up my whole budget?", [`No. No creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches many different audiences. You can also set the most any single video can earn.`]],
       ["Can I pause or stop a campaign?", ["Yes. Pause it at any time and the money stays in the campaign until you resume. To close a campaign for good and get the unspent budget back in your wallet, contact us."]],
     ],
   },

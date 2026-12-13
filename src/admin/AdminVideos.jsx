@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
+import { isOverdue, needsTeam } from "../lib/approvals";
 import { useStore } from "../context/StoreContext";
 import { AdminHead, AdminVideoTable, Search, Tabs } from "./parts";
 
 const TABS = [
-  ["review", "Needs review", (s) => s.status === "review"],
+  ["review", "Needs review", (s, now) => needsTeam(s, now)],
+  ["awaiting", "With the business", (s, now) => s.status === "awaiting" && !isOverdue(s, now)],
   ["held", "On hold", (s, now) => s.status === "paid" && s.releaseAt > now],
   ["paid", "Paid", (s, now) => s.status === "paid" && s.releaseAt <= now],
   ["flagged", "Flagged", (s) => s.status === "flagged"],
   ["rejected", "Rejected", (s) => s.status === "rejected"],
+  ["declined", "Not approved", (s) => s.status === "declined"],
   ["all", "All", () => true],
 ];
 
@@ -16,10 +19,11 @@ export function AdminVideos({ params }) {
   const { db } = useStore();
   const now = Date.now();
   const [tab, setTab] = useState(params.tab || "review");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.q || "");
   useEffect(() => {
     if (params.tab) setTab(params.tab);
-  }, [params.tab]);
+    if (params.q != null) setQ(params.q);
+  }, [params.tab, params.q]);
   const test = TABS.find(([k]) => k === tab)[2];
   const needle = q.trim().toLowerCase();
   const name = (s) => db.creators.find((c) => c.id === s.creatorId)?.name || "";
@@ -32,7 +36,7 @@ export function AdminVideos({ params }) {
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Videos" title="Videos">
-        Open any video to see why it got its score. Approve or reject the borderline ones, pay a flagged one anyway, or take back a payment that's still on hold.
+        Businesses approve videos first; any they leave for 7 days come to you. Open any video to see why it got its score. Approve or reject the borderline ones, pay a flagged one anyway, or take back a payment that's still on hold.
       </AdminHead>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by creator, campaign or link" />

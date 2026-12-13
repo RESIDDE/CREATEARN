@@ -10,7 +10,7 @@ import { Actions } from "./Home";
 import { C, CREATOR_POINTS, DEFAULT_CAP, HOLD_DAYS, RULES } from "../content";
 
 const FLOW = [
-  ["Earn", `Videos that score ${RULES.passScore}+ are paid straight away from the campaign pool.`],
+  ["Earn", `Once the business approves your video, a score of ${RULES.passScore}+ is paid straight away from the campaign pool.`],
   ["Hold", `Earnings wait ${HOLD_DAYS} days in your wallet while we watch for late signs of fake views.`],
   ["Withdraw", "Once the hold passes, send the money to your Nigerian bank account in one tap."],
 ];
@@ -34,7 +34,7 @@ export function ForCreators() {
       <LivePanel
         kicker="Your feed, your money"
         lines={["Post it.", "Get paid."]}
-        text="Every video you submit is scored in seconds. Real views turn into naira in your wallet."
+        text="The business approves your video, we check the views, and real ones turn into naira in your wallet. You keep 100% of the rate."
         side={
           <>
             <StatCard

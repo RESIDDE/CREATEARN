@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApprovalQueue } from "./ApprovalQueue";
 import { CreatorsTable } from "./CreatorsTable";
 import { EmptyState } from "../components/EmptyState";
 import { FundModal } from "./components/FundModal";
@@ -6,9 +7,11 @@ import { PlatformMark } from "../components/SocialIcons";
 import { VideosTable } from "../components/VideosTable";
 import { CreatorHead } from "../creators/GigBoard";
 import { StatCard } from "../creators/StatCard";
-import { CampaignKit, CampaignRules } from "../components/CampaignKit";
+import { CampaignKit, CampaignPoints, CampaignRules } from "../components/CampaignKit";
 import { compact, naira, shortDate } from "../lib/format";
 import { campaignPlatforms } from "../lib/social";
+import { awaitingApproval } from "../lib/approvals";
+import { splitBudget } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
 import { CampaignFront, STATUS, campaignView } from "./CampaignCard";
 import "../creators/dash.css";
@@ -37,6 +40,8 @@ export function CampaignDashboard({ go, params }) {
   const likes = subs.reduce((a, s) => a + s.stats.likes + s.stats.comments, 0);
   const fundings = db.fundings.filter((f) => f.campaignId === c.id).sort((a, b) => b.at - a.at);
   const plats = campaignPlatforms(c);
+  const waiting = awaitingApproval(db, db.session.id, c.id);
+  const split = splitBudget(c.funded, c.fee);
 
   return (
     <div className="cd-page">
@@ -97,6 +102,8 @@ export function CampaignDashboard({ go, params }) {
         </div>
       </section>
 
+      {waiting.length > 0 && <ApprovalQueue subs={waiting} />}
+
       <div className="split cd-pcs">
         <div className="cd-pc-col">
           <div className="cd-pc lilac">
@@ -106,6 +113,10 @@ export function CampaignDashboard({ go, params }) {
               <div>
                 <dt>{compact(v.views)}</dt>
                 <dd>verified views</dd>
+              </div>
+              <div className="bz-bonus">
+                <dt>+{compact(v.bonus)}</dt>
+                <dd>bonus views, free</dd>
               </div>
               <div>
                 <dt>{v.creators}</dt>
@@ -124,6 +135,9 @@ export function CampaignDashboard({ go, params }) {
                 <dd>flagged as fake, not paid</dd>
               </div>
             </dl>
+            <p className="cd-pc-note">
+              Bonus views are verified views you didn't pay for: views after a creator reached their limit, or after the budget ran out. They keep counting for you.
+            </p>
             <ViewSplit subs={subs} verified={v.views} />
             <span className="cd-pc-art coin" aria-hidden="true">
               <i>₦</i>
@@ -133,6 +147,7 @@ export function CampaignDashboard({ go, params }) {
             <span className="cd-pc-badge">The brief</span>
             <h3>What creators film</h3>
             <p>{c.brief}</p>
+            <CampaignPoints c={c} />
             <CampaignRules c={c} />
             <span className="cd-pc-art hash" aria-hidden="true">
               #
@@ -166,7 +181,9 @@ export function CampaignDashboard({ go, params }) {
               <p>Nothing yet. Fund the campaign from your wallet to go live.</p>
             )}
             <p className="cd-pc-note">
-              About {compact(m.estViews)} verified views for your {naira(c.funded)}
+              About {compact(m.estViews)} verified views for your {naira(c.funded)}.
+              {c.funded > 0 && ` ${naira(split.creators)} is for creators and ${naira(split.fee)} is Createarn's ${c.fee}% fee.`}
+              {c.maxPerVideo > 0 && ` One video can earn at most ${naira(c.maxPerVideo)}.`}
             </p>
             <button className="cd-pc-link" onClick={() => setFunding(true)}>
               <span className="cd-pc-go">
@@ -198,13 +215,13 @@ export function CampaignDashboard({ go, params }) {
 }
 
 /**
- * Where the campaign's views stand: verified and paid, still being checked (manual review),
+ * Where the campaign's views stand: verified and paid, still being checked (or waiting for approval),
  * and flagged as fake. Unverified views are never paid.
  */
 function ViewSplit({ subs, verified }) {
   const sum = (f) => subs.filter(f).reduce((a, s) => a + (s.stats?.views || 0), 0);
-  const flagged = sum((s) => s.status === "flagged");
-  const checking = sum((s) => s.status !== "paid" && s.status !== "flagged");
+  const flagged = sum((s) => s.status === "flagged" || s.status === "rejected");
+  const checking = sum((s) => s.status === "review" || s.status === "awaiting");
   const total = verified + checking + flagged;
   if (!total) return null;
   const parts = [

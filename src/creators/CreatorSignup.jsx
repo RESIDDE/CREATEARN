@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { compact, naira } from "../lib/format";
+import { compact, naira, rateBoth } from "../lib/format";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
 import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
@@ -9,6 +9,7 @@ import { useDarkPage } from "./Wallet";
 import { LocationStep } from "./LocationStep";
 import "./auth.css";
 import { Logo } from "../components/Logo";
+import { goAfterAuth, wantedGig } from "../lib/wantedGig";
 import { startTikTok } from "../lib/tiktok";
 
 /*
@@ -31,7 +32,8 @@ export function CreatorLogin(props) {
 CreatorLogin.bare = true;
 
 function CreatorAuth({ go, mode }) {
-  const { registerCreator, logInCreator, socialSignIn } = useStore();
+  const { db, registerCreator, logInCreator, socialSignIn } = useStore();
+  const gig = wantedGig(db); // tapped on the landing page before having an account
   const signup = mode === "signup";
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [err, setErr] = useState("");
@@ -61,10 +63,10 @@ function CreatorAuth({ go, mode }) {
     if (signup) {
       if (!place) return setLocating(true);
       registerCreator({ name: f.name.trim(), email: f.email.trim(), state: place });
-      go("profile", { onboarding: true });
+      goAfterAuth(go, db, "profile", { onboarding: true });
     } else {
       logInCreator(f.email);
-      go("gigs");
+      goAfterAuth(go, db, "gigs");
     }
   };
 
@@ -74,7 +76,7 @@ function CreatorAuth({ go, mode }) {
     setErr("");
     try {
       const r = await socialSignIn(social, handle);
-      go(r.created ? "profile" : "gigs", r.created ? { onboarding: true } : {});
+      goAfterAuth(go, db, r.created ? "profile" : "gigs", r.created ? { onboarding: true } : {});
     } catch (e2) {
       setErr(e2.message);
       setBusy(false);
@@ -98,6 +100,15 @@ function CreatorAuth({ go, mode }) {
               ? "Post videos for Nigerian businesses on your own TikTok or Instagram, and get paid in naira for every 1,000 verified views."
               : "Log in to pick gigs, submit videos and withdraw your earnings."}
           </p>
+          {gig && (
+            <div className="au-gig">
+              <small>{signup ? "Sign up to take this gig" : "Log in to take this gig"}</small>
+              <b>{gig.title}</b>
+              <span>
+                {db.businesses.find((b) => b.id === gig.businessId)?.name} · {rateBoth(gig.rate)} per 1,000 views
+              </span>
+            </div>
+          )}
 
           {social ? (
             <form className="au-form au-in" onSubmit={continueSocial}>

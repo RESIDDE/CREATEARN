@@ -17,7 +17,7 @@ export function Pricing() {
         ]}
         caption={["Pay for real views,", `from ${naira(MIN_FUNDING)} per campaign,`, "nothing hidden"]}
       />
-      <IntroPanel title="Simple pricing" sub="Your budget buys verified views. See how it compares with ads." />
+      <IntroPanel title="Simple pricing" sub="Your budget buys verified views, plus free bonus views." />
       <MoneyPanel />
       <SharePanel />
       <FaqPanel />

@@ -1,0 +1,291 @@
+/* ---------- Live gigs, right after the opening screen (Home) ---------- */
+.mk-gigs {
+  border-right: 1px solid #ffffff14;
+}
+/* The red opening melts into the black of the gigs: eased stops, so neither end shows a line */
+.mk-hero,
+.mk-melt {
+  --melt:
+    rgb(11 11 13 / 0.0%) 0.0%,
+    rgb(11 11 13 / 0.5%) 8.1%,
+    rgb(11 11 13 / 3.5%) 16.2%,
+    rgb(11 11 13 / 10.4%) 24.2%,
+    rgb(11 11 13 / 21.0%) 32.3%,
+    rgb(11 11 13 / 34.7%) 40.4%,
+    rgb(11 11 13 / 50.0%) 48.5%,
+    rgb(11 11 13 / 65.3%) 56.6%,
+    rgb(11 11 13 / 79.0%) 64.7%,
+    rgb(11 11 13 / 89.6%) 72.8%,
+    rgb(11 11 13 / 96.5%) 80.8%,
+    rgb(11 11 13 / 99.5%) 88.9%,
+    rgb(11 11 13 / 100.0%) 97.0%;
+}
+/*
+ * Wide screens: nothing at rest; the black rolls in from the right, already soft, as you scroll
+ * (HorizontalTrack drives data-melt). It sits on the track, not in the opening, and reaches 2px past
+ * the join: mid-scroll the panels land on part-pixels and the red would leak through as a thin line.
+ */
+.mk-melt {
+  position: absolute;
+  z-index: 1; /* over the bubbles, under the words */
+  top: 0;
+  bottom: 0;
+  left: 62vw;
+  width: calc(38vw + 2px);
+  background: linear-gradient(to right, var(--melt));
+  transform: scaleX(0);
+  transform-origin: right;
+  will-change: transform;
+  pointer-events: none;
+}
+.mk-viewport.is-v .mk-melt {
+  display: none;
+}
+.mk-gigs-live i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  animation: mk-gigs-pulse 2s ease-in-out infinite;
+}
+@keyframes mk-gigs-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.mk-gigs-in {
+  position: absolute;
+  inset: 12vh 5vw 12vh 6vw;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-rows: 1fr 1fr;
+  column-gap: 3vw;
+  row-gap: 3.5vh;
+}
+.mk-gigs-copy {
+  align-self: end;
+}
+.mk-gigs-live {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 16px Inter, sans-serif;
+  color: #e7fbb8;
+}
+.mk-gigs-live i {
+  background: #e7fbb8;
+}
+.mk-gigs h2 {
+  margin: 1.6vh 0 0;
+  font: 700 clamp(34px, min(7vh, 4.6vw), 76px) / 1.02 var(--cond);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.mk-gigs-sub {
+  margin: 2vh 0 0;
+  max-width: 40ch;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #b8b7b2;
+}
+.mk-gigs-deck {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  /* side cards fade out instead of being cut off */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+}
+.mk-gigs-stage {
+  position: relative;
+  min-height: 0;
+  cursor: pointer;
+}
+.mk-gigs-cur {
+  align-self: start;
+  max-width: 460px;
+}
+.mk-gigs-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid #ffffff1f;
+  border-radius: 18px;
+  background: #ffffff0a;
+}
+.mk-gigs-now > div:first-child {
+  min-width: 0;
+}
+.mk-gigs-now b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-gigs-now small {
+  display: block;
+  margin-top: 4px;
+  min-height: 2.8em; /* two lines, so the buttons don't jump as the cards turn */
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #b8b7b2;
+}
+.mk-gigs-turn {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.mk-gigs-turn button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #ffffff2e;
+  cursor: pointer;
+}
+.mk-gigs-turn button:hover {
+  background: #ffffff14;
+}
+.mk-gigs-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.mk-gigs-take {
+  background: #e7fbb8;
+  color: #17181c;
+}
+.mk-gigs-all {
+  background: transparent;
+  color: #f4f3f0;
+  box-shadow: inset 0 0 0 1px #ffffff40;
+}
+.mk .mk-gigs button:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 3px;
+}
+
+/* ---------- Phones: the gigs sit below the opening screen, with the cards already showing ---------- */
+@media (max-width: 820px) {
+  .mk-open {
+    background: #0b0b0d;
+  }
+  .mk-viewport.is-h .mk-open {
+    width: 100vw;
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  .mk-viewport.is-h .mk-open::-webkit-scrollbar {
+    display: none;
+  }
+  /* fade the cards out behind the logo and arrow at the bottom of the screen */
+  .mk-viewport.is-h .mk-open::after {
+    content: "";
+    position: sticky;
+    z-index: 4;
+    bottom: 0;
+    display: block;
+    height: 88px;
+    margin-top: -88px;
+    background: linear-gradient(transparent, #0b0b0d 68%);
+    pointer-events: none;
+  }
+  .mk-viewport.is-v .mk-open {
+    height: auto;
+  }
+  .mk-open > .mk-hero {
+    height: 66vh;
+    height: 66svh;
+  }
+  /* phones: the gigs are below, so the red melts downwards */
+  .mk-open > .mk-hero::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 48% 0 0;
+    background: linear-gradient(var(--melt));
+    pointer-events: none;
+  }
+  .mk-open > .mk-gigs {
+    /* a strip of the opening stays at the top when scrolled down, so the Menu button has its own space */
+    height: calc(100vh - 72px);
+    height: calc(100svh - 72px);
+    border-right: 0;
+  }
+  .mk-gigs-live {
+    font-size: 13px;
+  }
+  .mk-gigs-in {
+    inset: 0;
+    padding: 18px 20px 88px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+  .mk-gigs-copy {
+    align-self: start;
+  }
+  .mk-gigs h2 {
+    margin-top: 8px;
+    font-size: clamp(27px, 7.8vw, 44px);
+  }
+  .mk-gigs-sub {
+    display: none;
+  }
+  .mk-gigs-deck {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0 -20px;
+  }
+  .mk-gigs-cur {
+    max-width: none;
+  }
+  .mk-gigs-now {
+    padding: 12px 14px;
+  }
+  .mk-gigs-btns {
+    margin-top: 10px;
+    flex-wrap: nowrap;
+  }
+  .mk-gigs-btns .mk-btn {
+    flex: 1;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+}
+/* Short phones: the card already shows the gig's details, so give it the room */
+@media (max-width: 820px) and (max-height: 720px) {
+  .mk-open > .mk-gigs {
+    min-height: 560px;
+  }
+  .mk-gigs-in {
+    padding: 16px 20px 86px;
+    row-gap: 8px;
+  }
+  .mk-gigs h2 {
+    margin-top: 4px;
+    font-size: min(22px, 6.2vw);
+    white-space: nowrap;
+  }
+  .mk-gigs-now {
+    display: none;
+  }
+  .mk-gigs-btns {
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-gigs-live i {
+    animation: none;
+  }
+}

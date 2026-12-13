@@ -11,8 +11,41 @@ export const MIN_FUNDING = 1e4;
 /** What creators earn per 1,000 verified views on new campaigns, unless an admin changes it. */
 export const DEFAULT_RATE = 200; // ₦ paid to creators per 1,000 qualified views
 
+/** Businesses choose what creators earn per 1,000 verified views, within this range. */
+export const MIN_RATE = 200;
+export const MAX_RATE = 1500; // about $1 per 1,000 views
+export const clampRate = (r) => Math.min(MAX_RATE, Math.max(MIN_RATE, Math.round(+r || DEFAULT_RATE)));
+
+/**
+ * How much a rate stands out to creators. Higher-paying gigs are listed first and tend to
+ * get picked up by more creators, so they get seen more. A guide, not a promise.
+ */
+export const REACH = [
+  { min: 0, key: "std", label: "Standard", note: "Listed with other gigs. Some creators will pick it up." },
+  { min: 400, key: "good", label: "Good", note: "Above the usual rate. More creators will notice it." },
+  { min: 700, key: "high", label: "High", note: "Near the top of the gig list. Many creators will want it." },
+  { min: 1100, key: "top", label: "Top pick", note: "Among the first gigs creators see. The most creators, the most reach." },
+];
+export const reachFor = (rate) => {
+  const r = clampRate(rate);
+  const tier = [...REACH].reverse().find((t) => r >= t.min);
+  return { ...tier, pct: ((r - MIN_RATE) / (MAX_RATE - MIN_RATE)) * 100 };
+};
+
+/** Highest pay first, then newest: the order creators see gigs in. */
+export const byPay = (a, b) => (b.rate || 0) - (a.rate || 0) || b.createdAt - a.createdAt;
+
+/**
+ * For comparison only: roughly what TikTok's Creator Fund paid per 1,000 views
+ * (about $0.02–0.04, so ~₦40). Admins can change it in Settings.
+ */
+export const DEFAULT_TIKTOK_RATE = 40;
+
 /** Platform defaults for new campaigns. Admins can change them in Settings. */
-export const settingsOf = (db) => ({ rate: DEFAULT_RATE, fee: DEFAULT_FEE, capPct: DEFAULT_CAP, ...(db.settings || {}) });
+export const settingsOf = (db) => ({ rate: DEFAULT_RATE, fee: DEFAULT_FEE, capPct: DEFAULT_CAP, tiktokRate: DEFAULT_TIKTOK_RATE, ...(db.settings || {}) });
+
+/** What TikTok would have paid for these views, at the comparison rate. */
+export const tiktokPayFor = (views, db) => ((views || 0) / 1e3) * settingsOf(db).tiktokRate;
 
 export function campaignMoney(c, subs) {
   const pool = c.funded * (1 - c.fee / 100);
@@ -33,13 +66,16 @@ export function campaignMoney(c, subs) {
 
 /**
  * A campaign's money as the business sees it. Everything is in terms of the budget they put in,
- * so the platform fee never shows: spending ₦1 of a creator pool uses up ₦1/(1-fee) of the budget.
+ * so what's left and spent add up to what they paid: spending ₦1 of a creator pool uses up ₦1/(1-fee) of the budget.
  */
 export function budgetMoney(c, subs) {
   const m = campaignMoney(c, subs);
   const k = 1 - (c.fee || 0) / 100 || 1;
   return { ...m, pool: c.funded, spent: m.spent / k, left: m.left / k, fee: 0 };
 }
+
+/** How a budget splits: Createarn's fee, and what's left to pay creators. Shown before anyone pays. */
+export const splitBudget = (amount, fee) => ({ fee: ((amount || 0) * (fee || 0)) / 100, creators: (amount || 0) * (1 - (fee || 0) / 100) });
 
 /** What a budget buys, with the fee already taken out. */
 export const viewsFor = (amount, { rate, fee }) => ((amount * (1 - fee / 100)) / Math.max(rate, 1)) * 1e3;
@@ -52,7 +88,7 @@ export function payFor(c, subs, creatorId, payableViews, excludeSubId) {
     .reduce((a, s) => a + (s.pay || 0), 0);
   const capLeft = Math.max(0, (pool * c.capPct) / 100 - earnedByCreator);
   const due = (payableViews / 1e3) * c.rate;
-  return Math.max(0, Math.min(due, left, capLeft));
+  return Math.max(0, Math.min(due, left, capLeft, c.maxPerVideo || Infinity));
 }
 
 export const releaseDate = (from = Date.now()) => from + HOLD_DAYS * DAY;
