@@ -151,7 +151,7 @@ const VIDEO_FIELDS = [
 
 /** Up to 20 videos: the newest, or the ones named in `ids`. */
 export async function bizVideos(token, openId, ids) {
-  const d = await call("GET", "business/videos/list/", {
+  const d = await call("GET", "business/video/list/", {
     token,
     query: { business_id: openId, fields: VIDEO_FIELDS, max_count: 20, filters: ids?.length ? { video_ids: ids } : undefined },
   });
