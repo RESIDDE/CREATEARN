@@ -24,15 +24,33 @@ export function CreatorHead({ label, title, children, className = "" }) {
   );
 }
 
+/** The campaign's cover (its first photo) and logo, from the files the business uploaded. */
+export function campaignImages(c) {
+  const files = (c?.assets || []).filter((a) => a?.url && /^image\//.test(a.type || "image/"));
+  return { cover: files.find((a) => a.kind === "photo")?.url || null, logo: files.find((a) => a.kind === "logo")?.url || null };
+}
+
 /** Front of a gig card: business, title, hashtag, pay rate and how much of the pool is left. */
 export function GigFront({ g, i = 0 }) {
   const vars = { "--a": g.face[0], "--b": g.face[1], "--c": g.face[2], "--delay": `${-i * 1.4}s` };
+  const { cover, logo } = campaignImages(g.c);
   return (
-    <div className="cd-gig" style={vars}>
-      <span className="dk-art" />
+    <div className={"cd-gig" + (cover ? " has-cover" : "")} style={vars}>
+      {cover ? (
+        <>
+          <img className="cd-gig-cover" src={cover} alt="" decoding="async" draggable="false" />
+          <span className="cd-gig-shade" />
+        </>
+      ) : (
+        <span className="dk-art" />
+      )}
       <span className="dk-sheen" />
       <span className="cd-gig-top">
-        <span className="cd-avatar">{(g.b?.name || "?").slice(0, 1)}</span>
+        {logo ? (
+          <img className="cd-avatar is-logo" src={logo} alt={`${g.b?.name || "Business"} logo`} loading="lazy" draggable="false" />
+        ) : (
+          <span className="cd-avatar">{(g.b?.name || "?").slice(0, 1)}</span>
+        )}
         <PlatformMark platforms={campaignPlatforms(g.c)} className="cd-plat" stack />
       </span>
       <span className="cd-gig-mid">

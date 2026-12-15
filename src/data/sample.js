@@ -21,14 +21,8 @@ const logo = (id, letter, bg, fg = "#fff") => ({
   type: "image/svg+xml",
   url: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="${bg}"/><text x="100" y="128" font-family="Arial, sans-serif" font-size="96" font-weight="700" text-anchor="middle" fill="${fg}">${letter}</text></svg>`),
 });
-/** A placeholder photo: a soft gradient with a caption, standing in for the shop's real pictures. */
-const photo = (id, n, caption, a, b) => ({
-  id: `${id}-photo${n}`,
-  kind: "photo",
-  name: caption.toLowerCase().replace(/\W+/g, "-") + ".svg",
-  type: "image/svg+xml",
-  url: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="24" y="270" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#fff">${caption}</text></svg>`),
-});
+/** A real sample photo (public/samples), the card's cover. */
+const cover = (id, file, caption) => ({ id: `${id}-photo1`, kind: "photo", name: `${file}.jpg`, type: "image/jpeg", url: `/samples/${file}.jpg`, caption });
 /** A price list as a small text file creators can download. */
 const priceList = (id, lines) => ({
   id: id + "-prices",
@@ -47,7 +41,7 @@ const KITS = {
     address: "Plot 12, Aminu Kano Crescent, Wuse 2, Abuja",
     whatsapp: "0803 000 0001",
     links: ["redlineautos.example/lexus-rx350"],
-    assets: [logo("c1", "R", "#c8102e"), photo("c1", 1, "Lexus RX 350 – front", "#1d2b44", "#8a9bb8"), photo("c1", 2, "Showroom, Wuse 2", "#3a2a1a", "#c9a46b"), priceList("c1", ["Redline Autos – price list", "2021 Lexus RX 350: ₦62,500,000", "2019 Lexus RX 350: ₦48,000,000", "Registration and plates: included"])],
+    assets: [logo("c1", "R", "#c8102e"), cover("c1", "c1-suv", "Lexus RX 350 at the showroom"), priceList("c1", ["Redline Autos – price list", "2021 Lexus RX 350: ₦62,500,000", "2019 Lexus RX 350: ₦48,000,000", "Registration and plates: included"])],
   },
   c2: {
     length: "30-60",
@@ -65,7 +59,7 @@ const KITS = {
     address: "Jabi Lake Mall car park, Jabi, Abuja",
     whatsapp: "0803 000 0002",
     links: ["cedarmotors.example/book-a-test-drive"],
-    assets: [logo("c3", "C", "#0f5132"), photo("c3", 1, "2020 Toyota Camry", "#202020", "#9aa3a8")],
+    assets: [logo("c3", "C", "#0f5132"), cover("c3", "c3-sedan", "2020 Toyota Camry on the road")],
   },
   c4: {
     length: "15-30",
@@ -74,7 +68,7 @@ const KITS = {
     address: "Shop 7, Garki Area 11 Market, Abuja",
     whatsapp: "0803 000 0003",
     links: ["chowdeck.example/mamaput"],
-    assets: [logo("c4", "M", "#e85d04"), photo("c4", 1, "Friday jollof combo", "#7a1f00", "#f4a259"), photo("c4", 2, "Our kitchen", "#3d2b1f", "#d9a066"), priceList("c4", ["Mama Put Kitchen – Friday menu", "Jollof combo (rice, chicken, plantain): ₦3,500", "Jollof and turkey: ₦4,500", "Zobo (50cl): ₦700"])],
+    assets: [logo("c4", "M", "#e85d04"), cover("c4", "c4-jollof", "Friday jollof combo"), priceList("c4", ["Mama Put Kitchen – Friday menu", "Jollof combo (rice, chicken, plantain): ₦3,500", "Jollof and turkey: ₦4,500", "Zobo (50cl): ₦700"])],
   },
   c5: {
     length: "30-60",
@@ -84,7 +78,7 @@ const KITS = {
     address: "14 Admiralty Way, Lekki Phase 1, Lagos",
     whatsapp: "0803 000 0004",
     links: ["glowlab.example/book"],
-    assets: [logo("c5", "G", "#d63384"), photo("c5", 1, "Bridal glam", "#5a1846", "#f2a7c6"), priceList("c5", ["Glow Lab Studio – prices", "Bridal glam: ₦85,000", "Bridal trial: ₦30,000", "Owambe glam: ₦25,000"])],
+    assets: [logo("c5", "G", "#d63384"), cover("c5", "c5-bridal", "Bridal glam"), priceList("c5", ["Glow Lab Studio – prices", "Bridal glam: ₦85,000", "Bridal trial: ₦30,000", "Owambe glam: ₦25,000"])],
   },
   c6: {
     adRights: true,
@@ -95,7 +89,7 @@ const KITS = {
     address: "Banex Plaza, Shop B12, Wuse 2, Abuja",
     whatsapp: "0803 000 0005",
     links: ["ankarahouse.example/new-season"],
-    assets: [logo("c6", "A", "#6f42c1"), photo("c6", 1, "New-season lookbook", "#2b1055", "#e0a526"), photo("c6", 2, "Shop front, Banex", "#1e3a2f", "#d4a373")],
+    assets: [logo("c6", "A", "#6f42c1"), cover("c6", "c6-ankara", "New-season Ankara look")],
   },
   c7: {
     length: "15-30",
@@ -104,7 +98,7 @@ const KITS = {
     address: "Computer Village, 5 Otigba Street, Ikeja, Lagos",
     whatsapp: "0803 000 0006",
     links: ["gadgetcorner.example/arrivals"],
-    assets: [logo("c7", "G", "#0d6efd"), photo("c7", 1, "This week's arrivals", "#0b1d3a", "#5aa9e6"), priceList("c7", ["Gadget Corner – this week", "iPhone 13 (UK used): ₦610,000", "Samsung A55: ₦465,000", "Tecno Camon 30: ₦295,000"])],
+    assets: [logo("c7", "G", "#0d6efd"), cover("c7", "c7-phone", "Unboxing this week's arrivals"), priceList("c7", ["Gadget Corner – this week", "iPhone 13 (UK used): ₦610,000", "Samsung A55: ₦465,000", "Tecno Camon 30: ₦295,000"])],
   },
 };
 
