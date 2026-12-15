@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useStore } from "../context/StoreContext";
+import { useShowcase, useStore } from "../context/StoreContext";
 import { compact, naira, rateBoth } from "../lib/format";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
@@ -16,8 +16,9 @@ import { startTikTok } from "../lib/tiktok";
  * Full-screen creator log-in and sign-up. Email and password, or TikTok / Instagram.
  * Beside the form, real verified posts from the sample data turn past as a 3D deck.
  *
- * This is still a front-end demo: passwords are required in the form but not checked or
- * stored anywhere. The real app must handle them on the server.
+ * Accounts are Supabase Auth users; the database makes the creator row at sign-up.
+ * "Continue with TikTok" uses TikTok's own log-in: api/tiktok/callback opens (or makes) the
+ * Createarn account for that TikTok account. Instagram's log-in isn't set up yet.
  */
 const PLATFORM_ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 
@@ -59,13 +60,21 @@ function CreatorAuth({ go, mode }) {
       ? { key: "password", label: "Create a password", type: "password", autoComplete: "new-password", minLength: 8, hint: "At least 8 characters." }
       : { key: "password", label: "Password", type: "password", autoComplete: "current-password" },
   ];
-  const finish = () => {
+  const finish = async () => {
     if (signup) {
       if (!place) return setLocating(true);
-      registerCreator({ name: f.name.trim(), email: f.email.trim(), state: place });
-      goAfterAuth(go, db, "profile", { onboarding: true });
+      setBusy(true);
+      setErr("");
+      try {
+        await registerCreator({ name: f.name.trim(), email: f.email.trim(), password: f.password, state: place });
+        goAfterAuth(go, db, "profile", { onboarding: true });
+      } catch (e) {
+        setErr(e.message);
+      } finally {
+        setBusy(false);
+      }
     } else {
-      logInCreator(f.email);
+      await logInCreator(f.email, f.password);
       goAfterAuth(go, db, "gigs");
     }
   };
@@ -164,10 +173,10 @@ function CreatorAuth({ go, mode }) {
                           style={{ animationDelay: i * 60 + "ms" }}
                           autoFocus={i === 0}
                           onClick={() => {
-                            // TikTok is real: off to TikTok's own log-in page. Instagram is still the demo.
+                            // TikTok is real: off to TikTok's own log-in page, which signs you in to Createarn.
                             if (p === "TikTok") return startTikTok(mode === "signup" ? "creator-signup" : "creator-login");
-                            setSocial(p);
-                            setErr("");
+                            // Instagram's own log-in isn't set up yet.
+                            setErr("Instagram log-in is coming soon. Continue with TikTok or your email for now.");
                           }}
                         >
                           <Icon size={20} />
@@ -180,6 +189,7 @@ function CreatorAuth({ go, mode }) {
                     </button>
                   </>
                 )}
+                {err && socialOpen && <p className="au-err" role="alert">{err}</p>}
               </div>
 
               {!socialOpen && (
@@ -191,8 +201,9 @@ function CreatorAuth({ go, mode }) {
                     <div className="au-form au-in">
                       <p className="au-dim au-loc-q">Last step: where are you? Gigs are matched to the state you're in.</p>
                       <LocationStep value={place} onFound={setPlace} />
-                      <button type="button" className="au-btn" disabled={!place} onClick={finish}>
-                        Create account
+                      {err && <p className="au-err" role="alert">{err}</p>}
+                      <button type="button" className="au-btn" disabled={!place || busy} onClick={finish}>
+                        {busy ? "Creating your account…" : "Create account"}
                       </button>
                       <button type="button" className="au-link" onClick={() => setLocating(false)}>
                         Back
@@ -220,7 +231,6 @@ function CreatorAuth({ go, mode }) {
               {signup ? "Log in" : "Create an account"}
             </button>
           </p>
-          {!signup && !social && <p className="au-demo au-mono">Demo: chiamaka@example.com with any password</p>}
           <p className="au-legal">
             By continuing you agree to our <a href="#terms">Terms of Service</a> and how we handle your data in our{" "}
             <a href="#privacy">Privacy Policy</a>. We never post on your
@@ -236,7 +246,7 @@ function CreatorAuth({ go, mode }) {
 
 /** Verified posts from the sample data, turning past as portrait 3D tiles. */
 function PostDeck() {
-  const { db } = useStore();
+  const db = useShowcase(); // example videos, never real accounts
   const posts = useMemo(() => {
     const list = db.subs
       .filter((s) => s.status === "paid" || s.check?.verdict === "verified")

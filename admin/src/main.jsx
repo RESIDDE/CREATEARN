@@ -6,7 +6,7 @@ import { AdminApp } from "./AdminApp";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <StoreProvider>
+    <StoreProvider admin>
       <AdminApp />
     </StoreProvider>
   </StrictMode>,

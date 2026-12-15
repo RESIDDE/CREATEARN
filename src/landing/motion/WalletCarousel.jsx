@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useStore } from "../../context/StoreContext";
+import { useShowcase } from "../../context/StoreContext";
 import { walletFor } from "../../lib/payouts";
 import { naira } from "../../lib/format";
 import { Deck3D } from "../../components/Deck3D";
@@ -8,7 +8,7 @@ import { Logo } from "../../components/Logo";
 
 /** Every sample creator's wallet as a 3D card deck, for the marketing pages' detail cards. */
 export function WalletCarousel() {
-  const { db } = useStore();
+  const db = useShowcase(); // example wallets, never real accounts
   const deck = useRef(null);
   const [active, setActive] = useState(0);
   const cards = db.creators.map((cr, i) => {

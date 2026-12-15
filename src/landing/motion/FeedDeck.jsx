@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useStore } from "../../context/StoreContext";
+import { useShowcase, useStore } from "../../context/StoreContext";
 import { Deck3D } from "../../components/Deck3D";
 import { FACES } from "../../components/faces";
 import { InstagramIcon, TikTokIcon } from "../../components/SocialIcons";
@@ -74,7 +74,7 @@ export function FeedDeck({ kind = "posts", tone = "dark", fill = 0.46, fillSmall
   const { db } = useStore();
   const deck = useRef(null);
   const [active, setActive] = useState(0);
-  const posts = usePosts(db);
+  const posts = usePosts(useShowcase()); // example videos, never real accounts
   const gigs = useGigs(db);
   const items = kind === "posts" ? posts : kind === "gigs" ? gigs : SHOP_EXAMPLES.map((s, i) => ({ ...s, key: s.name + i }));
   if (!items.length) return null;

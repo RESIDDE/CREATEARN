@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import { uploadBrandFile } from "../../lib/supabase";
 
-const MAX_SIDE = 900; // photos are shrunk so they fit in the browser's storage
-const MAX_FILE = 700 * 1024; // other files (e.g. a PDF price list) are kept only if they're small
+const MAX_SIDE = 1600; // photos are shrunk before upload, so creators download them quickly
+const MAX_FILE = 10 * 1024 * 1024; // the brand-kits bucket's limit
 
 /** Shrink an image to a JPEG data URL. */
 function shrink(file) {
@@ -18,7 +19,7 @@ function shrink(file) {
       const png = file.type === "image/png" && c.width * c.height < 300 * 300;
       g.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL(png ? "image/png" : "image/jpeg", 0.74));
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that image"))), png ? "image/png" : "image/jpeg", 0.8);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -27,22 +28,16 @@ function shrink(file) {
     img.src = url;
   });
 }
-const readAll = (file) =>
-  new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result);
-    r.onerror = () => reject(new Error("Couldn't read that file"));
-    r.readAsDataURL(file);
-  });
 
 /**
  * A drop zone for one kind of brand file (logo, photos, price list), with previews.
- * Files become `{ id, kind, name, type, size, url }`; `url` is a data URL (or null if too big to keep).
+ * Files are uploaded to Supabase Storage (brand-kits bucket) and become `{ id, kind, name, type, size, url }`.
  */
 export function UploadField({ kind, label, hint, accept = "image/*", max = 1, files, onChange, icon = "＋" }) {
   const input = useRef(null);
   const [err, setErr] = useState("");
   const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
   const mine = files.filter((f) => f.kind === kind);
   const others = files.filter((f) => f.kind !== kind);
 
@@ -51,21 +46,21 @@ export function UploadField({ kind, label, hint, accept = "image/*", max = 1, fi
     const room = max - mine.length;
     const picked = [...list].slice(0, Math.max(0, room));
     if (!picked.length) return setErr(max === 1 ? "Remove the current file first." : `Up to ${max} files.`);
+    const big = picked.find((f) => !f.type.startsWith("image/") && f.size > MAX_FILE);
+    if (big) return setErr(`${big.name} is over 10 MB.`);
+    setBusy(true);
     try {
       const added = await Promise.all(
-        picked.map(async (f) => ({
-          id: Math.random().toString(36).slice(2, 9),
-          kind,
-          name: f.name,
-          type: f.type,
-          size: f.size,
-          url: f.type.startsWith("image/") ? await shrink(f) : f.size <= MAX_FILE ? await readAll(f) : null,
-        })),
+        picked.map(async (f) => {
+          const blob = f.type.startsWith("image/") && f.type !== "image/svg+xml" && f.type !== "image/gif" ? await shrink(f) : f;
+          return { id: Math.random().toString(36).slice(2, 9), kind, name: f.name, type: blob.type || f.type, size: blob.size, url: await uploadBrandFile(blob, f.name) };
+        }),
       );
       onChange([...others, ...mine, ...added]);
-      if (added.some((a) => !a.url)) setErr("Large files are listed by name only in this prototype.");
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -98,7 +93,7 @@ export function UploadField({ kind, label, hint, accept = "image/*", max = 1, fi
             }}
           >
             <span aria-hidden="true">{icon}</span>
-            <small>{mine.length ? "Add more" : "Upload"}</small>
+            <small>{busy ? "Uploading…" : mine.length ? "Add more" : "Upload"}</small>
           </button>
         )}
       </div>

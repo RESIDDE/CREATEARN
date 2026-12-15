@@ -12,7 +12,7 @@ import "./admin.css";
 /** The team member using the admin, and what their role allows. */
 export function useAdmin() {
   const { db } = useStore();
-  const me = db.team?.find((m) => m.id === db.adminAs) || db.team?.[0] || { id: null, name: "Admin", role: "owner" };
+  const me = db.team?.find((m) => m.id === db.adminAs) || { id: null, name: "Admin", role: null };
   return { me, role: me.role, roleLabel: ROLES[me.role]?.label || "Admin", can: (perm) => roleCan(me.role, perm) };
 }
 

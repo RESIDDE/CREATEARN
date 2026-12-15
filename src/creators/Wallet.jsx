@@ -18,7 +18,7 @@ export function useDarkPage() {
 }
 
 export function Wallet({ go }) {
-  const { db, withdraw, skipHold, toast } = useStore();
+  const { db, withdraw, toast } = useStore();
   const me = useMe();
   const w = walletFor(me.id, db.subs, db.withdrawals);
   const [busy, setBusy] = useState(false);
@@ -140,17 +140,6 @@ export function Wallet({ go }) {
             ) : (
               <button className="wl-btn" onClick={() => go("profile")}>
                 Add bank account
-              </button>
-            )}
-            {w.held > 0 && (
-              <button
-                className="wl-btn ghost"
-                onClick={() => {
-                  skipHold();
-                  toast("Hold skipped – money is now available.");
-                }}
-              >
-                Skip {HOLD_DAYS}-day hold (demo)
               </button>
             )}
           </div>

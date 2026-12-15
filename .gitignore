@@ -3,3 +3,7 @@ dist
 .DS_Store
 .env
 .env.*
+
+# Supabase CLI cache
+supabase/.temp
+*.local.md

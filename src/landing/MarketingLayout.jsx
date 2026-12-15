@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useStore } from "../context/StoreContext";
 import { HorizontalTrack } from "./motion/HorizontalTrack";
 import { useNavigate } from "./motion/Transition";
 import { Intro } from "./motion/Intro";
@@ -87,9 +86,6 @@ function MenuButton({ open, onClick }) {
 function Menu({ open, current, onClose }) {
   const ref = useRef(null);
   const navigate = useNavigate();
-  const { db, signIn, resetDemo } = useStore();
-  const biz = db.businesses[0];
-  const creator = db.creators[0];
 
   useEffect(() => {
     const el = ref.current;
@@ -112,18 +108,6 @@ function Menu({ open, current, onClose }) {
     if (target === current) return;
     navigate(target, e, color);
   };
-  const demo = (role, id, route) => (e) => {
-    onClose();
-    navigate(
-      () => {
-        signIn(role, id);
-        window.location.hash = route;
-      },
-      e,
-      C.ink,
-    );
-  };
-
   return (
     <div id="mk-menu" ref={ref} className="mk-menu" data-open={open || undefined} role="dialog" aria-modal="true" aria-label="Site menu">
       <nav className="mk-menu-pages" aria-label="Pages">
@@ -155,20 +139,6 @@ function Menu({ open, current, onClose }) {
           <a href="#creator-login" onClick={to("creator-login", C.ink)}>
             Creator log in
           </a>
-        </div>
-        <div>
-          <span className="mk-caps-label">Try the demo</span>
-          {biz && <button onClick={demo("business", biz.id, "campaigns")}>As {biz.name}</button>}
-          {creator && <button onClick={demo("creator", creator.id, "gigs")}>As {creator.name}</button>}
-          <button
-            className="mk-muted"
-            onClick={() => {
-              resetDemo();
-              onClose();
-            }}
-          >
-            Reset demo data
-          </button>
         </div>
         <div>
           <span className="mk-caps-label">Legal</span>

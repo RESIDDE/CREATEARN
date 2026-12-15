@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PLATFORMS } from "../lib/social";
 import { forgetTikTok, startTikTok } from "../lib/tiktok";
+import { supabase } from "../lib/supabase";
 import { useMe, useStore } from "../context/StoreContext";
 
 export function ConnectAccounts() {
@@ -23,8 +24,8 @@ export function ConnectAccounts() {
       setBusy(null);
     }
   };
-  const disconnect = (p) => {
-    if (p === "TikTok") forgetTikTok();
+  const disconnect = async (p) => {
+    if (p === "TikTok") forgetTikTok((await supabase.auth.getSession()).data.session?.access_token);
     disconnectAccount(p);
   };
   return (

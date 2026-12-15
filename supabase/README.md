@@ -1,0 +1,56 @@
+# Supabase
+
+Project: **createarn** (`xnflmjovcxfdlfnbnfix`, eu-west-1). The app reads `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` from `.env` (the admin app reads the same file).
+
+- `migrations/` — the schema, Row Level Security, money functions and storage bucket. Apply with
+  `supabase db push --remote`.
+- `seed.sql` — the sample businesses, gigs, creators and videos. Rebuild it from `src/data/sample.js`
+  with `node supabase/scripts/build-seed.mjs`, load it with
+  `supabase db query --remote -f supabase/seed.sql`. Passing an email
+  (`node supabase/scripts/build-seed.mjs owner@example.com`) also invites that address as the first
+  admin Owner; don't commit a seed with a real address in it (this repository is public).
+- `config.jsonc` — auth settings, pushed with `supabase config push`. Only what it declares changes.
+
+## Who can do what
+
+| | Reads | Writes |
+|---|---|---|
+| Anyone | settings, businesses, live campaigns | — |
+| Creator | all creators' public profiles, own videos, own private details and withdrawals | own profile, bank, videos (always start unpaid), `withdraw()` |
+| Business | own private details, videos and fundings on own campaigns, own wallet | own profile, campaigns (drafts at platform fee), `top_up_wallet()`, `fund_campaign()`, `decide_video()` |
+| Admin team | everything | by role: videos, campaigns, accounts, money, settings, team |
+
+Admin powers need a session signed in with an **emailed link**, and the session's email must match
+the team list. A password session never counts as admin, because email confirmation is off and
+anyone could sign up with a team member's address.
+
+## Test accounts (made by the end-to-end test, 14–15 Dec 2026)
+
+The two email accounts share a test password, kept in `supabase/TEST_ACCOUNTS.local.md` (not in git). None are real people; delete them before launch
+(Authentication → Users in the Supabase dashboard).
+
+- Business: `e2e-business@createarn.test` — "E2E Test Bakery", campaign "E2E bread taste test"
+- Creator: `e2e-creator@createarn.test` — "Ezra Testcreator", one paid video, one ₦16,000 withdrawal
+- Creator made by a simulated TikTok log-in: "Tolu TikTokTester" (TikTok open_id `e2e-test-open-id-001`,
+  no password; its address ends in `@tiktok.createarn.com`)
+
+## Log in with TikTok
+
+`api/tiktok/callback.js` gets TikTok's confirmation, then `tiktokSignIn` (in `api/tiktok/_lib.js`)
+finds the account linked to that TikTok in `tiktok_links`, or makes a creator account the first time,
+and sends the browser a one-time code that the app swaps for a session. From the Profile, a creator
+who is already logged in links TikTok through `api/tiktok/link.js` instead.
+
+These functions need two more environment variables in Vercel (Settings → Environment Variables):
+`SUPABASE_URL` (or the existing `VITE_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`, the project's
+secret key from Supabase (Project Settings → API keys). Never put the secret key in `.env` files the
+browser build reads, or in git.
+
+## Before going live
+
+- Turn email confirmation back on (`enable_confirmations` in `config.jsonc`) and set up SMTP.
+- Set `site_url` and `additional_redirect_urls` to the live site and admin addresses.
+- Payments are still simulated (`src/lib/paystack.js`): wallet top-ups and Paystack funding accept
+  any reference. Replace them with Paystack checkout and a webhook in an edge function.
+- Delete the sample data and the test accounts above.

@@ -101,8 +101,6 @@ export function NewCampaign({ go }) {
       f.assets.some((a) => a.kind === "pricelist") && "price list",
       f.address && "address",
     ].filter(Boolean);
-    // Files live in the browser's storage in this prototype, which holds about 5 MB in all.
-    if (JSON.stringify(f.assets).length > 2.5e6) return setErr("Those files are too big to save in this prototype. Remove a photo or two and try again.");
     {
       setCreated(
         createCampaign({

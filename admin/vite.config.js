@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   // Same logo and favicon as the main site.
   publicDir: "../public",
+  // Supabase keys come from the main site's .env.
+  envDir: "..",
   resolve: {
     // Code in ../src must use this app's copy of React, not look for one beside it.
     dedupe: ["react", "react-dom"],

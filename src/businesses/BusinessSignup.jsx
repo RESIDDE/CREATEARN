@@ -13,7 +13,7 @@ import { Logo } from "../components/Logo";
  * Full-screen business log-in and sign-up, the same template as the creator one.
  * Beside the form, shop-front cards for example campaigns stack and turn in 3D.
  *
- * Front-end demo: passwords are required in the form but not checked or stored.
+ * Accounts are Supabase Auth users; the database makes the business row at sign-up.
  */
 export function BusinessSignup(props) {
   return <BusinessAuth {...props} mode="signup" />;
@@ -46,13 +46,23 @@ function BusinessAuth({ go, mode }) {
         { key: "password", label: "Password", type: "password", autoComplete: "current-password" },
       ];
 
-  const finish = () => {
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const finish = async () => {
     if (signup) {
       if (!category) return setPicking(true);
-      registerBusiness({ name: f.name.trim(), area: f.area.trim(), email: f.email.trim(), category });
-      go("new-campaign");
+      setBusy(true);
+      setErr("");
+      try {
+        await registerBusiness({ name: f.name.trim(), area: f.area.trim(), email: f.email.trim(), password: f.password, category });
+        go("new-campaign");
+      } catch (e) {
+        setErr(e.message);
+      } finally {
+        setBusy(false);
+      }
     } else {
-      logInBusiness(f.email);
+      await logInBusiness(f.email, f.password);
       go("campaigns");
     }
   };
@@ -82,8 +92,9 @@ function BusinessAuth({ go, mode }) {
             <div className="au-form au-in">
               <p className="au-dim au-loc-q">Last step: what kind of business is it? Creators use this to find gigs they like.</p>
               <CategoryPicker value={category} onChange={setCategory} className="dark" />
-              <button type="button" className="au-btn" disabled={!category} onClick={finish}>
-                Create account
+              {err && <p className="au-err" role="alert">{err}</p>}
+              <button type="button" className="au-btn" disabled={!category || busy} onClick={finish}>
+                {busy ? "Creating your account…" : "Create account"}
               </button>
               <button type="button" className="au-link" onClick={() => setPicking(false)}>
                 Back
@@ -107,7 +118,6 @@ function BusinessAuth({ go, mode }) {
               {signup ? "Log in" : "Create a business account"}
             </button>
           </p>
-          {!signup && <p className="au-demo au-mono">Demo: sales@redline.example with any password</p>}
           <p className="au-legal">
             By continuing you agree to our <a href="#terms">Terms of Service</a> and how we handle your data in our{" "}
             <a href="#privacy">Privacy Policy</a>. Payments are processed by

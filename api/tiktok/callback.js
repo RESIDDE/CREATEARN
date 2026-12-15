@@ -1,8 +1,9 @@
-import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie } from "./_lib.js";
+import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie, tiktokSignIn, tiktokUser } from "./_lib.js";
 
 const BACKS = ["creator-login", "creator-signup", "profile"];
 
 // TikTok sends the creator here (via the /auth/tiktok/callback rewrite) after they approve.
+// From the log-in and sign-up pages it also signs them in to Createarn (see tiktokSignIn).
 // Swaps the one-time code for an access token. This needs the client secret, which is why it
 // runs on the server and never in the browser.
 export default async function handler(req, res) {
@@ -38,5 +39,19 @@ export default async function handler(req, res) {
 
   const maxAge = Number(t.expires_in) || 86400;
   const session = { token: t.access_token, openId: t.open_id, scope: t.scope || "", exp: Date.now() + maxAge * 1000 };
-  redirect(res, `/?tiktok=ok#${back}`, [cookie("tt_state", "", 0), sessionCookie(session, maxAge)]);
+  const cookies = [cookie("tt_state", "", 0), sessionCookie(session, maxAge)];
+
+  // From the Profile, a signed-in creator is linking TikTok: the app finishes that (api/tiktok/link).
+  if (back === "profile") return redirect(res, `/?tiktok=ok#${back}`, cookies);
+
+  // From log-in or sign-up: sign in to the Createarn account this TikTok account uses, made the first time.
+  let login;
+  try {
+    login = await tiktokSignIn(await tiktokUser(t.access_token));
+  } catch (e) {
+    console.error("TikTok sign-in to Createarn failed", e);
+    return fail(res, "TikTok confirmed it's you, but we couldn't open your Createarn account. Please try again.", back);
+  }
+  const q2 = new URLSearchParams({ tiktok: "ok", tt_login: login.tokenHash, ...(login.created ? { tt_new: "1" } : {}) });
+  redirect(res, `/?${q2}#${back}`, cookies);
 }

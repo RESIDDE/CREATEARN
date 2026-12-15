@@ -43,8 +43,17 @@ export async function realTikTokPosts() {
   }));
 }
 
-export function forgetTikTok() {
+export function forgetTikTok(accessToken) {
+  // Unlink it from the Createarn account too, so "Continue with TikTok" stops opening this account.
+  if (accessToken) fetch("/api/tiktok/link", { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` }, credentials: "same-origin" }).catch(() => {});
   return fetch("/api/tiktok/me", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+}
+
+/** Link the TikTok account just approved to the signed-in Createarn account (see api/tiktok/link.js). */
+export async function linkTikTokAccount(accessToken) {
+  const r = await fetch("/api/tiktok/link", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, credentials: "same-origin" });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Couldn't connect TikTok to your account.");
 }
 
 /** Shape the API reply into what we keep on the creator. */

@@ -1,73 +1,72 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DAY, uid } from "../lib/format";
-import { DEFAULT_CAP, DEFAULT_FEE, bizWallet, budgetMoney, clampRate, campaignMoney, payFor, releaseDate, settingsOf, walletFor } from "../lib/payouts";
-import { buildSample, sampleAwaiting, sampleCreatorTikTok } from "../data/sample";
+import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, releaseDate, settingsOf, walletFor } from "../lib/payouts";
+import { buildSample } from "../data/sample";
 import { checkVideo } from "../lib/fraudCheck";
 import { checkout, resolveAccount, transfer } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, isOverdue } from "../lib/approvals";
-import { ROLES, adminDefaults, can } from "../lib/adminRoles";
+import { ROLES, can } from "../lib/adminRoles";
+import { insertRow, loadAll, must, saveRow, supabase } from "../lib/supabase";
+import { linkTikTokAccount } from "../lib/tiktok";
+import { settingsToRow } from "../lib/rows";
 
-// Kept from the old name (Mileage) so saved data still loads.
-const KEY = "mileage-app-v1";
+/*
+ * All data lives in Supabase. The app keeps a copy of what the signed-in person may see in `db`
+ * (the same shape the screens have always used). An action changes `db` straight away, then the
+ * change is saved: rows that are new, changed or gone are written to their tables, and `db` is
+ * reloaded from the server. Anything that moves money goes through a database function instead.
+ */
 
 const Store = createContext(null);
 
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && saved.campaigns) {
-      // Older saves predate creator emails; copy them over from the sample creators.
-      const sample = buildSample();
-      saved.creators = saved.creators.map((c) => c.email ? c : { ...c, email: sample.creators.find((x) => x.id === c.id)?.email });
-      // ...and the extra sample businesses and gigs added later.
-      for (const k of ["businesses", "campaigns", "fundings"]) {
-        const have = new Set(saved[k].map((x) => x.id));
-        saved[k] = [...saved[k], ...sample[k].filter((x) => !have.has(x.id))];
+/** db collection -> table */
+const COLLECTIONS = {
+  businesses: "businesses",
+  creators: "creators",
+  campaigns: "campaigns",
+  subs: "submissions",
+  fundings: "fundings",
+  topups: "topups",
+  withdrawals: "withdrawals",
+  team: "team_members",
+  audit: "audit_log",
+};
+/** Fields that only ever exist in the browser. */
+const LOCAL_ONLY = new Set(["userId"]);
+
+/** The writes that turn `a` into `b`. */
+function diff(a, b) {
+  const jobs = [];
+  for (const [key, table] of Object.entries(COLLECTIONS)) {
+    if (a[key] === b[key]) continue;
+    const before = new Map((a[key] || []).map((x) => [x.id, x]));
+    const after = new Set();
+    for (const x of b[key] || []) {
+      after.add(x.id);
+      const old = before.get(x.id);
+      if (!old) jobs.push(() => insertRow(table, x));
+      else if (old !== x) {
+        const keys = [...new Set([...Object.keys(old), ...Object.keys(x)])].filter((k) => old[k] !== x[k] && !LOCAL_ONLY.has(k));
+        if (keys.length) jobs.push(() => saveRow(table, x, keys));
       }
-      // ...and business wallets (top-ups), which came later too.
-      if (!saved.topups) {
-        saved.topups = sample.topups;
-        saved.fundings = saved.fundings.map((f) => (f.source ? f : { ...f, source: sample.fundings.find((x) => x.id === f.id)?.source }));
-      }
-      // ...and the category of each sample business.
-      saved.businesses = saved.businesses.map((b) => (b.category ? b : { ...b, category: sample.businesses.find((x) => x.id === b.id)?.category }));
-      // ...and the platform each sample gig wants.
-      saved.campaigns = saved.campaigns.map((c) => c.platforms ? c : { ...c, platforms: sample.campaigns.find((x) => x.id === c.id)?.platforms });
-      // (Rates are now chosen per campaign, ₦200–₦1,500, so the old one-off "move everyone to ₦200" step is gone.)
-      // ...and sample TikTok numbers for the sample creators, for the account check.
-      if (!saved.sampleTikTok) {
-        const tt = sampleCreatorTikTok();
-        saved.creators = saved.creators.map((c) => (tt[c.id] && !c.tiktok ? { ...c, ...tt[c.id] } : c));
-        saved.sampleTikTok = true;
-      }
-      // Sample gigs now have ₦200–₦1,500 rates, full brand kits and a bonus-views video. It's test data,
-      // so start the sample over once (the admin team and audit log are kept).
-      if (saved.sampleVersion !== 3) {
-        const keep = { team: saved.team, adminAs: saved.adminAs, audit: saved.audit, settings: saved.settings };
-        return { ...buildSample(), ...adminDefaults(), ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v != null)), sampleVersion: 3 };
-      }
-      // ...and the videos waiting for a business to approve them, with the ad-reuse setting.
-      const haveSubs = new Set(saved.subs.map((s) => s.id));
-      saved.subs = [...saved.subs, ...sampleAwaiting().filter((s) => !haveSubs.has(s.id))];
-      saved.campaigns = saved.campaigns.map((c) => (c.adRights == null ? { ...c, adRights: !!sample.campaigns.find((x) => x.id === c.id)?.adRights } : c));
-      // ...and the admin team and audit log.
-      const ad = adminDefaults();
-      for (const k of Object.keys(ad)) if (saved[k] == null) saved[k] = ad[k];
-      return saved;
     }
-  } catch {}
-  return { ...buildSample(), ...adminDefaults(), sampleVersion: 3 };
+    for (const id of before.keys())
+      if (!after.has(id)) jobs.push(async () => must(await supabase.from(table).delete().eq("id", id)));
+  }
+  if (a.settings !== b.settings) jobs.push(async () => must(await supabase.from("settings").update({ ...settingsToRow(b.settings), updated_at: new Date().toISOString() }).eq("id", 1)));
+  return jobs;
 }
+
+/** The sample data, for the marketing pages' example cards. Never real people's money. */
+let showcase;
+export const useShowcase = () => (showcase ||= buildSample());
 
 const naira = (n) => "₦" + Math.round(Math.abs(n)).toLocaleString("en-NG");
 
-/**
- * Run the view check on an approved video and pay it if it passes. Nothing is checked or paid
- * before the business (or, after 7 days, Createarn's team) approves it.
- */
+/** Run the view check on an approved video and pay it if it passes (the admin path; businesses use decide_video). */
 function settle(d, s) {
-  const c = d.campaigns.find((x) => x.id === s.campaignId);
+  const c = { ...d.campaigns.find((x) => x.id === s.campaignId), spent: undefined }; // add up from the videos, leaving this one out
   const check = checkVideo(s.stats);
   // A restricted account never gets paid automatically: every video waits for a person.
   if (d.creators.find((x) => x.id === s.creatorId)?.standing === "restricted" && check.verdict === "verified") {
@@ -81,45 +80,115 @@ function settle(d, s) {
 /** Put a changed video back, and close its campaign once the money for creators has run out. */
 function withSub(d, sub) {
   const subs = d.subs.map((x) => (x.id === sub.id ? sub : x));
-  const campaigns = d.campaigns.map((c) => (c.id === sub.campaignId && c.status === "active" && campaignMoney(c, subs).left < 1 ? { ...c, status: "finished" } : c));
+  const campaigns = d.campaigns.map((c) => (c.id === sub.campaignId && c.status === "active" && campaignMoney({ ...c, spent: undefined }, subs).left < 1 ? { ...c, status: "finished" } : c));
   return { ...d, subs, campaigns };
 }
 
-export function StoreProvider({ children }) {
-  const [db, setDb] = useState(load);
+function Loading() {
+  return (
+    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "inherit", opacity: 0.6 }} aria-busy="true">
+      Loading…
+    </div>
+  );
+}
+
+/** `admin`: this is the admin app, so admin powers (and the audit log) are loaded. */
+export function StoreProvider({ children, admin = false }) {
+  const [db, setDb] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const ref = useRef(db);
-  ref.current = db;
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(db));
-    } catch {}
-  }, [db]);
-  const update = useCallback(
-    (fn) =>
-      setDb((d) => {
-        const n = fn(d);
-        ref.current = n;
-        return n;
-      }),
-    [],
-  );
+  const queue = useRef(Promise.resolve());
+  const pending = useRef(0);
+  const version = useRef(0); // bumped by every local change, so a slow reload can't undo it
+
   const toast = useCallback((text, tone = "ok") => {
-    setToastMsg({
-      text,
-      tone,
-      id: Date.now(),
-    });
+    setToastMsg({ text, tone, id: Date.now() });
   }, []);
+
+  const refresh = useCallback(async () => {
+    const v = version.current;
+    try {
+      const next = await loadAll({ admin });
+      if (v !== version.current || pending.current) return; // newer local changes are still being saved
+      ref.current = next;
+      setDb(next);
+      setLoadError(null);
+    } catch (e) {
+      if (!ref.current) setLoadError(e.message);
+      else toast(e.message, "err");
+    }
+  }, [admin, toast]);
+
+  useEffect(() => {
+    refresh();
+    // Supabase calls inside this callback can deadlock, so reload on the next tick.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(refresh, 0);
+    });
+    // Pick up what others changed (a business approving a video, say) when the tab comes back.
+    const onShow = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      data.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [refresh]);
+
+  /** Run server work one at a time, then reload. Errors reload too, which undoes the local change. */
+  const enqueue = useCallback(
+    (work, { silent = false } = {}) => {
+      pending.current++;
+      const p = queue.current.then(work);
+      queue.current = p.catch(() => {});
+      return p
+        .catch((e) => {
+          if (!silent) toast(e.message, "err");
+          throw e;
+        })
+        .finally(() => {
+          pending.current--;
+          if (!pending.current) refresh();
+        });
+    },
+    [refresh, toast],
+  );
+
+  /** Change db now and save the difference. Returns a promise for the save (it rejects on failure). */
+  const update = useCallback(
+    (fn, opts) => {
+      const old = ref.current;
+      const n = fn(old);
+      if (n === old) return Promise.resolve();
+      version.current++;
+      ref.current = n;
+      setDb(n);
+      const jobs = diff(old, n);
+      const p = enqueue(async () => {
+        for (const job of jobs) await job();
+      }, opts);
+      if (!opts?.silent) p.catch(() => {});
+      return p;
+    },
+    [enqueue],
+  );
+  /** Change db in the browser only (the server change happens some other way). */
+  const local = useCallback((fn) => {
+    version.current++;
+    ref.current = fn(ref.current);
+    setDb(ref.current);
+  }, []);
+
   const actions = useMemo(() => {
     /* The admin team member doing an action, the permission check, and the audit log entry. */
     const actor = () => {
       const d = ref.current;
-      return d.team?.find((m) => m.id === d.adminAs) || d.team?.[0] || null;
+      return d.team?.find((m) => m.id === d.adminAs) || null;
     };
     const guard = (perm) => {
       const m = actor();
-      if (m && !can(m.role, perm)) throw new Error(`${ROLES[m.role]?.label || "Your role"} can't do this. Ask an Owner.`);
+      if (!m) throw new Error("Sign in as a member of the Createarn team.");
+      if (!can(m.role, perm)) throw new Error(`${ROLES[m.role]?.label || "Your role"} can't do this. Ask an Owner.`);
       return m;
     };
     const log = (d, m, action, target, detail = "", amount = null) => ({
@@ -131,132 +200,92 @@ export function StoreProvider({ children }) {
     });
     const crName = (d, id) => d.creators.find((c) => c.id === id)?.name || "Creator";
     const bizName = (d, id) => d.businesses.find((b) => b.id === id)?.name || "Business";
+    const silent = { silent: true };
+
+    /** Sign in with email and password, and check the account is the kind expected. */
+    const passwordLogIn = async (email, password, role) => {
+      const e = (email || "").trim().toLowerCase();
+      if (!password) throw new Error("Enter your password.");
+      must(await supabase.auth.signInWithPassword({ email: e, password }));
+      const d = await loadAll({ admin });
+      if (d.session.role !== role) {
+        await supabase.auth.signOut();
+        throw new Error(role === "business" ? "No business account uses that email. Create one instead?" : "No creator account uses that email. Create one instead?");
+      }
+      version.current++;
+      ref.current = d;
+      setDb(d);
+      return role === "business" ? d.businesses.find((b) => b.id === d.session.id) : d.creators.find((c) => c.id === d.session.id);
+    };
+    /** Create the account; the database makes the business or creator row from `data`. */
+    const signUp = async (email, password, data) => {
+      const e = (email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
+      if (!password || password.length < 8) throw new Error("Use a password of at least 8 characters.");
+      const res = must(await supabase.auth.signUp({ email: e, password, options: { data, emailRedirectTo: window.location.origin } }));
+      if (!res.session) throw new Error("Check your email and tap the link to confirm your account, then log in.");
+      const d = await loadAll({ admin });
+      version.current++;
+      ref.current = d;
+      setDb(d);
+      return data.role === "business" ? d.businesses.find((b) => b.id === d.session.id) : d.creators.find((c) => c.id === d.session.id);
+    };
+
     const actions = {
+      refresh,
       /* ---------- session ---------- */
-      signIn: (role, id = null) =>
-        update((d) => ({
-          ...d,
-          session: {
-            role,
-            id,
-          },
-        })),
-      signOut: () =>
-        update((d) => ({
-          ...d,
-          session: {
-            role: null,
-            id: null,
-          },
-        })),
-      resetDemo: () => {
-        const d0 = ref.current;
-        const s = { ...buildSample(), ...adminDefaults(), team: d0.team, adminAs: d0.adminAs, audit: d0.audit, sampleVersion: 3 };
-        ref.current = s;
-        setDb(s);
+      signOut: () => {
+        local((d) => ({ ...d, session: { role: null, id: null }, user: null }));
+        return supabase.auth.signOut().finally(refresh);
       },
       /* ---------- business ---------- */
-      // Demo log-in, like logInCreator: the password isn't checked until there's a server.
-      logInBusiness: (email) => {
-        const e = (email || "").trim().toLowerCase();
-        const b = ref.current.businesses.find((x) => (x.email || "").toLowerCase() === e);
-        if (!b) throw new Error("No business account uses that email. Create one instead?");
-        update((d) => ({ ...d, session: { role: "business", id: b.id } }));
-        return b;
-      },
-      registerBusiness: (form) => {
-        const b = {
-          id: uid("b"),
-          ...form,
-        };
-        update((d) => ({
-          ...d,
-          businesses: [...d.businesses, b],
-          session: {
-            role: "business",
-            id: b.id,
-          },
-        }));
-        return b;
-      },
+      logInBusiness: (email, password) => passwordLogIn(email, password, "business"),
+      registerBusiness: ({ password, email, ...form }) =>
+        signUp(email, password, { role: "business", name: form.name, area: form.area, category: form.category }),
       createCampaign: (form) => {
+        const s = settingsOf(ref.current);
         const c = {
           id: uid("c"),
           businessId: ref.current.session.id,
           status: "draft",
           funded: 0,
+          spent: 0,
           createdAt: Date.now(),
           ...form,
           // The business picks the pay rate (₦200–₦1,500 per 1,000 views). Fee and cap come from the platform settings.
-          rate: clampRate(form.rate ?? settingsOf(ref.current).rate),
-          fee: settingsOf(ref.current).fee,
-          capPct: settingsOf(ref.current).capPct,
+          rate: clampRate(form.rate ?? s.rate),
+          fee: s.fee,
+          capPct: s.capPct,
           maxPerVideo: Math.max(0, Math.round(+form.maxPerVideo || 0)), // 0: no limit per video
           adRights: !!form.adRights,
         };
         if (!c.hashtag.startsWith("#")) c.hashtag = "#" + c.hashtag;
-        update((d) => ({
-          ...d,
-          campaigns: [c, ...d.campaigns],
-        }));
+        update((d) => ({ ...d, campaigns: [c, ...d.campaigns] }));
         return c;
       },
-      /** Paystack checkout → campaign wallet. Used for first funding and every top-up. */
+      /** Paystack checkout (simulated) → campaign pool. Used for first funding and every top-up. */
       fundCampaign: async (campaignId, amount) => {
         const d0 = ref.current;
         const b = d0.businesses.find((x) => x.id === d0.session.id);
-        const res = await checkout({
-          email: b?.email,
-          amount,
-        });
-        update((d) => ({
-          ...d,
-          campaigns: d.campaigns.map((c) =>
-            c.id === campaignId
-              ? {
-                  ...c,
-                  funded: c.funded + amount,
-                  status: c.status === "paused" ? "paused" : "active",
-                }
-              : c,
-          ),
-          fundings: [
-            ...d.fundings,
-            {
-              id: uid("f"),
-              campaignId,
-              amount,
-              at: Date.now(),
-              reference: res.reference,
-            },
-          ],
-        }));
+        const res = await checkout({ email: b?.email, amount });
+        await enqueue(async () => must(await supabase.rpc("fund_campaign", { p_campaign: campaignId, p_amount: amount, p_source: "paystack", p_reference: res.reference })), silent);
         return res;
       },
-      /** Paystack checkout → the business's own wallet. Campaigns are then funded from it. */
+      /** Paystack checkout (simulated) → the business's own wallet. Campaigns are then funded from it. */
       topUpWallet: async (amount) => {
         const d0 = ref.current;
         const b = d0.businesses.find((x) => x.id === d0.session.id);
         const res = await checkout({ email: b?.email, amount });
-        update((d) => ({
-          ...d,
-          topups: [...(d.topups || []), { id: uid("t"), businessId: d.session.id, amount, at: Date.now(), reference: res.reference }],
-        }));
+        await enqueue(async () => must(await supabase.rpc("top_up_wallet", { p_amount: amount, p_reference: res.reference })), silent);
         return res;
       },
-      /** Move money from the business wallet into a campaign's pool. */
-      fundFromWallet: (campaignId, amount) => {
+      /** Move money from the business wallet into a campaign's pool (the server checks the balance). */
+      fundFromWallet: async (campaignId, amount) => {
         const d0 = ref.current;
         const { balance } = bizWallet(d0.session.id, d0);
         if (amount > balance) throw new Error(`Your wallet has ${"₦" + Math.floor(balance).toLocaleString("en-NG")}. Fund it first.`);
         const reference = "WAL_" + Math.random().toString(36).slice(2, 10).toUpperCase();
-        update((d) => ({
-          ...d,
-          campaigns: d.campaigns.map((c) =>
-            c.id === campaignId ? { ...c, funded: c.funded + amount, status: c.status === "paused" ? "paused" : "active" } : c,
-          ),
-          fundings: [...d.fundings, { id: uid("f"), campaignId, amount, at: Date.now(), reference, source: "wallet" }],
-        }));
+        await enqueue(async () => must(await supabase.rpc("fund_campaign", { p_campaign: campaignId, p_amount: amount, p_source: "wallet", p_reference: reference })), silent);
         return { reference };
       },
       /** The signed-in business's category (also the default for its new campaigns). */
@@ -265,20 +294,11 @@ export function StoreProvider({ children }) {
         update((d) => ({ ...d, businesses: d.businesses.map((b) => (b.id === id ? { ...b, category } : b)) }));
       },
       setCampaignStatus: (campaignId, status) =>
-        update((d) => ({
-          ...d,
-          campaigns: d.campaigns.map((c) =>
-            c.id === campaignId
-              ? {
-                  ...c,
-                  status,
-                }
-              : c,
-          ),
-        })),
+        update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status } : c)) })),
       /**
        * The business decides on a video submitted to its campaign. Approving sends it to the view
        * check, which pays it if the views are real. Declining needs a reason, which the creator sees.
+       * The server works out the pay (decide_video), so it never goes past what the campaign has left.
        */
       decideVideo: (subId, approve, reason = "") => {
         const d0 = ref.current;
@@ -288,53 +308,41 @@ export function StoreProvider({ children }) {
         if (!approve && !reason.trim()) throw new Error("Pick a reason, so the creator knows what went wrong.");
         const by = { decidedBy: "business", decidedAt: Date.now() };
         const next = approve ? { ...settle(d0, s), ...by } : { ...s, status: "declined", pay: 0, declineReason: reason.trim(), ...by };
-        update((d) => withSub(d, next));
+        local((d) => withSub(d, next));
+        enqueue(async () =>
+          must(await supabase.rpc("decide_video", { p_sub: subId, p_approve: approve, p_reason: reason, p_check: approve ? next.check : null })),
+        ).catch(() => {});
         return next;
       },
       /* ---------- creator ---------- */
-      registerCreator: (form) => {
-        const cr = {
-          id: uid("cr"),
-          accounts: {},
-          bank: null,
-          ...form,
-        };
-        update((d) => ({
-          ...d,
-          creators: [...d.creators, cr],
-          session: {
-            role: "creator",
-            id: cr.id,
-          },
-        }));
-        return cr;
+      registerCreator: ({ password, email, ...form }) => signUp(email, password, { role: "creator", name: form.name, state: form.state }),
+      logInCreator: (email, password) => passwordLogIn(email, password, "creator"),
+      // Instagram's own log-in isn't set up yet, and a handle alone proves nothing.
+      socialSignIn: async () => {
+        throw new Error("Instagram log-in is coming soon. Continue with TikTok or your email for now.");
       },
-      // Demo log-in: there is no server yet, so passwords aren't checked or stored.
-      // The real app must verify them on the backend.
-      logInCreator: (email) => {
-        const e = (email || "").trim().toLowerCase();
-        const cr = ref.current.creators.find((c) => (c.email || "").toLowerCase() === e);
-        if (!cr) throw new Error("No creator account uses that email. Create one instead?");
-        update((d) => ({ ...d, session: { role: "creator", id: cr.id } }));
-        return cr;
+      /** Back from TikTok's log-in page: swap the one-time code api/tiktok/callback made for a session. */
+      tiktokLogIn: async (tokenHash) => {
+        must(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }));
+        const d = await loadAll({ admin });
+        if (d.session.role !== "creator") throw new Error("That TikTok account belongs to a business or admin login. Use your email to log in.");
+        version.current++;
+        ref.current = d;
+        setDb(d);
+        return d;
       },
-      // Log in (or sign up) with TikTok or Instagram. The real app sends you to the platform's
-      // own log-in page; here we just take the handle.
-      socialSignIn: async (platform, handle) => {
-        const res = await connectAccount(platform, handle);
-        const found = ref.current.creators.find((c) => (c.accounts?.[platform] || "").toLowerCase() === res.handle.toLowerCase());
-        if (found) {
-          update((d) => ({ ...d, session: { role: "creator", id: found.id } }));
-          return { creator: found, created: false };
-        }
-        const cr = { id: uid("cr"), name: res.handle.slice(1), accounts: { [platform]: res.handle }, bank: null };
-        update((d) => ({ ...d, creators: [...d.creators, cr], session: { role: "creator", id: cr.id } }));
-        return { creator: cr, created: true };
+      /** Back from TikTok's page on the Profile: link this TikTok account to the signed-in creator on the server. */
+      linkTikTokToAccount: async () => {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) throw new Error("Log in to your Createarn account first, then connect TikTok from your Profile.");
+        await linkTikTokAccount(session.access_token);
       },
-      // Real TikTok log-in came back (see src/lib/tiktok.js). Signed in: link it to this creator.
-      // Signed out: log in the creator who owns this TikTok account, or make a new one.
+      // Real TikTok log-in came back (see src/lib/tiktok.js): save the profile on the signed-in creator.
       linkTikTok: ({ handle, tiktok }) => {
         const s = ref.current.session;
+        if (s.role !== "creator") throw new Error("Log in to your Createarn account first, then connect TikTok from your Profile.");
         // Keep a short history of follower counts, so a sudden jump shows up in the account check.
         const withTikTok = (c) => ({
           ...c,
@@ -342,38 +350,13 @@ export function StoreProvider({ children }) {
           tiktok,
           tiktokHistory: [...(c.tiktokHistory || []), { at: Date.now(), followers: tiktok.followers ?? null, likes: tiktok.likes ?? null }].slice(-60),
         });
-        if (s.role === "creator") {
-          update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === s.id ? withTikTok(c) : c)) }));
-          return { created: false, linked: true };
-        }
-        const found = ref.current.creators.find(
-          (c) => (tiktok.openId && c.tiktok?.openId === tiktok.openId) || (c.accounts?.TikTok || "").toLowerCase() === handle.toLowerCase(),
-        );
-        if (found) {
-          update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === found.id ? withTikTok(c) : c)), session: { role: "creator", id: found.id } }));
-          return { created: false };
-        }
-        const cr = withTikTok({ id: uid("cr"), name: tiktok.name || handle.slice(1), accounts: {}, bank: null });
-        update((d) => ({ ...d, creators: [...d.creators, cr], session: { role: "creator", id: cr.id } }));
-        return { created: true };
+        update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === s.id ? withTikTok(c) : c)) }));
+        return { created: false, linked: true };
       },
       connectAccount: async (platform, handle) => {
         const res = await connectAccount(platform, handle);
         const id = ref.current.session.id;
-        update((d) => ({
-          ...d,
-          creators: d.creators.map((c) =>
-            c.id === id
-              ? {
-                  ...c,
-                  accounts: {
-                    ...c.accounts,
-                    [platform]: res.handle,
-                  },
-                }
-              : c,
-          ),
-        }));
+        await update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === id ? { ...c, accounts: { ...c.accounts, [platform]: res.handle } } : c)) }), silent);
         return res;
       },
       /** The creator's state, read from the device's location. Only the name is kept. */
@@ -387,41 +370,17 @@ export function StoreProvider({ children }) {
           ...d,
           creators: d.creators.map((c) => {
             if (c.id !== id) return c;
-            const accounts = {
-              ...c.accounts,
-            };
+            const accounts = { ...c.accounts };
             delete accounts[platform];
-            return {
-              ...c,
-              accounts,
-              ...(platform === "TikTok" ? { tiktok: undefined } : {}),
-            };
+            return { ...c, accounts, ...(platform === "TikTok" ? { tiktok: null } : {}) };
           }),
         }));
       },
       saveBank: async ({ bank, accountNumber }) => {
         const d0 = ref.current;
         const me = d0.creators.find((c) => c.id === d0.session.id);
-        const { accountName } = await resolveAccount({
-          bank,
-          accountNumber,
-          nameHint: me.name,
-        });
-        update((d) => ({
-          ...d,
-          creators: d.creators.map((c) =>
-            c.id === me.id
-              ? {
-                  ...c,
-                  bank: {
-                    bank,
-                    accountNumber,
-                    accountName,
-                  },
-                }
-              : c,
-          ),
-        }));
+        const { accountName } = await resolveAccount({ bank, accountNumber, nameHint: me.name });
+        await update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === me.id ? { ...c, bank: { bank, accountNumber, accountName } } : c)) }), silent);
         return accountName;
       },
       /** Creator picks one of their posts → we check hashtag + duplicates → pull stats → it waits for the business to approve it. */
@@ -431,12 +390,9 @@ export function StoreProvider({ children }) {
         const me = d0.session.id;
         if (!c || c.status !== "active") throw new Error("This campaign is not taking videos right now");
         const allowed = campaignPlatforms(c);
-        if (post.platform && !allowed.includes(post.platform))
-          throw new Error(`This gig only takes ${allowed.join(" or ")} videos`);
-        if (!post.caption.toLowerCase().includes(c.hashtag.toLowerCase()))
-          throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
-        if (d0.subs.some((s) => s.postId === post.id || s.url === post.url))
-          throw new Error("This video has already been submitted");
+        if (post.platform && !allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos`);
+        if (!post.caption.toLowerCase().includes(c.hashtag.toLowerCase())) throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
+        if (d0.subs.some((s) => s.postId === post.id || s.url === post.url)) throw new Error("This video has already been submitted");
         const stats = await fetchStats(post);
         const sub = {
           id: uid("s"),
@@ -454,48 +410,17 @@ export function StoreProvider({ children }) {
           releaseAt: null,
           adsOk: !!c.adRights && adsOk, // the creator agreed to the business using it in ads
         };
-        update((d) => ({ ...d, subs: [...d.subs, sub] }));
+        await update((d) => ({ ...d, subs: [...d.subs, sub] }), silent);
         return sub;
       },
+      /** Withdraw everything that's past its hold. The server works out the amount and checks the account. */
       withdraw: async () => {
         const d0 = ref.current;
         const me = d0.creators.find((c) => c.id === d0.session.id);
         if (me.standing === "restricted") throw new Error("Withdrawals are paused while we review your account. We'll email you when it's done.");
         const w = walletFor(me.id, d0.subs, d0.withdrawals);
-        const amount = Math.floor(w.available);
-        const res = await transfer({
-          amount,
-          bankAccount: me.bank,
-        });
-        update((d) => ({
-          ...d,
-          withdrawals: [
-            ...d.withdrawals,
-            {
-              id: uid("w"),
-              creatorId: me.id,
-              amount,
-              at: Date.now(),
-              reference: res.reference,
-            },
-          ],
-        }));
-        return amount;
-      },
-      /** Demo only: pretend the 7-day hold has passed for the signed-in creator. */
-      skipHold: () => {
-        const id = ref.current.session.id;
-        update((d) => ({
-          ...d,
-          subs: d.subs.map((s) =>
-            s.creatorId === id && s.releaseAt > Date.now()
-              ? {
-                  ...s,
-                  releaseAt: Date.now() - 1e3,
-                }
-              : s,
-          ),
-        }));
+        const res = await transfer({ amount: Math.floor(w.available), bankAccount: me.bank });
+        return enqueue(async () => must(await supabase.rpc("withdraw", { p_reference: res.reference })), silent);
       },
       /* ---------- admin ---------- */
       /**
@@ -538,7 +463,7 @@ export function StoreProvider({ children }) {
           const c = d.campaigns.find((x) => x.id === s.campaignId);
           const next =
             action === "approve"
-              ? { ...s, status: "paid", pay: payFor(c, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now() + 7 * DAY, decidedBy: "admin" }
+              ? { ...s, status: "paid", pay: payFor({ ...c, spent: undefined }, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now() + 7 * DAY, decidedBy: "admin" }
               : action === "release"
                 ? { ...s, releaseAt: Date.now() - 1e3 }
                 : { ...s, status: "rejected", pay: 0, decidedBy: "admin" };
@@ -720,21 +645,44 @@ export function StoreProvider({ children }) {
         if (x.role === "owner" && d0.team.filter((t) => t.role === "owner").length === 1) throw new Error("There must always be at least one Owner.");
         update((d) => log({ ...d, team: d.team.filter((t) => t.id !== id) }, m, "Removed team member", { type: "member", label: x.name || x.email }, ROLES[x.role].label));
       },
-      /** Prototype only: see the admin as another team member would, to check what each role can do. */
-      adminActAs: (id) => update((d) => ({ ...d, adminAs: id })),
+      /* ---------- admin sign-in ---------- */
+      /** Email a sign-in link. Admin powers need this (a password session never counts as admin). */
+      adminSendLink: async (email) => {
+        const e = (email || "").trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
+        must(await supabase.auth.signInWithOtp({ email: e, options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: true } }));
+      },
+      /** After the link: join the team if this email was invited. */
+      adminClaim: async () => {
+        must(await supabase.rpc("claim_admin"));
+        const d = await loadAll({ admin });
+        version.current++;
+        ref.current = d;
+        setDb(d);
+        return d;
+      },
     };
     return actions;
-  }, [update]);
+  }, [update, local, enqueue, refresh, admin]);
+
   const value = useMemo(
-    () => ({
-      db,
-      ...actions,
-      toast,
-      toastMsg,
-      clearToast: () => setToastMsg(null),
-    }),
+    () => ({ db, ...actions, toast, toastMsg, clearToast: () => setToastMsg(null) }),
     [db, actions, toast, toastMsg],
   );
+  if (!db)
+    return loadError ? (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>
+        <div>
+          <p>Couldn't reach Createarn's server.</p>
+          <small style={{ opacity: 0.6 }}>{loadError}</small>
+          <p>
+            <button onClick={refresh}>Try again</button>
+          </p>
+        </div>
+      </div>
+    ) : (
+      <Loading />
+    );
   return <Store.Provider value={value}>{children}</Store.Provider>;
 }
 
@@ -747,3 +695,4 @@ export function useMe() {
   if (role === "creator") return db.creators.find((c) => c.id === id) || null;
   return null;
 }
+

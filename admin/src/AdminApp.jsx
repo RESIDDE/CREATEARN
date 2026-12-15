@@ -9,6 +9,8 @@ import { AdminMoney } from "../../src/admin/AdminMoney";
 import { AdminSettings } from "../../src/admin/AdminSettings";
 import { AdminTeam } from "../../src/admin/AdminTeam";
 import { AdminAudit } from "../../src/admin/AdminAudit";
+import { useStore } from "../../src/context/StoreContext";
+import { AdminLogin } from "./AdminLogin";
 
 const PAGES = {
   overview: AdminOverview,
@@ -25,7 +27,15 @@ const PAGES = {
 
 /** The admin app, hosted on its own subdomain, separate from createarn.com. */
 export function AdminApp() {
+  const { db } = useStore();
   const { route, go } = useRoute("overview");
+  if (db.session.role !== "admin")
+    return (
+      <>
+        <AdminLogin />
+        <Toast />
+      </>
+    );
   const name = PAGES[route.name] ? route.name : "overview";
   const Page = PAGES[name];
   return (

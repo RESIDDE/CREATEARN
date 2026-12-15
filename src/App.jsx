@@ -69,7 +69,7 @@ const ROUTES = {
 };
 
 export function App() {
-  const { db, linkTikTok, toast } = useStore();
+  const { db, linkTikTok, tiktokLogIn, linkTikTokToAccount, toast } = useStore();
   const me = useMe();
   const { route, go } = useRoute("home");
   // Coming back from TikTok's log-in page (api/tiktok/callback adds ?tiktok=ok or ?tiktok_error=…).
@@ -80,14 +80,17 @@ export function App() {
     if (!ok && !error) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     if (error) return void toast(error, "err");
-    fetchTikTok()
-      .then((d) => {
-        const acc = toTikTokAccount(d);
-        const r = linkTikTok(acc);
-        toast(`TikTok connected as ${acc.handle}`);
-        goAfterAuth(go, db, r.created || r.linked ? "profile" : "gigs", r.created ? { onboarding: true } : {});
-      })
-      .catch((e) => toast(e.message, "err"));
+    const login = q.get("tt_login"); // from the log-in or sign-up page: TikTok signs you in
+    const isNew = q.get("tt_new") === "1";
+    (async () => {
+      if (login) await tiktokLogIn(login);
+      else await linkTikTokToAccount(); // from the Profile: link TikTok to the account you're in
+      const acc = toTikTokAccount(await fetchTikTok());
+      linkTikTok(acc);
+      toast(login ? (isNew ? `Welcome! You're in with TikTok as ${acc.handle}` : `Logged in with TikTok as ${acc.handle}`) : `TikTok connected as ${acc.handle}`);
+      if (login && !isNew) goAfterAuth(go, db, "gigs");
+      else goAfterAuth(go, db, "profile", isNew ? { onboarding: true } : {});
+    })().catch((e) => toast(e.message, "err"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The admin is a separate app (the admin/ folder), so an old "admin" session here is treated as signed out.

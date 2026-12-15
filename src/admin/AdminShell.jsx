@@ -153,11 +153,11 @@ function useStackLabels(ref) {
 }
 
 export function AdminShell({ route, go, children }) {
-  const { db, adminActAs } = useStore();
+  const { db, signOut } = useStore();
   const [open, setOpen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [theme, toggleTheme] = useTheme();
-  const me = db.team?.find((m) => m.id === db.adminAs) || db.team?.[0];
+  const me = db.team?.find((m) => m.id === db.adminAs);
   const main = useRef(null);
   useStackLabels(main);
   const t = platformTotals(db);
@@ -253,32 +253,13 @@ export function AdminShell({ route, go, children }) {
               <small>{ROLES[me?.role]?.label || "Admin"}</small>
             </span>
           </div>
-          {db.team?.length > 1 && (
-            <label className="ad-preview">
-              <span>Preview as</span>
-              <select className="ad-select" value={me?.id} onChange={(e) => adminActAs(e.target.value)}>
-                {db.team
-                  .filter((m) => m.status === "active")
-                  .map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {(m.name || m.email) + " · " + ROLES[m.role]?.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
+          <button type="button" className="ad-signout" onClick={signOut}>
+            Sign out
+          </button>
         </div>
       </aside>
 
       <main className="ad-main" ref={main}>
-        {me && me.id !== db.team?.[0]?.id && (
-          <div className="ad-previewbar" role="status">
-            Previewing as <b>{me.name || me.email}</b> ({ROLES[me.role]?.label}). Buttons this role can't use are hidden.
-            <button type="button" onClick={() => adminActAs(db.team[0].id)}>
-              Back to {db.team[0].name || "Owner"}
-            </button>
-          </div>
-        )}
         {children}
       </main>
       <AdminSearch open={finding} onClose={() => setFinding(false)} go={go} />

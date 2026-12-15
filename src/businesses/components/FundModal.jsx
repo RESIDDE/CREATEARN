@@ -30,7 +30,7 @@ export function FundModal({ campaign, defaultAmount, onClose, onDone, go }) {
         const res = await topUpWallet(amount);
         toast(`${naira(amount)} added to your wallet. Ref ${res.reference}`);
       } else if (fromWallet) {
-        fundFromWallet(campaign.id, amount);
+        await fundFromWallet(campaign.id, amount);
         toast(`${naira(amount)} moved from your wallet into “${campaign.title}”.`);
       } else {
         const res = await fundCampaign(campaign.id, amount);

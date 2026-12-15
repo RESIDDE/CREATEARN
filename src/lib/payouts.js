@@ -49,8 +49,8 @@ export const tiktokPayFor = (views, db) => ((views || 0) / 1e3) * settingsOf(db)
 
 export function campaignMoney(c, subs) {
   const pool = c.funded * (1 - c.fee / 100);
-  const mine = subs.filter((s) => s.campaignId === c.id);
-  const spent = mine.reduce((a, s) => a + (s.pay || 0), 0);
+  // The server keeps `spent` (creators can't see other creators' videos to add them up).
+  const spent = typeof c.spent === "number" ? c.spent : subs.filter((s) => s.campaignId === c.id).reduce((a, s) => a + (s.pay || 0), 0);
   const refunded = c.refunded || 0; // sent back to the business when an admin ends the campaign
   const left = Math.max(0, pool - spent - refunded);
   return {

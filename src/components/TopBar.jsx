@@ -17,7 +17,7 @@ const NAV = {
 };
 
 export function TopBar({ route, go }) {
-  const { db, signOut, resetDemo } = useStore();
+  const { db, signOut } = useStore();
   const me = useMe();
   const role = db.session.role;
   const links = NAV[role] || [];
@@ -36,10 +36,6 @@ export function TopBar({ route, go }) {
           role={role}
           onSignOut={() => {
             signOut();
-            go("home");
-          }}
-          onReset={() => {
-            resetDemo();
             go("home");
           }}
           onProfile={role === "creator" ? () => go("profile") : null}
@@ -67,7 +63,7 @@ export function TopBar({ route, go }) {
 }
 
 /** A small round menu button; the name, Profile and Sign out live in its dropdown. */
-function AccountMenu({ name, role, onSignOut, onReset, onProfile }) {
+function AccountMenu({ name, role, onSignOut, onProfile }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -111,13 +107,9 @@ function AccountMenu({ name, role, onSignOut, onReset, onProfile }) {
               Profile
             </button>
           )}
-          {role ? (
+          {role && (
             <button role="menuitem" onClick={pick(onSignOut)}>
               Sign out
-            </button>
-          ) : (
-            <button role="menuitem" onClick={pick(onReset)}>
-              Reset demo
             </button>
           )}
         </div>

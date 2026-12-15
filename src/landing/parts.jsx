@@ -1,6 +1,6 @@
 // Sections shared between the marketing pages.
 import { useCallback, useRef, useState } from "react";
-import { useStore } from "../context/StoreContext";
+import { useShowcase } from "../context/StoreContext";
 import { MAX_RATE, MIN_RATE, campaignMoney, reachFor, splitBudget, viewsFor, walletFor } from "../lib/payouts";
 import { MoneyInput } from "../components/MoneyInput";
 import { compact, naira, shortDate, usd } from "../lib/format";
@@ -415,13 +415,9 @@ export function ScorePanel() {
   );
 }
 
-/** Closing screen with sign-up buttons and a demo shortcut. */
+/** Closing screen with sign-up buttons. */
 export function CtaPanel({ lines = ["Ready when", "you are."], text, demo = "both" }) {
   const navigate = useNavigate();
-  const tryAs = useTryAs();
-  const { db } = useStore();
-  const biz = db.businesses[0];
-  const creator = db.creators[0];
   return (
     <Panel w="80vw" bg={C.ink} fg="#f4f3f0" tone="light" className="mk-cta" label="Get started">
       <Blobs color={C.red} anchors={ANCHORS.cta} floaters={10} seed={21} />
@@ -442,33 +438,9 @@ export function CtaPanel({ lines = ["Ready when", "you are."], text, demo = "bot
             </button>
           )}
         </div>
-        <div className="mk-demo mk-up mk-serif" style={{ "--d": 4 }}>
-          Just looking? Try the demo{" "}
-          {demo !== "creator" && biz && <button onClick={tryAs("business")}>as {biz.name}</button>}
-          {demo === "both" && biz && creator && " or "}
-          {demo !== "business" && creator && <button onClick={tryAs("creator")}>as {creator.name}</button>}
-        </div>
       </div>
     </Panel>
   );
-}
-
-/** Sign in as the first sample business or creator, under a page transition. */
-export function useTryAs() {
-  const navigate = useNavigate();
-  const { db, signIn } = useStore();
-  return (role) => (e) => {
-    const id = role === "business" ? db.businesses[0]?.id : db.creators[0]?.id;
-    if (!id) return;
-    navigate(
-      () => {
-        signIn(role, id);
-        window.location.hash = role === "business" ? "campaigns" : "gigs";
-      },
-      e,
-      C.cream,
-    );
-  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -485,7 +457,7 @@ export function Framed({ children, tilt = 0 }) {
 
 /** A real campaign from the sample data, shown as a dashboard card. */
 export function CampaignPreview() {
-  const { db } = useStore();
+  const db = useShowcase(); // example numbers, never real accounts
   const c = db.campaigns.find((x) => x.status === "active" && x.funded > 0);
   if (!c) return null;
   const biz = db.businesses.find((b) => b.id === c.businessId);
@@ -536,7 +508,7 @@ export function CampaignPreview() {
 
 /** The first sample creator's wallet. */
 export function WalletPreview() {
-  const { db } = useStore();
+  const db = useShowcase(); // example numbers, never real accounts
   const cr = db.creators[0];
   if (!cr) return null;
   const w = walletFor(cr.id, db.subs, db.withdrawals);

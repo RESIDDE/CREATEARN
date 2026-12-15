@@ -1,0 +1,127 @@
+import { createClient } from "@supabase/supabase-js";
+import { TABLES, fromRow, settingsFromRow, snake, toRow } from "./rows";
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+if (!url || !key) throw new Error("Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env");
+
+export const supabase = createClient(url, key, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
+});
+
+/** Turn a Supabase error into a message a person can act on. */
+export function friendly(error) {
+  if (!error) return null;
+  const m = error.message || String(error);
+  if (error.code === "23505") return "This video has already been submitted";
+  if (/Invalid login credentials/i.test(m)) return "That email and password don't match. Try again, or create an account.";
+  if (/User already registered/i.test(m)) return "An account already uses that email. Log in instead.";
+  if (/Password should be at least/i.test(m)) return "Use a password of at least 8 characters.";
+  if (/row-level security/i.test(m)) return "You don't have permission to do that.";
+  return m;
+}
+
+/** Throw a friendly error if a Supabase call failed, else return its data. */
+export function must({ data, error }) {
+  if (error) throw new Error(friendly(error));
+  return data;
+}
+
+const all = async (q) => must(await q);
+
+/**
+ * Everything the signed-in person may see, in the shape the app has always used.
+ * Row Level Security decides what each person gets; `admin` loads the admin team and audit log too.
+ */
+export async function loadAll({ admin = false } = {}) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user || null;
+
+  const [settings, businesses, campaigns] = await Promise.all([
+    all(supabase.from("settings").select("*").eq("id", 1).maybeSingle()),
+    all(supabase.from("businesses").select("*")),
+    all(supabase.from("campaigns").select("*")),
+  ]);
+  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [];
+  if (user) {
+    [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team] = await Promise.all([
+      all(supabase.from("creators").select("*")),
+      all(supabase.from("submissions").select("*")),
+      all(supabase.from("fundings").select("*")),
+      all(supabase.from("topups").select("*")),
+      all(supabase.from("withdrawals").select("*")),
+      all(supabase.from("business_private").select("*")),
+      all(supabase.from("creator_private").select("*")),
+      all(supabase.from("team_members").select("*")),
+    ]);
+    if (admin) audit = await all(supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(5000));
+  }
+  const bp = new Map(bizPriv.map((r) => [r.business_id, r]));
+  const cp = new Map(crPriv.map((r) => [r.creator_id, r]));
+  const byTime = (k) => (a, b) => a[k] - b[k];
+
+  const db = {
+    settings: settingsFromRow(settings),
+    businesses: businesses.map((r) => fromRow(r, bp.get(r.id))).sort(byTime("createdAt")),
+    creators: creators.map((r) => fromRow(r, cp.get(r.id))).sort(byTime("createdAt")),
+    campaigns: campaigns.map((r) => fromRow(r)).sort((a, b) => b.createdAt - a.createdAt),
+    subs: subs.map((r) => fromRow(r)).sort(byTime("submittedAt")),
+    fundings: fundings.map((r) => fromRow(r)).sort(byTime("at")),
+    topups: topups.map((r) => fromRow(r)).sort(byTime("at")),
+    withdrawals: withdrawals.map((r) => fromRow(r)).sort(byTime("at")),
+    team: team.map((r) => fromRow(r)),
+    audit: audit.map((r) => fromRow(r)),
+    user: user ? { id: user.id, email: user.email } : null,
+    session: { role: null, id: null },
+    adminAs: null,
+  };
+  if (user) {
+    const biz = db.businesses.find((b) => b.userId === user.id);
+    const cr = db.creators.find((c) => c.userId === user.id);
+    const member = db.team.find((m) => m.userId === user.id && m.status === "active");
+    if (admin && member) db.session = { role: "admin", id: member.id };
+    else if (biz) db.session = { role: "business", id: biz.id };
+    else if (cr) db.session = { role: "creator", id: cr.id };
+    db.adminAs = member?.id || null;
+  }
+  return db;
+}
+
+/**
+ * Save the fields `keys` of an object back to its table (and its private table). Only the named
+ * fields are sent, so totals the server keeps (like a campaign's `spent`) are never overwritten.
+ */
+export async function saveRow(table, obj, keys) {
+  const t = TABLES[table];
+  const { row, priv } = toRow(table, obj);
+  const cols = new Set(t.cols);
+  const pcols = new Set(t.private?.cols || []);
+  const pub = {};
+  const p = {};
+  for (const k of keys) {
+    const c = snake(k);
+    if (cols.has(c)) pub[c] = row[c] ?? null;
+    else if (pcols.has(c)) p[c] = priv[c] ?? null;
+    else if (t.extra) pub.extra = row.extra; // fields without a column of their own live in `extra`, saved whole
+  }
+  if (Object.keys(pub).length) must(await supabase.from(table).update(pub).eq("id", obj.id));
+  if (Object.keys(p).length) must(await supabase.from(t.private.table).update(p).eq(t.private.key, obj.id));
+}
+
+export async function insertRow(table, obj) {
+  const { row } = toRow(table, obj);
+  must(await supabase.from(table).insert(row));
+}
+
+/** Upload a brand-kit file to Storage and return its public URL. */
+export async function uploadBrandFile(blob, name) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Log in to upload files.");
+  const path = `${user.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}-${(name || "file").replace(/[^\w.-]+/g, "-")}`;
+  must(await supabase.storage.from("brand-kits").upload(path, blob, { contentType: blob.type || undefined, upsert: false }));
+  return supabase.storage.from("brand-kits").getPublicUrl(path).data.publicUrl;
+}
