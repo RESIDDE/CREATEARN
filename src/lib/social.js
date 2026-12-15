@@ -62,11 +62,14 @@ export async function recentPosts(platform, handle, hashtag, realTikTok = false)
 }
 
 export async function fetchStats(post) {
-  // Real TikTok video: views, likes, comments and shares are TikTok's own numbers. TikTok's API
-  // doesn't give viewer country, watch time or hourly views, so those are left out, not invented.
+  // Real TikTok video: views, likes, comments and shares are TikTok's own numbers. Through the
+  // Business app TikTok also gives viewer country and watch time (`insights`); Login Kit doesn't,
+  // so then those are left out, not invented. Nobody gets hourly views.
   if (post.real) {
-    const { views, likes, comments, shares } = post.real;
-    return { views, likes, comments, shares, ng: null, length: post.length, watch: null, peak: null, source: "tiktok" };
+    const { views, likes, comments, shares, insights: i } = post.real;
+    const stats = { views, likes, comments, shares, ng: i?.ng ?? null, length: post.length, watch: i?.watch ?? null, peak: null, source: "tiktok" };
+    if (i) stats.insights = i;
+    return stats;
   }
   await wait(900);
   const fake = Math.random() < 0.3;

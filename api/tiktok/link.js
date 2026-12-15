@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     if (!creator) return send(403, { error: "Only creator accounts can connect TikTok." });
     const s = readSession(req);
     if (!s) return send(401, { error: "Your TikTok connection has expired. Connect TikTok again." });
-    const tt = await tiktokUser(s.token);
+    const tt = s.app === "biz" ? { open_id: s.openId } : await tiktokUser(s.token);
 
     const { data: taken } = await sb.from("tiktok_links").select("user_id").eq("open_id", tt.open_id).maybeSingle();
     if (taken && taken.user_id !== user.id)

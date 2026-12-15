@@ -39,7 +39,7 @@ export async function realTikTokPosts() {
     cover: v.cover_image_url,
     postedAt: v.create_time ? v.create_time * 1000 : Date.now(),
     length: v.duration || 0,
-    real: { views: v.view_count || 0, likes: v.like_count || 0, comments: v.comment_count || 0, shares: v.share_count || 0 },
+    real: { views: v.view_count || 0, likes: v.like_count || 0, comments: v.comment_count || 0, shares: v.share_count || 0, insights: v.insights || null },
   }));
 }
 
@@ -85,4 +85,22 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
       syncedAt: Date.now(),
     },
   };
+}
+
+/**
+ * Ask the server to read a submitted video's numbers from TikTok (api/tiktok/insights.js).
+ * Returns { stats, statsCheckedAt }, or null when that isn't possible yet (not set up, or the
+ * creator connected TikTok before the Business app). Throws only for messages worth showing.
+ */
+export async function readVideoNumbers(subId, accessToken) {
+  const r = await fetch("/api/tiktok/insights", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ submission: subId }),
+  });
+  if ([501, 409, 404].includes(r.status) || !(r.headers.get("content-type") || "").includes("json")) return null;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Couldn't read this video from TikTok.");
+  return d;
 }

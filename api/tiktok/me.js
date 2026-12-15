@@ -1,4 +1,5 @@
 import { cookie, readSession } from "./_lib.js";
+import { bizProfile, bizVideos, toVideo } from "./_biz.js";
 
 // GET /api/tiktok/me    -> the connected creator's TikTok profile, stats and recent videos.
 // DELETE /api/tiktok/me -> forget the TikTok session.
@@ -15,6 +16,7 @@ export default async function handler(req, res) {
     res.statusCode = 401;
     return res.end(JSON.stringify({ error: "Not connected to TikTok." }));
   }
+  if (s.app === "biz") return bizMe(res, s);
   const has = (scope) => s.scope.split(",").includes(scope);
   const auth = { Authorization: `Bearer ${s.token}` };
 
@@ -42,6 +44,24 @@ export default async function handler(req, res) {
     res.end(JSON.stringify({ user: u.data?.user || {}, videos, scope: s.scope }));
   } catch (e) {
     console.error("TikTok user info failed", e);
+    res.statusCode = 502;
+    res.end(JSON.stringify({ error: "Couldn't read your TikTok account. Please connect again." }));
+  }
+}
+
+/** The same reply from the Business app, with each video's insights (country, watch time, sources). */
+async function bizMe(res, s) {
+  try {
+    const [user, videos] = await Promise.all([
+      bizProfile(s.token, s.openId),
+      bizVideos(s.token, s.openId).catch((e) => {
+        console.error("TikTok Business video list failed", e.tiktok || e);
+        return [];
+      }),
+    ]);
+    res.end(JSON.stringify({ user, videos: videos.map(toVideo), scope: s.scope, app: "biz" }));
+  } catch (e) {
+    console.error("TikTok Business profile failed", e.tiktok || e);
     res.statusCode = 502;
     res.end(JSON.stringify({ error: "Couldn't read your TikTok account. Please connect again." }));
   }

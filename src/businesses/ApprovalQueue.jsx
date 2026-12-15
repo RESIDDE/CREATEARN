@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PlatformMark } from "../components/SocialIcons";
 import { DECLINE_REASONS, timeLeft } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
@@ -25,8 +25,14 @@ export function ApprovalQueue({ subs }) {
 }
 
 function QueueItem({ s }) {
-  const { db, decideVideo, toast } = useStore();
+  const { db, decideVideo, refreshVideoStats, toast } = useStore();
   const [declining, setDeclining] = useState(false);
+  // TikTok fills in a video's viewer countries and watch time 1–2 days after posting, so read the
+  // numbers again (on the server, straight from TikTok) when they're missing or over 6 hours old.
+  useEffect(() => {
+    if (s.platform === "TikTok" && (!s.statsCheckedAt || Date.now() - s.statsCheckedAt > 6 * 3600e3)) refreshVideoStats(s.id).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.id]);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const cr = db.creators.find((c) => c.id === s.creatorId);

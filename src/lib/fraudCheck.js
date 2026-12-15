@@ -40,7 +40,7 @@ export function checkVideo(s) {
     why.push(["warn", `Engagement ${round1(eng)}% is unusually high – possible bought likes`]);
   } else why.push(["ok", `Healthy engagement: ${round1(eng)}%`]);
   if (s.ng == null) {
-    why.push(["info", "Audience country not available from TikTok – other checks carry more weight"]);
+    why.push(["info", "Viewer countries not available yet (TikTok shares them 1–2 days after posting) – other checks carry more weight"]);
   } else if (s.ng < R3.nigeria.bad) {
     score -= 30;
     why.push(["bad", `Only ${s.ng}% of viewers in Nigeria – typical of bought views`]);
@@ -67,6 +67,17 @@ export function checkVideo(s) {
     score -= 10;
     why.push(["warn", `${s.peak}% of views came in the busiest hour`]);
   } else why.push(["ok", "Views grew steadily"]);
+  const i = s.insights;
+  if (i?.sources?.length) {
+    const top = [...i.sources].sort((a, b) => b.pct - a.pct).slice(0, 3).map((x) => `${x.source} ${Math.round(x.pct)}%`);
+    why.push(["info", `Where the views came from: ${top.join(", ")}`]);
+  }
+  if (i?.countries?.length && s.ng != null && s.ng < R3.nigeria.low) {
+    const top = i.countries.filter((c) => !/^(NG|NGA)$/i.test(c.country)).slice(0, 3).map((c) => `${c.country} ${Math.round(c.pct)}%`);
+    if (top.length) why.push(["info", `Other viewer countries: ${top.join(", ")}`]);
+  }
+  if (i?.fullWatch != null) why.push(["info", `${Math.round(i.fullWatch)}% of viewers watched to the end`]);
+  if (s.source === "tiktok_business") why.push(["info", "Numbers read by Createarn straight from TikTok"]);
   score = Math.max(0, score);
   const verdict = score >= R3.passScore ? "verified" : score >= R3.reviewScore ? "review" : "flagged";
   const payableViews = Math.round((s.views * (s.ng ?? 100)) / 100);

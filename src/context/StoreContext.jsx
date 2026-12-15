@@ -8,7 +8,7 @@ import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, isOverdue } from "../lib/approvals";
 import { ROLES, can } from "../lib/adminRoles";
 import { insertRow, loadAll, must, saveRow, supabase } from "../lib/supabase";
-import { linkTikTokAccount } from "../lib/tiktok";
+import { linkTikTokAccount, readVideoNumbers } from "../lib/tiktok";
 import { settingsToRow } from "../lib/rows";
 
 /*
@@ -332,6 +332,20 @@ export function StoreProvider({ children, admin = false }) {
         return d;
       },
       /** Back from TikTok's page on the Profile: link this TikTok account to the signed-in creator on the server. */
+      /**
+       * Re-read a submitted TikTok video's numbers from TikTok on the server (views by country,
+       * watch time, where the views came from). Quietly does nothing if the creator connected
+       * TikTok before the Business app was set up, or it isn't a TikTok video.
+       */
+      refreshVideoStats: async (subId) => {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) return null;
+        const r = await readVideoNumbers(subId, session.access_token);
+        if (r) local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? { ...x, stats: r.stats, statsCheckedAt: r.statsCheckedAt } : x)) }));
+        return r;
+      },
       linkTikTokToAccount: async () => {
         const {
           data: { session },
@@ -411,6 +425,8 @@ export function StoreProvider({ children, admin = false }) {
           adsOk: !!c.adRights && adsOk, // the creator agreed to the business using it in ads
         };
         await update((d) => ({ ...d, subs: [...d.subs, sub] }), silent);
+        // Swap the numbers the browser sent for ones the server reads from TikTok itself.
+        if (sub.platform === "TikTok") actions.refreshVideoStats(sub.id).catch(() => {});
         return sub;
       },
       /** Withdraw everything that's past its hold. The server works out the amount and checks the account. */

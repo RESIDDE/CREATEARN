@@ -47,6 +47,23 @@ These functions need two more environment variables in Vercel (Settings → Envi
 secret key from Supabase (Project Settings → API keys). Never put the secret key in `.env` files the
 browser build reads, or in git.
 
+## TikTok insights (TikTok API for Business)
+
+When `TIKTOK_BIZ_APP_ID` and `TIKTOK_BIZ_APP_SECRET` are set in Vercel, "Continue with TikTok" uses the
+Business app ("createarn" in the TikTok for Business portal) instead of Login Kit. TikTok returns to
+`/auth/tiktok-creator/callback`, which `vercel.json` rewrites to `/api/tiktok/callback?app=biz`.
+
+- The creator's TikTok tokens are kept in `tiktok_tokens` (service role only) and refreshed there.
+- `POST /api/tiktok/insights` reads a submitted video from TikTok: views, likes, viewers in Nigeria,
+  average watch time, share watched to the end, and where the views came from (For You, Following…).
+  It saves them on the video with `stats_checked_at`. It runs when a video is submitted and again when
+  the business opens its approval queue (if the numbers are over 6 hours old).
+- Numbers from the creator's browser can't be marked as checked. Once the server has read them, nobody
+  in the app can change them, and `decide_video` never pays for more views than TikTok counted.
+- TikTok fills in viewer countries and watch time 24–48 hours after posting.
+- The Business app gives a different TikTok ID from Login Kit, so a creator who connected through Login
+  Kit gets a new account the first time. Only test accounts exist so far.
+
 ## Before going live
 
 - Turn email confirmation back on (`enable_confirmations` in `config.jsonc`) and set up SMTP.

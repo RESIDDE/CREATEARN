@@ -1,4 +1,5 @@
-import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie, tiktokSignIn, tiktokUser } from "./_lib.js";
+import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie, supabaseAdmin, tiktokSignIn, tiktokUser } from "./_lib.js";
+import { bizExchange, bizProfile, saveTokens } from "./_biz.js";
 
 const BACKS = ["creator-login", "creator-signup", "profile"];
 
@@ -14,6 +15,9 @@ export default async function handler(req, res) {
   if (q.get("error")) return fail(res, q.get("error_description") || "TikTok log-in was cancelled.", back);
   if (!state || q.get("state") !== state) return fail(res, "That TikTok log-in expired. Please try again.", back);
   if (!q.get("code")) return fail(res, "TikTok didn't send a log-in code. Please try again.", back);
+
+  // Back from the Business app (via /auth/tiktok-creator/callback): see bizCallback below.
+  if (q.get("app") === "biz") return bizCallback(res, q.get("code"), back);
 
   let t;
   try {
@@ -45,13 +49,42 @@ export default async function handler(req, res) {
   if (back === "profile") return redirect(res, `/?tiktok=ok#${back}`, cookies);
 
   // From log-in or sign-up: sign in to the Createarn account this TikTok account uses, made the first time.
+  await signInAndReturn(res, () => tiktokUser(t.access_token), back, cookies);
+}
+
+/** Sign in to the Createarn account this TikTok account uses (made the first time) and go back to the app. */
+async function signInAndReturn(res, who, back, cookies) {
   let login;
   try {
-    login = await tiktokSignIn(await tiktokUser(t.access_token));
+    login = await tiktokSignIn(await who());
   } catch (e) {
     console.error("TikTok sign-in to Createarn failed", e);
     return fail(res, "TikTok confirmed it's you, but we couldn't open your Createarn account. Please try again.", back);
   }
   const q2 = new URLSearchParams({ tiktok: "ok", tt_login: login.tokenHash, ...(login.created ? { tt_new: "1" } : {}) });
   redirect(res, `/?${q2}#${back}`, cookies);
+}
+
+/**
+ * The Business app's code -> tokens. The tokens are also kept in Supabase (tiktok_tokens), so the
+ * server can re-read a video's insights later, when the business approves it.
+ */
+async function bizCallback(res, code, back) {
+  let t;
+  try {
+    t = await bizExchange(code);
+  } catch (e) {
+    console.error("TikTok Business token exchange failed", e.tiktok || e);
+    return fail(res, "TikTok turned down the log-in. Please try again.", back);
+  }
+  try {
+    await saveTokens(supabaseAdmin(), t);
+  } catch (e) {
+    console.error("Saving TikTok tokens failed", e);
+  }
+  const maxAge = Math.max(60, Math.round((t.exp - Date.now()) / 1000));
+  const session = { app: "biz", token: t.token, openId: t.openId, scope: t.scope, exp: t.exp };
+  const cookies = [cookie("tt_state", "", 0), sessionCookie(session, maxAge)];
+  if (back === "profile") return redirect(res, `/?tiktok=ok#${back}`, cookies);
+  await signInAndReturn(res, () => bizProfile(t.token, t.openId).catch(() => ({ open_id: t.openId })), back, cookies);
 }
