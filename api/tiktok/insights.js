@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "./_lib.js";
-import { bizOn, bizVideos, toVideo, tokenFor } from "./_biz.js";
+import { bizOn, bizProfile, bizVideos, toVideo, tokenFor } from "./_biz.js";
 
 // POST /api/tiktok/insights  { submission: "<id>" }   (Authorization: Bearer <Supabase access token>)
 // Reads a submitted TikTok video's numbers straight from TikTok (API for Business) and saves them
@@ -42,9 +42,18 @@ export default async function handler(req, res) {
     const token = link ? await tokenFor(sb, link.open_id) : null;
     if (!token) return send(409, { error: "The creator needs to connect TikTok again before we can read this video's numbers." });
 
-    const [v] = await bizVideos(token, link.open_id, [videoId]);
+    // This video, plus the creator's recent videos and followers: what's normal for them.
+    const [[v], recent, profile] = await Promise.all([
+      bizVideos(token, link.open_id, [videoId]),
+      bizVideos(token, link.open_id).catch(() => []),
+      bizProfile(token, link.open_id).catch(() => ({})),
+    ]);
     if (!v) return send(404, { error: "TikTok doesn't list this video on the creator's account. It may be deleted or private." });
     const x = toVideo(v);
+    const others = recent.filter((r) => String(r.item_id) !== videoId).map((r) => Number(r.video_views) || 0).sort((a, b) => a - b);
+    const now = Date.now();
+    // Each reading is kept, so the check can see how fast the views came in.
+    const history = [...(Array.isArray(sub.stats?.history) ? sub.stats.history : []), { at: now, views: x.view_count, likes: x.like_count }].slice(-30);
     const stats = {
       views: x.view_count,
       likes: x.like_count,
@@ -56,7 +65,15 @@ export default async function handler(req, res) {
       peak: null, // TikTok doesn't share views by hour
       source: "tiktok_business",
       insights: x.insights,
-      fetchedAt: Date.now(),
+      postedAt: x.create_time ? x.create_time * 1000 : null,
+      usual: {
+        medianViews: others.length ? others[Math.floor(others.length / 2)] : null,
+        bestViews: others.length ? others[others.length - 1] : null,
+        videos: others.length,
+        followers: profile.follower_count ?? null,
+      },
+      history,
+      fetchedAt: now,
     };
     const checkedAt = new Date().toISOString();
     const { error } = await sb.from("submissions").update({ stats, stats_checked_at: checkedAt }).eq("id", sub.id);
