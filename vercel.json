@@ -1,6 +1,15 @@
 {
+  "regions": [
+    "dub1"
+  ],
   "rewrites": [
-    { "source": "/auth/tiktok/callback", "destination": "/api/tiktok/callback" },
-    { "source": "/auth/tiktok-creator/callback", "destination": "/api/tiktok/callback?app=biz" }
+    {
+      "source": "/auth/tiktok/callback",
+      "destination": "/api/tiktok/callback"
+    },
+    {
+      "source": "/auth/tiktok-creator/callback",
+      "destination": "/api/tiktok/callback?app=biz"
+    }
   ]
 }

@@ -53,10 +53,12 @@ export default async function handler(req, res) {
 }
 
 /** Sign in to the Createarn account this TikTok account uses (made the first time) and go back to the app. */
-async function signInAndReturn(res, who, back, cookies) {
+async function signInAndReturn(res, who, back, cookies, alongside) {
   let login;
   try {
-    login = await tiktokSignIn(await who());
+    // Anything passed as `alongside` (saving the tokens) runs at the same time and must finish
+    // before replying: Vercel can stop a function once it has answered.
+    [login] = await Promise.all([who().then(tiktokSignIn), alongside]);
   } catch (e) {
     console.error("TikTok sign-in to Createarn failed", e);
     return fail(res, "TikTok confirmed it's you, but we couldn't open your Createarn account. Please try again.", back);
@@ -77,14 +79,16 @@ async function bizCallback(res, code, back) {
     console.error("TikTok Business token exchange failed", e.tiktok || e);
     return fail(res, "TikTok turned down the log-in. Please try again.", back);
   }
-  try {
-    await saveTokens(supabaseAdmin(), t);
-  } catch (e) {
-    console.error("Saving TikTok tokens failed", e);
-  }
+  // Saved alongside signing in, not before it.
+  const saved = saveTokens(supabaseAdmin(), t).catch((e) => console.error("Saving TikTok tokens failed", e));
   const maxAge = Math.max(60, Math.round((t.exp - Date.now()) / 1000));
   const session = { app: "biz", token: t.token, openId: t.openId, scope: t.scope, exp: t.exp };
   const cookies = [cookie("tt_state", "", 0), sessionCookie(session, maxAge)];
-  if (back === "profile") return redirect(res, `/?tiktok=ok#${back}`, cookies);
-  await signInAndReturn(res, () => bizProfile(t.token, t.openId).catch(() => ({ open_id: t.openId })), back, cookies);
+  if (back === "profile") {
+    await saved;
+    return redirect(res, `/?tiktok=ok#${back}`, cookies);
+  }
+  // The TikTok profile (for the name) is only read when a new Createarn account is made.
+  const who = { open_id: t.openId, profile: () => bizProfile(t.token, t.openId).catch(() => ({})) };
+  await signInAndReturn(res, async () => who, back, cookies, saved);
 }

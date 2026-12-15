@@ -85,11 +85,12 @@ export function App() {
     (async () => {
       if (login) await tiktokLogIn(login);
       else await linkTikTokToAccount(); // from the Profile: link TikTok to the account you're in
+      // Open the account straight away; the TikTok profile and videos (a few seconds) load behind it.
+      if (login && !isNew) goAfterAuth(go, db, "gigs");
+      else goAfterAuth(go, db, "profile", isNew ? { onboarding: true } : {});
       const acc = toTikTokAccount(await fetchTikTok());
       linkTikTok(acc);
       toast(login ? (isNew ? `Welcome! You're in with TikTok as ${acc.handle}` : `Logged in with TikTok as ${acc.handle}`) : `TikTok connected as ${acc.handle}`);
-      if (login && !isNew) goAfterAuth(go, db, "gigs");
-      else goAfterAuth(go, db, "profile", isNew ? { onboarding: true } : {});
     })().catch((e) => toast(e.message, "err"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

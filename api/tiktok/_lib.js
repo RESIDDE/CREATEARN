@@ -81,9 +81,11 @@ const tiktokEmail = (openId) => `tiktok-${crypto.createHash("sha256").update(ope
  * The Createarn account this TikTok account logs in to, made the first time. Returns a one-time
  * code (token_hash) the browser swaps for a session, and whether the account is new.
  */
-export async function tiktokSignIn(tt) {
+export async function tiktokSignIn(who) {
   const sb = supabaseAdmin();
-  const { data: link, error: linkErr } = await sb.from("tiktok_links").select("user_id").eq("open_id", tt.open_id).maybeSingle();
+  // `who` is { open_id, display_name?, username? }, or { open_id, profile() } to read the name only
+  // when a new account is made (a returning creator skips that TikTok call).
+  const { data: link, error: linkErr } = await sb.from("tiktok_links").select("user_id").eq("open_id", who.open_id).maybeSingle();
   if (linkErr) throw linkErr;
   let email;
   let created = false;
@@ -92,6 +94,7 @@ export async function tiktokSignIn(tt) {
     if (error) throw error;
     email = data.user.email;
   } else {
+    const tt = who.profile ? { open_id: who.open_id, ...(await who.profile()) } : who;
     email = tiktokEmail(tt.open_id);
     const { data, error } = await sb.auth.admin.createUser({
       email,
