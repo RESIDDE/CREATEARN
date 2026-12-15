@@ -12,8 +12,7 @@ import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms } from "../lib/social";
-import { StatCard } from "./StatCard";
-import { CampaignKit, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
+import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
 
 export function GigDetail({ go, params }) {
@@ -76,15 +75,21 @@ export function GigDetail({ go, params }) {
               </button>
             </div>
           )}
-          <StatCard
-            title="Your earnings on this gig"
-            stats={[
-              { label: "You've earned", value: naira(earned), note: `of ${naira(cap)} max` },
-              { label: "Left in the pool", value: naira(m.left), note: `${Math.round(100 - m.usedPct)}% still to earn` },
-            ]}
-            pct={100 - m.usedPct}
-            ringLabel="pool left"
-          />
+          <div className="gd-earn" aria-label="Your earnings on this gig">
+            <div>
+              <small>You've earned</small>
+              <b>{naira(earned)}</b>
+              <small>of {naira(cap)} max</small>
+            </div>
+            <div>
+              <small>Left in the pool</small>
+              <b>{naira(m.left)}</b>
+              <small>{Math.round(100 - m.usedPct)}% still to earn</small>
+            </div>
+            <span className="gd-earn-bar" aria-hidden="true">
+              <i style={{ width: `${100 - m.usedPct}%` }} />
+            </span>
+          </div>
         </div>
         <div className="cd-gig-hero-card" aria-hidden="true">
           <div className="cd-static-card">
@@ -92,37 +97,30 @@ export function GigDetail({ go, params }) {
           </div>
         </div>
       </section>
-      {/* Colourful pastel cards: badge, title, copy and a soft 3D shape in the corner */}
-      <div className="split cd-pcs">
-        <div className="cd-pc-col">
-          <div className="cd-pc peach">
-            <span className="cd-pc-badge">The brief</span>
-            <h3>What to film</h3>
-            <p>{c.brief}</p>
+      <div className="gd">
+        <div className="gd-main">
+          <section className="gd-sec" aria-labelledby="gd-film">
+            <h2 id="gd-film">What to film</h2>
+            <p className="gd-brief">{c.brief}</p>
             <CampaignPoints c={c} />
             <CampaignRules c={c} />
-            <button className="cd-pc-link" onClick={copy} aria-label={`Copy caption tags: ${caption}`}>
-              <span className="cd-pc-tag">{caption}</span>
-              <span className="cd-pc-go">
-                {copied ? "Copied" : "Copy for caption"} <span aria-hidden="true">→</span>
-              </span>
+            <button className="gd-copy" onClick={copy} aria-label={`Copy caption tags: ${caption}`}>
+              <code>{caption}</code>
+              <span>{copied ? "Copied" : "Copy caption"}</span>
             </button>
-            <span className="cd-pc-art hash" aria-hidden="true">#</span>
-          </div>
-          <div className="cd-pc lilac">
-            <span className="cd-pc-badge">{rateBoth(c.rate)} per 1,000 views</span>
-            <h3>How you get paid</h3>
-            <ul>
+          </section>
+
+          <KitFiles c={c} />
+
+          <Drop title="How you get paid" sub={`${rateBoth(c.rate)} per 1,000 views · up to ${naira(canEarn)} for you`}>
+            <ul className="gd-list">
               <li>Only viewers in Nigeria count, when the platform tells us the country.</li>
               <li>
-                {`Your limit on this gig is `}
-                <b>{naira(cap)}</b>
-                {` (${c.capPct}% of its money for creators), shared across all the videos you submit here.`}
+                Your limit on this gig is <b>{naira(cap)}</b> ({c.capPct}% of its money for creators), shared across all the videos you submit here.
               </li>
               <li>
-                {"You're paid until your limit or the gig's money runs out, whichever comes first. Views after that aren't paid. Right now you can still earn up to "}
-                <b>{naira(canEarn)}</b>
-                {` (about ${compact((canEarn / c.rate) * 1e3)} views).`}
+                {"You're paid until your limit or the gig's money runs out. Right now you can still earn up to "}
+                <b>{naira(canEarn)}</b> (about {compact((canEarn / c.rate) * 1e3)} views).
               </li>
               {c.maxPerVideo > 0 && (
                 <li>
@@ -130,54 +128,49 @@ export function GigDetail({ go, params }) {
                 </li>
               )}
               <li>
-                {b?.name || "The business"} approves your video first, within {APPROVAL_DAYS} days. If they don't answer in time, our team decides.
+                {b?.name || "The business"} approves your video within {APPROVAL_DAYS} days. If they don't answer in time, our team decides.
               </li>
-              <li>You keep 100% of this rate. Createarn's fee comes from the business, not from you.</li>
+              <li>You keep 100% of this rate. Createarn's fee comes from the business.</li>
               {c.adRights && <li>They'd like to use approved videos in their ads. You choose yes or no when you submit.</li>}
               <li>Money waits 7 days in your wallet, then you can withdraw it.</li>
               <li>Bought views get flagged and are never paid.</li>
             </ul>
-            <span className="cd-pc-art coin" aria-hidden="true">
-              <i>₦</i>
-            </span>
-          </div>
-          <div className="cd-pc sky">
-            <span className="cd-pc-badge">Brand kit</span>
-            <h3>Files and details</h3>
-            <CampaignKit c={c} />
-          </div>
+          </Drop>
+
+          <KitDetails c={c} />
         </div>
-        <div className="sticky-col" id="submit-video">
+
+        <aside className="gd-side" id="submit-video">
           {c.status === "active" ? (
-            <div className="cd-pc mint">
-              <span className="cd-pc-badge">{campaignPlatforms(c).length > 1 ? "TikTok or Instagram" : `${campaignPlatforms(c)[0]} only`}</span>
-              <h3>Posted your video?</h3>
-              <ol className="small steps-list">
+            <div className="gd-panel">
+              <h2>Ready to post?</h2>
+              <ol className="gd-steps">
                 <li>
-                  {"Post it on "}
-                  {campaignPlatforms(c).join(" or ")}
-                  {" with "}
-                  <b>{c.hashtag}</b>
-                  {" in the caption."}
+                  <span>1</span>
+                  <p>
+                    Post a video on {campaignPlatforms(c).join(" or ")} with <b>{c.hashtag}</b>
+                  </p>
                 </li>
-                <li>Send us the link. Once the business approves it, we check the views and pay you for the real ones.</li>
+                <li>
+                  <span>2</span>
+                  <p>Submit the link here</p>
+                </li>
+                <li>
+                  <span>3</span>
+                  <p>{b?.name || "The business"} approves it, and you're paid for the real views</p>
+                </li>
               </ol>
-              <button className="cd-btn" onClick={() => setSubmitting(true)}>
+              <button className="cd-btn gd-go" onClick={() => setSubmitting(true)}>
                 Submit your video
               </button>
-              <span className="cd-pc-art play" aria-hidden="true" />
             </div>
           ) : (
-            <div className="cd-pc sky">
-              <span className="cd-pc-badge">{c.status === "finished" ? "Pool empty" : "Paused"}</span>
-              <h3>Not taking videos</h3>
-              <p>
-                {"This campaign is "}
-                {c.status === "finished" ? "out of money for now" : "paused"}.
-              </p>
+            <div className="gd-panel">
+              <h2>Not taking videos</h2>
+              <p className="gd-dim">This campaign is {c.status === "finished" ? "out of money for now" : "paused"}.</p>
             </div>
           )}
-        </div>
+        </aside>
       </div>
       {submitting && (
         <Modal title="Submit your video" onClose={() => setSubmitting(false)}>
@@ -193,3 +186,25 @@ export function GigDetail({ go, params }) {
     </div>
   );
 }
+
+/** A section that opens and closes: the title and one line, with the rest behind a tap. */
+function Drop({ title, sub, children }) {
+  return (
+    <details className="gd-sec gd-drop">
+      <summary>
+        <span>
+          <h2>{title}</h2>
+          {sub && <small>{sub}</small>}
+        </span>
+        <Chevron />
+      </summary>
+      <div className="gd-drop-body">{children}</div>
+    </details>
+  );
+}
+
+const Chevron = () => (
+  <svg className="gd-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);

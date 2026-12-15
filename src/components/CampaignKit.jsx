@@ -17,6 +17,99 @@ const waLink = (n) => {
 const mapLink = (a) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
 const ext = (props) => ({ target: "_blank", rel: "noreferrer noopener", ...props });
 
+const KIND = { logo: "Logo", pricelist: "Price list", photo: "Photo" };
+const extOf = (f) => (f.name.split(".").pop() || "file").toUpperCase();
+
+/**
+ * Save a file instead of opening it. Supabase Storage sends it as a download when asked
+ * (?download=name); anything else is fetched and saved through a temporary link.
+ */
+export async function downloadFile(f) {
+  const save = (href) => {
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  if (/\/storage\/v1\/object\/public\//.test(f.url)) return save(f.url + (f.url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(f.name));
+  if (f.url.startsWith("data:")) return save(f.url);
+  const blob = await fetch(f.url).then((r) => r.blob());
+  const u = URL.createObjectURL(blob);
+  save(u);
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+
+const DownloadIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />
+  </svg>
+);
+
+/** The business's files (logo, photos, price list), each with a download button, and "Download all". */
+export function KitFiles({ c }) {
+  const files = (c.assets || []).filter((f) => f.url);
+  if (!files.length) return null;
+  const all = async () => {
+    for (const f of files) {
+      await downloadFile(f);
+      await new Promise((r) => setTimeout(r, 350)); // browsers drop downloads started at the same moment
+    }
+  };
+  return (
+    <section className="gd-sec" aria-labelledby="gd-files">
+      <div className="gd-sec-head">
+        <h2 id="gd-files">Files</h2>
+        {files.length > 1 && (
+          <button className="gd-link" onClick={all}>
+            <DownloadIcon /> Download all
+          </button>
+        )}
+      </div>
+      <ul className="gd-files">
+        {files.map((f) => (
+          <li key={f.id}>
+            {f.type?.startsWith("image/") ? <img src={f.url} alt="" loading="lazy" /> : <span className="gd-doc">{extOf(f)}</span>}
+            <span className="gd-file-name">
+              <b>{KIND[f.kind] || "File"}</b>
+              <small>{extOf(f)}</small>
+            </span>
+            <button className="gd-dl" onClick={() => downloadFile(f)} aria-label={`Download ${KIND[f.kind] || f.name}`} title="Download">
+              <DownloadIcon />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Length, address, WhatsApp, where viewers should be, end date and links, as quiet rows. */
+export function KitDetails({ c }) {
+  const rows = [
+    lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
+    c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
+    c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
+    ["Viewers in", placesOf(c)?.join(", ") || "All of Nigeria"],
+    c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
+    ...(c.links || []).map((l, i) => [i ? "" : "Links", <a {...ext({ href: /^https?:/i.test(l) ? l : "https://" + l })}>{l.replace(/^https?:\/\//i, "")} ↗</a>]),
+  ].filter(Boolean);
+  return (
+    <section className="gd-sec" aria-labelledby="gd-details">
+      <h2 id="gd-details">Details</h2>
+      <dl className="gd-rows">
+        {rows.map(([k, v], i) => (
+          <div key={i}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 /** The brand kit as a pastel card's body: files to download, then length, address, WhatsApp, links. */
 export function CampaignKit({ c }) {
   const files = c.assets || [];
