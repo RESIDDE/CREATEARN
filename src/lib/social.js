@@ -3,6 +3,8 @@ import { realTikTokPosts } from "./tiktok";
 
 export const PLATFORMS = ["TikTok", "Instagram"];
 
+export const PHOTO_NO = "That's a photo post. Gigs only take videos – post a video with the hashtag and submit that.";
+
 /** Where a campaign wants videos posted. Campaigns made before this setting accept both. */
 export const campaignPlatforms = (c) => (c?.platforms?.length ? c.platforms : PLATFORMS);
 
@@ -66,6 +68,7 @@ export async function fetchStats(post) {
   // Business app TikTok also gives viewer country and watch time (`insights`); Login Kit doesn't,
   // so then those are left out, not invented. Nobody gets hourly views.
   if (post.real) {
+    if (post.photo) throw new Error(PHOTO_NO);
     const { views, likes, comments, shares, insights: i } = post.real;
     const stats = { views, likes, comments, shares, ng: i?.ng ?? null, length: post.length, watch: i?.watch ?? null, peak: null, source: "tiktok" };
     if (i) stats.insights = i;
@@ -130,6 +133,7 @@ export async function postFromLink(link, accounts, hashtag, realTikTok = false) 
     if (!/^\d+$/.test(p.id)) throw new Error("Use the full video link (tiktok.com/@you/video/123…). Open the video in a browser and copy the address.");
     const found = (await realTikTokPosts()).find((x) => x.videoId === p.id);
     if (!found) throw new Error("That video isn't one of the recent videos on your connected TikTok account. You can only submit your own videos.");
+    if (found.photo) throw new Error(PHOTO_NO);
     return found;
   }
   if (p.handle && p.handle.toLowerCase() !== mine.toLowerCase())

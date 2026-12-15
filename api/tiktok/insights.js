@@ -64,6 +64,7 @@ export default async function handler(req, res) {
       watch: x.insights.watch,
       peak: null, // TikTok doesn't share views by hour
       source: "tiktok_business",
+      ...(x.media_type === "photo" ? { photo: true } : {}),
       insights: x.insights,
       postedAt: x.create_time ? x.create_time * 1000 : null,
       usual: {

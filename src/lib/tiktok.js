@@ -22,7 +22,7 @@ export async function fetchTikTok() {
 function captionOf(v) {
   const title = (v.title || "").trim();
   const desc = (v.video_description || "").trim();
-  if (!desc) return title || "Untitled video";
+  if (!desc) return title || (v.media_type === "photo" ? "Photo post" : "Untitled video");
   if (!title || desc.includes(title) || title.includes(desc)) return desc.length >= title.length ? desc : title;
   return `${title} ${desc}`;
 }
@@ -35,6 +35,7 @@ export async function realTikTokPosts() {
     videoId: v.id,
     platform: "TikTok",
     url: v.share_url,
+    photo: v.media_type === "photo",
     caption: captionOf(v),
     cover: v.cover_image_url,
     postedAt: v.create_time ? v.create_time * 1000 : Date.now(),
@@ -74,6 +75,7 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
       videos: videos.map((v) => ({
         id: v.id,
         title: captionOf(v),
+        photo: v.media_type === "photo",
         cover: v.cover_image_url,
         url: v.share_url,
         views: v.view_count,

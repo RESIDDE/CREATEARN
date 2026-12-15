@@ -143,6 +143,11 @@ export function checkVideo(s) {
     } else why.push(["info", `${surge.text}, but engagement, watch time and where views came from all look real – likely a genuine hit`]);
   } else if (s.usual?.videos) why.push(["ok", `Views are in line with this creator's usual videos`]);
   if (s.source === "tiktok_business") why.push(["info", "Numbers read by Createarn straight from TikTok"]);
+  // Gigs only take videos. A photo post that got through is never paid.
+  if (s.photo) {
+    score = 0;
+    why.unshift(["bad", "This is a TikTok photo post, not a video – gigs only pay for videos"]);
+  }
   score = Math.max(0, score);
   const verdict = score >= R3.passScore ? "verified" : score >= R3.reviewScore ? "review" : "flagged";
   const payableViews = Math.round((s.views * (s.ng ?? 100)) / 100);

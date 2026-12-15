@@ -177,7 +177,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
               <button
                 role="radio"
                 aria-checked={pick?.id === p.id}
-                disabled={done}
+                disabled={done || p.photo}
                 className={"post" + (p.cover ? " has-thumb" : "") + (pick?.id === p.id ? " on" : "")}
                 onClick={() => setPick(p)}
                 key={p.id}
@@ -192,7 +192,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
                       shortDate(p.postedAt),
                       p.length ? `${p.length}s` : null,
                       p.real ? `${compact(p.real.views)} views` : null,
-                      done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag",
+                      p.photo ? "photo post – gigs only take videos" : done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag",
                     ]
                       .filter(Boolean)
                       .join(" · ")}

@@ -143,7 +143,7 @@ export async function bizProfile(token, openId) {
 }
 
 const VIDEO_FIELDS = [
-  "item_id", "caption", "thumbnail_url", "share_url", "video_duration", "create_time",
+  "item_id", "media_type", "caption", "thumbnail_url", "share_url", "video_duration", "create_time",
   "likes", "comments", "shares", "favorites", "reach", "video_views",
   "total_time_watched", "average_time_watched", "full_video_watched_rate",
   "new_followers", "profile_views", "impression_sources", "audience_countries", "audience_types",
@@ -166,11 +166,15 @@ export function toVideo(v) {
   const ng = (v.audience_countries || []).find((c) => /^(NG|NGA|Nigeria)$/i.test(c.country || ""));
   const type = (t) => pct((v.audience_types || []).find((x) => x.type === t)?.percentage);
   const created = Number(v.create_time);
+  const photo = v.media_type === "PHOTO";
   return {
     id: String(v.item_id),
+    // A photo post (slideshow). TikTok won't show its pictures outside TikTok, and gigs only take videos.
+    media_type: photo ? "photo" : "video",
     title: v.caption || "",
     video_description: v.caption || "",
-    cover_image_url: v.thumbnail_url,
+    // Photo posts' covers are on a TikTok server that refuses other sites, so don't send a broken link.
+    cover_image_url: photo ? null : v.thumbnail_url,
     share_url: v.share_url,
     view_count: v.video_views ?? 0,
     like_count: v.likes ?? 0,
