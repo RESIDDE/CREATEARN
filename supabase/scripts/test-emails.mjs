@@ -1,0 +1,35 @@
+// node supabase/scripts/test-emails.mjs : checks what the emails say. Sends nothing.
+import assert from "node:assert/strict";
+import { authEmail, notificationEmail, sendEmail } from "../functions/_shared/email.js";
+
+const req = (type, meta = {}) => ({ user: { email: "a@b.c", user_metadata: meta }, email_data: { token: "123456", token_hash: "pkce_h&x", redirect_to: "https://www.createarn.com/?a=1&b=2", email_action_type: type } });
+const url = "https://p.supabase.co";
+
+const code = authEmail(req("signup", { role: "creator" }), url);
+assert.match(code.subject, /123456/);
+assert.match(code.text, /123456/);
+assert.ok(!code.html.includes("auth/v1/verify"), "sign-up is a code, not a link");
+for (const t of ["signup", "magiclink", "recovery"]) {
+  const m = authEmail(req(t), url);
+  assert.ok(m.text.includes(`${url}/auth/v1/verify?token=pkce_h%26x&type=${t}&redirect_to=https%3A%2F%2Fwww.createarn.com%2F%3Fa%3D1%26b%3D2`), t);
+}
+assert.equal(authEmail(req("email_change"), url), null);
+
+const d = { campaign: '<img src=x onerror="1">\nBcc: x', business: "Mama & Co", creator: "Tolu", pay: 16000, reason: "<b>No</b>", amount: 5000, spent: 80000, used_up: true, release_at: "2026-12-23T10:00:00Z", reference: "TRF1" };
+for (const k of ["video_waiting", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "withdrawal", "withdrawal_failed"]) {
+  const m = notificationEmail(k, d);
+  assert.ok(m.subject && !/\n/.test(m.subject), k);
+  assert.ok(!m.html.includes("<img") && !m.html.includes("<b>No"), `${k} escapes what people typed`);
+  assert.ok(!/undefined|null|NaN/.test(m.text), `${k}: ${m.text}`);
+}
+assert.equal(notificationEmail("video_paid", d).subject, "You earned ₦16,000");
+assert.match(notificationEmail("video_paid", d).text, /23 December/);
+assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
+assert.equal(notificationEmail("nope"), null);
+
+let sent;
+await sendEmail({ key: "k", id: "row1" }, "a@b.c", code, async (u, o) => ((sent = o), new Response("{}")));
+assert.equal(sent.headers["Idempotency-Key"], "row1");
+assert.deepEqual(JSON.parse(sent.body).to, ["a@b.c"]);
+await assert.rejects(sendEmail({ key: "k" }, "a@b.c", code, async () => new Response('{"message":"bad key"}', { status: 401 })), /401: bad key/);
+console.log("emails ok");

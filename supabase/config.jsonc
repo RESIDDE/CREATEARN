@@ -1,16 +1,19 @@
 // Settings pushed to the Supabase project with `supabase config push`.
 // Only what is declared here is changed on the project; everything else stays as it is.
+// Run supabase/scripts/turn-on-email.sh the first time, not a plain push: it first sends log-in
+// emails through Resend (a setting with a secret, so it isn't here). Without that, codes don't arrive.
 {
   "project_id": "createarn",
   "auth": {
-    // Where email links land. Change site_url to the live site's address when you deploy, and add
-    // the live main site and admin addresses to additional_redirect_urls.
-    "site_url": "http://localhost:5173",
-    "additional_redirect_urls": ["http://localhost:5173/**", "http://localhost:5180/**"],
+    // Where email links land. Add the live admin address to additional_redirect_urls when it has one.
+    "site_url": "https://www.createarn.com",
+    "additional_redirect_urls": ["https://www.createarn.com/**", "https://createarn.com/**", "http://localhost:5173/**", "http://localhost:5180/**"],
     "minimum_password_length": 8,
     "email": {
-      // Off for now so sign-up is instant while testing. Admin access still needs an emailed link.
-      "enable_confirmations": false
+      // New accounts type a 6-digit code from their email (src/components/CodeStep.jsx).
+      "enable_confirmations": true,
+      "otp_length": 6,
+      "otp_expiry": 3600
     }
   }
 }

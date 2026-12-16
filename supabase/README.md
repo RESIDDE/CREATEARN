@@ -22,8 +22,8 @@ Project: **createarn** (`xnflmjovcxfdlfnbnfix`, eu-west-1). The app reads `VITE_
 | Admin team | everything | by role: videos, campaigns, accounts, money, settings, team |
 
 Admin powers need a session signed in with an **emailed link**, and the session's email must match
-the team list. A password session never counts as admin, because email confirmation is off and
-anyone could sign up with a team member's address.
+the team list. A password session never counts as admin, because while email
+confirmation is off anyone could sign up with a team member's address.
 
 ## Test accounts (made by the end-to-end test, 14–15 Dec 2026)
 
@@ -64,10 +64,26 @@ Business app ("createarn" in the TikTok for Business portal) instead of Login Ki
 - The Business app gives a different TikTok ID from Login Kit, so a creator who connected through Login
   Kit gets a new account the first time. Only test accounts exist so far.
 
+## Emails
+
+Sent with Resend from two edge functions. The key is a Supabase secret, kept locally in `.env.resend`
+(not in git).
+
+- `auth-email` is the Supabase Auth "send email" hook: 6-digit sign-up codes and log-in links.
+- `send-emails` sends what is waiting in `email_outbox`. Database triggers fill that table when a
+  video is sent in, paid, held or declined, a campaign is funded or ends, or a withdrawal is made or
+  fails. A new row wakes the function; `retry-emails` (pg_cron) retries failures every 5 minutes,
+  up to 5 tries in a day.
+- `scripts/turn-on-email.sh` deploys both and turns everything on. Sign-up codes wait until the live
+  site has the code screen. The hook is set there and not in `config.jsonc`, because its secret would
+  have to be set for every CLI command.
+- `node supabase/scripts/test-emails.mjs` checks the wording without sending anything.
+- Creators who join with TikTok have no real address, so they get no emails.
+
 ## Before going live
 
-- Turn email confirmation back on (`enable_confirmations` in `config.jsonc`) and set up SMTP.
-- Set `site_url` and `additional_redirect_urls` to the live site and admin addresses.
+- Run `bash supabase/scripts/turn-on-email.sh` (see Emails) until it says "Done".
+- Add the live admin address to `additional_redirect_urls`.
 - Payments are still simulated (`src/lib/paystack.js`): wallet top-ups and Paystack funding accept
   any reference. Replace them with Paystack checkout and a webhook in an edge function.
 - Delete the sample data and the test accounts above.

@@ -206,7 +206,17 @@ export function StoreProvider({ children, admin = false }) {
     const passwordLogIn = async (email, password, role) => {
       const e = (email || "").trim().toLowerCase();
       if (!password) throw new Error("Enter your password.");
-      must(await supabase.auth.signInWithPassword({ email: e, password }));
+      const res = await supabase.auth.signInWithPassword({ email: e, password });
+      // They signed up but never typed the code: send a new one and ask for it.
+      if (res.error?.code === "email_not_confirmed") {
+        await supabase.auth.resend({ type: "signup", email: e }); // if it's too soon, the last code still works
+        return { needsCode: e };
+      }
+      must(res);
+      return enterAs(role);
+    };
+    /** Signed in: load their data, and check they used the right door (business or creator). */
+    const enterAs = async (role) => {
       const d = await loadAll({ admin });
       if (d.session.role !== role) {
         await supabase.auth.signOut();
@@ -217,13 +227,20 @@ export function StoreProvider({ children, admin = false }) {
       setDb(d);
       return role === "business" ? d.businesses.find((b) => b.id === d.session.id) : d.creators.find((c) => c.id === d.session.id);
     };
-    /** Create the account; the database makes the business or creator row from `data`. */
+    /**
+     * Create the account; the database makes the business or creator row from `data`. When Supabase
+     * asks for the email to be confirmed, returns { needsCode: email } and confirmCode finishes it.
+     */
     const signUp = async (email, password, data) => {
       const e = (email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
       if (!password || password.length < 8) throw new Error("Use a password of at least 8 characters.");
       const res = must(await supabase.auth.signUp({ email: e, password, options: { data, emailRedirectTo: window.location.origin } }));
-      if (!res.session) throw new Error("Check your email and tap the link to confirm your account, then log in.");
+      if (!res.session) {
+        // Supabase answers like this, without sending anything, when the email is already taken.
+        if (!res.user?.identities?.length) throw new Error("An account already uses that email. Log in instead.");
+        return { needsCode: e };
+      }
       const d = await loadAll({ admin });
       version.current++;
       ref.current = d;
@@ -239,6 +256,14 @@ export function StoreProvider({ children, admin = false }) {
         return supabase.auth.signOut().finally(refresh);
       },
       /* ---------- business ---------- */
+      /** The 6-digit code from the sign-up email. */
+      confirmCode: async (email, code, role) => {
+        must(await supabase.auth.verifyOtp({ email, token: code, type: "email" }));
+        return enterAs(role);
+      },
+      resendCode: async (email) => {
+        must(await supabase.auth.resend({ type: "signup", email }));
+      },
       logInBusiness: (email, password) => passwordLogIn(email, password, "business"),
       registerBusiness: ({ password, email, ...form }) =>
         signUp(email, password, { role: "business", name: form.name, area: form.area, category: form.category }),

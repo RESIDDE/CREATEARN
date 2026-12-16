@@ -566,3 +566,15 @@
   font-size: 13.5px;
   color: var(--au-dim);
 }
+
+/* The emailed sign-up code */
+.au-field input.au-code {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+.au-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

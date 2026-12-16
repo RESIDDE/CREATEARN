@@ -16,6 +16,8 @@ export function friendly(error) {
   if (error.code === "23505") return "This video has already been submitted";
   if (/Invalid login credentials/i.test(m)) return "That email and password don't match. Try again, or create an account.";
   if (/User already registered/i.test(m)) return "An account already uses that email. Log in instead.";
+  if (error.code === "otp_expired") return "That code is wrong or has expired. Check it, or ask for a new one.";
+  if (/^over_(email_send|request)_rate_limit$/.test(error.code || "")) return "Too many tries just now. Wait a minute, then try again.";
   if (/Password should be at least/i.test(m)) return "Use a password of at least 8 characters.";
   if (/row-level security/i.test(m)) return "You don't have permission to do that.";
   return m;

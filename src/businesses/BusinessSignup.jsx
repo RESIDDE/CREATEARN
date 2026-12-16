@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { compact } from "../lib/format";
 import { Deck3D } from "../components/Deck3D";
 import { SHOP_EXAMPLES, ShopBack, ShopFront } from "../components/ShopCards";
 import { StepForm } from "../components/StepForm";
+import { CodeStep } from "../components/CodeStep";
 import { useDarkPage } from "../creators/Wallet";
 import { CategoryPicker } from "../components/CategoryPicker";
 import "../creators/auth.css";
@@ -26,12 +27,14 @@ export function BusinessLogin(props) {
 BusinessLogin.bare = true;
 
 function BusinessAuth({ go, mode }) {
-  const { registerBusiness, logInBusiness } = useStore();
+  const { registerBusiness, logInBusiness, confirmCode } = useStore();
   const signup = mode === "signup";
   const [f, setF] = useState({ name: "", area: "", email: "", password: "" });
   const [category, setCategory] = useState("");
   const [picking, setPicking] = useState(false); // sign-up's last step: what kind of business
+  const [codeFor, setCodeFor] = useState(""); // the email we sent a code to
   useDarkPage();
+  useEffect(() => setCodeFor(""), [mode]);
 
   const required = (what) => (v) => (!v.trim() ? `Enter your ${what}` : null);
   const fields = signup
@@ -54,7 +57,8 @@ function BusinessAuth({ go, mode }) {
       setBusy(true);
       setErr("");
       try {
-        await registerBusiness({ name: f.name.trim(), area: f.area.trim(), email: f.email.trim(), password: f.password, category });
+        const r = await registerBusiness({ name: f.name.trim(), area: f.area.trim(), email: f.email.trim(), password: f.password, category });
+        if (r?.needsCode) return setCodeFor(r.needsCode);
         go("new-campaign");
       } catch (e) {
         setErr(e.message);
@@ -62,7 +66,8 @@ function BusinessAuth({ go, mode }) {
         setBusy(false);
       }
     } else {
-      await logInBusiness(f.email, f.password);
+      const r = await logInBusiness(f.email, f.password);
+      if (r?.needsCode) return setCodeFor(r.needsCode);
       go("campaigns");
     }
   };
@@ -85,10 +90,21 @@ function BusinessAuth({ go, mode }) {
               : "Log in to fund campaigns, watch the views come in and see every creator's results."}
           </p>
 
-          <div className="au-or">
-            <span>{signup ? "Create your business account" : "Log in with your work email"}</span>
-          </div>
-          {picking && signup ? (
+          {!codeFor && (
+            <div className="au-or">
+              <span>{signup ? "Create your business account" : "Log in with your work email"}</span>
+            </div>
+          )}
+          {codeFor ? (
+            <CodeStep
+              email={codeFor}
+              onCode={async (code) => {
+                await confirmCode(codeFor, code, "business");
+                go(signup ? "new-campaign" : "campaigns");
+              }}
+              onBack={() => setCodeFor("")}
+            />
+          ) : picking && signup ? (
             <div className="au-form au-in">
               <p className="au-dim au-loc-q">Last step: what kind of business is it? Creators use this to find gigs they like.</p>
               <CategoryPicker value={category} onChange={setCategory} className="dark" />

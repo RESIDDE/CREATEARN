@@ -5,6 +5,7 @@ import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
 import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
 import { StepForm } from "../components/StepForm";
+import { CodeStep } from "../components/CodeStep";
 import { useDarkPage } from "./Wallet";
 import { LocationStep } from "./LocationStep";
 import "./auth.css";
@@ -33,7 +34,7 @@ export function CreatorLogin(props) {
 CreatorLogin.bare = true;
 
 function CreatorAuth({ go, mode }) {
-  const { db, registerCreator, logInCreator, socialSignIn } = useStore();
+  const { db, registerCreator, logInCreator, socialSignIn, confirmCode } = useStore();
   const gig = wantedGig(db); // tapped on the landing page before having an account
   const signup = mode === "signup";
   const [f, setF] = useState({ name: "", email: "", password: "" });
@@ -44,9 +45,11 @@ function CreatorAuth({ go, mode }) {
   const [busy, setBusy] = useState(false);
   const [place, setPlace] = useState(""); // state found from the device's location
   const [locating, setLocating] = useState(false); // email sign-up's last step
+  const [codeFor, setCodeFor] = useState(""); // the email we sent a code to
   useDarkPage();
 
   useEffect(() => {
+    setCodeFor("");
     setSocial(null);
     setSocialOpen(false);
     setLocating(false);
@@ -66,7 +69,8 @@ function CreatorAuth({ go, mode }) {
       setBusy(true);
       setErr("");
       try {
-        await registerCreator({ name: f.name.trim(), email: f.email.trim(), password: f.password, state: place });
+        const r = await registerCreator({ name: f.name.trim(), email: f.email.trim(), password: f.password, state: place });
+        if (r?.needsCode) return setCodeFor(r.needsCode);
         goAfterAuth(go, db, "profile", { onboarding: true });
       } catch (e) {
         setErr(e.message);
@@ -74,7 +78,8 @@ function CreatorAuth({ go, mode }) {
         setBusy(false);
       }
     } else {
-      await logInCreator(f.email, f.password);
+      const r = await logInCreator(f.email, f.password);
+      if (r?.needsCode) return setCodeFor(r.needsCode);
       goAfterAuth(go, db, "gigs");
     }
   };
@@ -119,7 +124,17 @@ function CreatorAuth({ go, mode }) {
             </div>
           )}
 
-          {social ? (
+          {codeFor ? (
+            <CodeStep
+              email={codeFor}
+              onCode={async (code) => {
+                await confirmCode(codeFor, code, "creator");
+                if (signup) goAfterAuth(go, db, "profile", { onboarding: true });
+                else goAfterAuth(go, db, "gigs");
+              }}
+              onBack={() => setCodeFor("")}
+            />
+          ) : social ? (
             <form className="au-form au-in" onSubmit={continueSocial}>
               <div className="au-social-step">
                 {(() => {
