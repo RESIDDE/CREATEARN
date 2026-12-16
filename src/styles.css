@@ -1419,6 +1419,29 @@ h3,
   outline: 2px solid #e7fbb8;
   outline-offset: 2px;
 }
+.loc-pick {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.loc-pick select {
+  appearance: none;
+  width: 100%;
+  padding: 13px 40px 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #ffffff0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7fbb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px;
+  color: #fff;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 16px; /* smaller makes iPhones zoom in */
+}
+.loc-pick select:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
 .loc-err {
   margin: 8px 2px 0;
   font-size: 13px;

@@ -77,7 +77,7 @@ export function Profile({ go, params }) {
 
       <section className="card cd-loc">
         <h3>Your state</h3>
-        <p className="mute">Businesses pick the states they want viewers in. We read yours from your current location – you can't type it in.</p>
+        <p className="mute">Businesses pick the states they want viewers in. Use your location, or choose yours from the list.</p>
         <LocationStep value={me.state} onFound={setMyState} />
       </section>
 

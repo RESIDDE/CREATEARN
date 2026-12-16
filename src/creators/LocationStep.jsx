@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { detectState } from "../lib/nigeria";
+import { STATE_NAMES, detectState } from "../lib/nigeria";
 
 /**
- * Finds the creator's state from the device's current location. There is no manual choice:
- * the state shown is the one the device is in.
+ * The creator's state: found from the device's location, or picked from the list when they can't
+ * or don't want to share it.
  */
 export function LocationStep({ value, onFound, compact = false }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [found, setFound] = useState(false); // this state came from the device just now
   const find = async () => {
     setBusy(true);
     setErr("");
     try {
       onFound(await detectState());
+      setFound(true);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -32,17 +34,17 @@ export function LocationStep({ value, onFound, compact = false }) {
           {value ? (
             <>
               <b>{value}</b>
-              <small>Found from your current location</small>
+              <small>{found ? "Found from your location" : "Your state"}</small>
             </>
           ) : (
             <>
               <b>Your state</b>
-              <small>Read from your location. Only the state is saved.</small>
+              <small>Use your location, or choose it below. Only the state is saved.</small>
             </>
           )}
         </span>
         <button type="button" className={value ? "loc-btn ghost" : "loc-btn"} onClick={find} disabled={busy}>
-          {busy ? "Finding you…" : value ? "Check again" : "Use my location"}
+          {busy ? "Finding you…" : "Use my location"}
         </button>
       </div>
       {err && (
@@ -50,6 +52,25 @@ export function LocationStep({ value, onFound, compact = false }) {
           {err}
         </p>
       )}
+      <label className="loc-pick">
+        <span>Or choose your state</span>
+        <select
+          value={value || ""}
+          disabled={busy}
+          onChange={(e) => {
+            setErr("");
+            setFound(false);
+            onFound(e.target.value);
+          }}
+        >
+          <option value="" disabled>
+            Select a state
+          </option>
+          {STATE_NAMES.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

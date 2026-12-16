@@ -54,19 +54,19 @@ export function stateAt(lat, lng) {
 /** Ask the device where it is, and resolve to a Nigerian state. */
 export function detectState() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("This browser can't share its location. Try another browser or your phone."));
+    if (!navigator.geolocation) return reject(new Error("This browser can't share its location. Choose your state below."));
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const s = stateAt(pos.coords.latitude, pos.coords.longitude);
         if (s) resolve(s);
-        else reject(new Error("Your location looks like it's outside Nigeria. Createarn is for creators in Nigeria."));
+        else reject(new Error("Your location looks like it's outside Nigeria. If you live in Nigeria, choose your state below."));
       },
       (e) =>
         reject(
           new Error(
             e.code === 1
-              ? "Location is blocked. Allow location for this site in your browser settings, then try again."
-              : "We couldn't get your location. Check that location is on, then try again.",
+              ? "Location is blocked on this device. Choose your state below."
+              : "We couldn't get your location. Choose your state below.",
           ),
         ),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
