@@ -1,14 +1,24 @@
 import { DAY, rand, uid, wait } from "./format";
 import { realTikTokPosts } from "./tiktok";
 
-export const PLATFORMS = ["TikTok", "Instagram"];
+/** The apps creators can connect and post on today. */
+export const PLATFORMS = ["TikTok"];
+/** Shown as "Coming soon". To launch one, move it up to PLATFORMS (the database has the same rule). */
+export const SOON = ["Instagram", "X"];
 
 export const PHOTO_NO = "That's a photo post. Gigs only take videos – post a video with the hashtag and submit that.";
 
-/** Where a campaign wants videos posted. Campaigns made before this setting accept both. */
-export const campaignPlatforms = (c) => (c?.platforms?.length ? c.platforms : PLATFORMS);
+/** Where a campaign takes videos today. An older one that's only for an app we don't have yet keeps that app's name. */
+export const campaignPlatforms = (c) => {
+  const live = (c?.platforms || []).filter((p) => PLATFORMS.includes(p));
+  return live.length ? live : c?.platforms?.length ? c.platforms : PLATFORMS;
+};
+
+/** False for a campaign that only wants an app that's still coming soon. */
+export const onLiveApp = (c) => campaignPlatforms(c).some((p) => PLATFORMS.includes(p));
 
 export async function connectAccount(platform, handle) {
+  if (!PLATFORMS.includes(platform)) throw new Error(`${platform} is coming soon. Connect TikTok for now.`);
   await wait(800);
   const clean = (handle || "").trim().replace(/^@?/, "@");
   if (clean.length < 3) throw new Error(`Enter your ${platform} handle`);
@@ -91,7 +101,7 @@ export async function fetchStats(post) {
 }
 
 /**
- * Read a pasted TikTok or Instagram video link.
+ * Read a pasted video link.
  * Returns { platform, id, handle? } or throws a message the creator can act on.
  */
 export function parseVideoLink(text) {
@@ -110,12 +120,14 @@ export function parseVideoLink(text) {
     return { platform: "TikTok", handle: m[1], id: m[2], url: `https://www.tiktok.com/${m[1]}/video/${m[2]}` };
   }
   if (host === "vm.tiktok.com" || host === "vt.tiktok.com") return { platform: "TikTok", id: u.pathname.replace(/\//g, ""), url: `https://${host}${u.pathname}` };
+  const app = { "instagram.com": "Instagram", "x.com": "X", "twitter.com": "X" }[host];
+  if (SOON.includes(app)) throw new Error(`${app} is coming soon. For now, paste a TikTok link.`);
   if (host === "instagram.com") {
     const m = u.pathname.match(/^\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);
     if (!m) throw new Error("Use the link to one Instagram reel or post. It looks like instagram.com/reel/Abc123…");
     return { platform: "Instagram", id: m[2], url: `https://www.instagram.com/reel/${m[2]}` };
   }
-  throw new Error("Only TikTok and Instagram links work here.");
+  throw new Error("Only TikTok links work here.");
 }
 
 /**

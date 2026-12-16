@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { useShowcase, useStore } from "../../context/StoreContext";
 import { Deck3D } from "../../components/Deck3D";
 import { FACES } from "../../components/faces";
-import { InstagramIcon, TikTokIcon } from "../../components/SocialIcons";
+import { ICONS as ICON } from "../../components/SocialIcons";
+import { PLATFORMS } from "../../lib/social";
 import { SHOP_EXAMPLES, ShopBack, ShopFront } from "../../components/ShopCards";
 import { GigFront } from "../../creators/GigBoard";
 import { campaignMoney, isOpenGig } from "../../lib/payouts";
@@ -13,14 +14,13 @@ import "../../components/shop.css";
 import "./feed-deck.css";
 import { Logo } from "../../components/Logo";
 
-const ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 const vars = (face, i) => ({ "--a": face[0], "--b": face[1], "--c": face[2], "--delay": `${-i * 1.3}s` });
 
-/** Verified creator videos from the sample data, as tall TikTok / Reels cards. */
+/** Verified creator videos from the sample data, as tall cards. */
 function usePosts(db) {
   return useMemo(() => {
     const list = db.subs
-      .filter((s) => s.status === "paid" && s.pay > 0)
+      .filter((s) => s.status === "paid" && s.pay > 0 && PLATFORMS.includes(s.platform))
       .sort((a, b) => b.stats.views - a.stats.views)
       .slice(0, 10)
       .map((s, i) => {

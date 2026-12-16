@@ -102,7 +102,7 @@ export function ForCreators() {
           </p>
         </div>
       </Panel>
-      <CtaPanel lines={["Start", "earning"]} demo="creator" text="Sign up, connect TikTok or Instagram and pick your first gig." />
+      <CtaPanel lines={["Start", "earning"]} demo="creator" text="Sign up, connect TikTok and pick your first gig." />
     </>
   );
 }

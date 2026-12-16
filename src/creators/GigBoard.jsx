@@ -6,9 +6,10 @@ import { byPay, campaignMoney, isOpenGig } from "../lib/payouts";
 import { compact, naira, rateBoth, usd } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
-import { campaignPlatforms } from "../lib/social";
+import { PLATFORMS, campaignPlatforms } from "../lib/social";
 import { CATEGORIES, categoryLabel, categoryOf } from "../lib/categories";
 import { endDateLabel } from "../lib/format";
+import { gigIsFor, statesText } from "../lib/nigeria";
 import "./dash.css";
 
 const money = (n) => "₦" + compact(n);
@@ -89,15 +90,16 @@ export function gigFace(db, campaignId) {
  * Open gigs as a turning deck of tall cards, like the creator log-in screen.
  * The front card's details sit beside it; tap a card (or "Open gig") to open it.
  * Every gig is also listed underneath for a quick scan.
+ * Creators only get gigs that are open to their state, or to all of Nigeria.
  */
 export function GigBoard({ go }) {
   const { db } = useStore();
   const me = useMe();
   const deck = useRef(null);
   const [active, setActive] = useState(0);
-  const connected = Object.keys(me.accounts).length > 0;
+  const connected = PLATFORMS.some((p) => me.accounts[p]);
 
-  const gigs = db.campaigns
+  const all = db.campaigns
     .filter((c) => isOpenGig(c, db))
     .sort(byPay) // highest pay first: better-paying gigs get seen first
     .map((c, i) => {
@@ -106,13 +108,29 @@ export function GigBoard({ go }) {
       const earned = db.subs.filter((s) => s.campaignId === c.id && s.creatorId === me.id).reduce((a, s) => a + s.pay, 0);
       return { c, b, m, earned, cap: (m.pool * c.capPct) / 100, face: FACES[i % FACES.length] };
     });
+  const gigs = all.filter((g) => gigIsFor(g.c, me));
   const open = (g) => go("gig", { id: g.c.id });
 
   if (!gigs.length)
     return (
       <div className="cd-page">
         <CreatorHead label="Gigs" title="Open gigs" />
-        <EmptyState title="No live gigs right now">New campaigns show up here as soon as a business funds them.</EmptyState>
+        {all.length && !me.state ? (
+          <EmptyState
+            title="Choose your state to see gigs"
+            action={
+              <button className="cd-btn" onClick={() => go("profile")}>
+                Choose my state
+              </button>
+            }
+          >
+            Businesses choose which states see their gigs.
+          </EmptyState>
+        ) : (
+          <EmptyState title={all.length ? `No gigs for ${me.state} right now` : "No live gigs right now"}>
+            New campaigns show up here as soon as a business funds them.
+          </EmptyState>
+        )}
       </div>
     );
 
@@ -133,13 +151,25 @@ export function GigBoard({ go }) {
           {!connected && (
             <button className="cd-opt cd-connect" onClick={() => go("profile")}>
               <span className="cd-opt-logo">
-                <PlatformMark platforms={["TikTok", "Instagram"]} named={false} size={24} />
+                <PlatformMark platforms={PLATFORMS} named={false} size={24} />
               </span>
               <span className="cd-opt-text">
                 <span className="cd-opt-label">
-                  <b>Connect TikTok or Instagram</b> <small>(first step)</small>
+                  <b>Connect TikTok</b> <small>(first step)</small>
                 </span>
-                <span className="cd-opt-desc">We read your real view counts from there.</span>
+                <span className="cd-opt-desc">We read your real view counts from there. Instagram and X are coming soon.</span>
+              </span>
+              <span className="cd-opt-go" aria-hidden="true">→</span>
+            </button>
+          )}
+
+          {!me.state && (
+            <button className="cd-opt cd-connect" onClick={() => go("profile")}>
+              <span className="cd-opt-text">
+                <span className="cd-opt-label">
+                  <b>Choose your state</b>
+                </span>
+                <span className="cd-opt-desc">Some gigs are only for certain states. Add yours to see them.</span>
               </span>
               <span className="cd-opt-go" aria-hidden="true">→</span>
             </button>
@@ -215,7 +245,7 @@ export function GigBoard({ go }) {
         </div>
       </section>
 
-      <AllGigs gigs={gigs} me={me} db={db} cur={cur} open={open} />
+      <AllGigs gigs={gigs} db={db} cur={cur} open={open} />
     </div>
   );
 }
@@ -229,20 +259,14 @@ const SORTS = [
   ["ending", "Ending soon"],
 ];
 
-const NO_FILTERS = { cat: "all", plat: "any", mine: false, sort: "pay" };
-const PLATS = [
-  ["any", "Any app"],
-  ["TikTok", "TikTok"],
-  ["Instagram", "Instagram"],
-];
+const NO_FILTERS = { cat: "all", plat: "any", sort: "pay" };
+const PLATS = [["any", "Any app"], ...PLATFORMS.map((p) => [p, p])];
 
 /** Gigs that pass the search and filters, in the chosen order. */
-function applyFilters(list, f, words, me) {
-  const inMyState = (g) => !g.c.states?.length || (me.state && g.c.states.includes(me.state));
+function applyFilters(list, f, words) {
   return list
     .filter((g) => f.cat === "all" || g.cat === f.cat)
     .filter((g) => f.plat === "any" || campaignPlatforms(g.c).includes(f.plat))
-    .filter((g) => !f.mine || inMyState(g))
     .filter((g) => !words || [g.c.title, g.b?.name, ...(g.c.hashtags || [g.c.hashtag])].join(" ").toLowerCase().includes(words))
     .sort((a, b) =>
       f.sort === "pool"
@@ -262,10 +286,10 @@ const FilterIcon = () => (
 );
 
 /**
- * Every live gig, searchable, a page at a time. Filters (category, app, state, sort) live behind
+ * Every live gig, searchable, a page at a time. Filters (category, app, sort) live behind
  * one filter button: pick them in the panel, tap "Show", and the panel closes on the result.
  */
-function AllGigs({ gigs, me, db, cur, open }) {
+function AllGigs({ gigs, db, cur, open }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState(NO_FILTERS); // applied
   const [draft, setDraft] = useState(NO_FILTERS); // being picked in the panel
@@ -279,8 +303,8 @@ function AllGigs({ gigs, me, db, cur, open }) {
   const counts = withCat.reduce((a, g) => ({ ...a, [g.cat]: (a[g.cat] || 0) + 1 }), {});
   const cats = CATEGORIES.filter((c) => counts[c.key]);
   const words = q.trim().toLowerCase();
-  const shown = applyFilters(withCat, f, words, me);
-  const preview = applyFilters(withCat, draft, words, me).length;
+  const shown = applyFilters(withCat, f, words);
+  const preview = applyFilters(withCat, draft, words).length;
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const list = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
@@ -289,7 +313,6 @@ function AllGigs({ gigs, me, db, cur, open }) {
   const active = [
     f.cat !== "all" && ["cat", categoryLabel(f.cat)],
     f.plat !== "any" && ["plat", f.plat],
-    f.mine && ["mine", `Viewers in ${me.state}`],
     f.sort !== "pay" && ["sort", SORTS.find(([k]) => k === f.sort)[1]],
   ].filter(Boolean);
 
@@ -385,26 +408,19 @@ function AllGigs({ gigs, me, db, cur, open }) {
                     </div>
                   </fieldset>
 
-                  <fieldset className="gf-group">
-                    <legend>App</legend>
-                    <div className="gf-seg">
-                      {PLATS.map(([k, l]) => (
-                        <button type="button" aria-pressed={draft.plat === k} key={k} className={draft.plat === k ? "on" : ""} onClick={() => pick("plat", k)}>
-                          {k !== "any" && <PlatformMark platforms={[k]} named={false} size={14} />}
-                          {l}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="gf-group">
-                    <legend>Where viewers are</legend>
-                    <label className={"gf-toggle" + (draft.mine ? " on" : "")}>
-                      <input type="checkbox" checked={draft.mine} disabled={!me.state} onChange={(e) => pick("mine", e.target.checked)} />
-                      <span className="gf-toggle-ui" aria-hidden="true" />
-                      {me.state ? `Only gigs for viewers in ${me.state}` : "Confirm your state on Profile to use this"}
-                    </label>
-                  </fieldset>
+                  {PLATFORMS.length > 1 && (
+                    <fieldset className="gf-group">
+                      <legend>App</legend>
+                      <div className="gf-seg">
+                        {PLATS.map(([k, l]) => (
+                          <button type="button" aria-pressed={draft.plat === k} key={k} className={draft.plat === k ? "on" : ""} onClick={() => pick("plat", k)}>
+                            {k !== "any" && <PlatformMark platforms={[k]} named={false} size={14} />}
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
 
                   <fieldset className="gf-group">
                     <legend>Sort by</legend>
@@ -462,6 +478,7 @@ function AllGigs({ gigs, me, db, cur, open }) {
                     <span className="cd-opt-desc">
                       {categoryLabel(g.cat)} · {rateBoth(g.c.rate)} per 1,000 views · {naira(g.m.left)} left
                       {g.c.endDate ? ` · ${endDateLabel(g.c.endDate)}` : ""}
+                      {g.c.states?.length ? ` · For ${statesText(g.c)}` : ""}
                     </span>
                   </span>
                   <span className="cd-opt-radio" aria-hidden="true" />

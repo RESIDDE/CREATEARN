@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { PLATFORMS } from "../lib/social";
+import { PLATFORMS, SOON } from "../lib/social";
+import { PlatformMark, SoonTag } from "../components/SocialIcons";
 import { forgetTikTok, startTikTok } from "../lib/tiktok";
 import { supabase } from "../lib/supabase";
 import { useMe, useStore } from "../context/StoreContext";
@@ -33,7 +34,7 @@ export function ConnectAccounts() {
       <h3>Social accounts</h3>
       <p className="mute small">
         We read your views, likes and audience straight from the platform – no screenshots. You log in on
-        TikTok or Instagram itself. We only read, never post.{" "}
+        TikTok itself. We only read, never post.{" "}
         <a href="#privacy">What we read and why</a>
       </p>
       {PLATFORMS.map((p) => {
@@ -73,12 +74,13 @@ export function ConnectAccounts() {
           </div>
         );
       })}
+      {SOON.map((p) => (
+        <div className="connect-row is-soon" key={p}>
+          <PlatformMark platforms={[p]} size={18} />
+          <SoonTag />
+        </div>
+      ))}
       {err && <p className="err">{err}</p>}
-      {!me.accounts.Instagram && (
-        <p className="note">
-          Tip: Instagram tells us where your viewers are, so your Nigerian views are easier to verify.
-        </p>
-      )}
     </div>
   );
 }

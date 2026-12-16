@@ -122,7 +122,7 @@ export function Privacy({ go }) {
       <Section
         id="social"
         title="TikTok and Instagram data"
-        lead="We only read data from your connected accounts. We never post, comment, message or change anything on your TikTok or Instagram."
+        lead="We only read data from your connected accounts. We never post, comment, message or change anything on your accounts. Only TikTok can be connected today; Instagram is coming soon."
       >
         <Table
           head={["Platform", "Permissions we ask for", "What we use them for"]}

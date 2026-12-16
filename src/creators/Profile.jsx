@@ -9,17 +9,18 @@ import "./dash.css";
 import { Logo } from "../components/Logo";
 import { goAfterAuth } from "../lib/wantedGig";
 import { startTikTok } from "../lib/tiktok";
+import { PLATFORMS } from "../lib/social";
 
 export function Profile({ go, params }) {
   const { db, signOut, setMyState } = useStore();
   const me = useMe();
-  const accounts = Object.entries(me.accounts || {}).filter(([, h]) => h);
+  const accounts = Object.entries(me.accounts || {}).filter(([p, h]) => h && PLATFORMS.includes(p));
   const ready = accounts.length > 0;
   const first = me.name.split(" ")[0];
   const f = FACES[Math.max(0, db.creators.findIndex((c) => c.id === me.id)) % FACES.length];
   const steps = [
     ["Confirm your state", !!me.state],
-    ["Connect TikTok or Instagram", ready],
+    ["Connect TikTok", ready],
     ["Add your bank account", !!me.bank],
   ];
 
@@ -77,7 +78,7 @@ export function Profile({ go, params }) {
 
       <section className="card cd-loc">
         <h3>Your state</h3>
-        <p className="mute">Businesses pick the states they want viewers in. Use your location, or choose yours from the list.</p>
+        <p className="mute">Businesses choose which states see their gigs, so this decides the gigs you get. Use your location, or choose yours from the list.</p>
         <LocationStep value={me.state} onFound={setMyState} />
       </section>
 

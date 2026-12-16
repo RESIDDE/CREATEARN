@@ -3,7 +3,8 @@ import { useShowcase, useStore } from "../context/StoreContext";
 import { compact, naira, rateBoth } from "../lib/format";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
-import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
+import { ICONS, SoonTag, TikTokIcon } from "../components/SocialIcons";
+import { PLATFORMS, SOON } from "../lib/social";
 import { StepForm } from "../components/StepForm";
 import { CodeStep } from "../components/CodeStep";
 import { useDarkPage } from "./Wallet";
@@ -20,9 +21,8 @@ import { startTikTok } from "../lib/tiktok";
  *
  * Accounts are Supabase Auth users; the database makes the creator row at sign-up.
  * "Continue with TikTok" uses TikTok's own log-in: api/tiktok/callback opens the
- * Createarn account it's connected to, or sends them to sign up. Instagram's log-in isn't set up yet.
+ * Createarn account it's connected to, or sends them to sign up. Instagram and X are shown as coming soon.
  */
-const PLATFORM_ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 
 export function CreatorSignup(props) {
   return <CreatorAuth {...props} mode="signup" />;
@@ -40,7 +40,7 @@ function CreatorAuth({ go, mode, params = {} }) {
   const signup = mode === "signup";
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [err, setErr] = useState("");
-  const [socialOpen, setSocialOpen] = useState(false); // showing the TikTok / Instagram choice
+  const [socialOpen, setSocialOpen] = useState(false); // showing the list of apps
   const [social, setSocial] = useState(null); // platform whose handle we're asking for
   const [handle, setHandle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,7 +112,7 @@ function CreatorAuth({ go, mode, params = {} }) {
           <h1>{signup ? "Start earning" : "Welcome back"}</h1>
           <p className="au-dim">
             {signup
-              ? "Post videos for Nigerian businesses on your own TikTok or Instagram, and get paid in naira for every 1,000 verified views."
+              ? "Post videos for Nigerian businesses on your own TikTok, and get paid in naira for every 1,000 verified views."
               : "Log in to pick gigs, submit videos and withdraw your earnings."}
           </p>
           {gig && (
@@ -145,7 +145,7 @@ function CreatorAuth({ go, mode, params = {} }) {
             <form className="au-form au-in" onSubmit={continueSocial}>
               <div className="au-social-step">
                 {(() => {
-                  const Icon = PLATFORM_ICON[social];
+                  const Icon = ICONS[social];
                   return <Icon size={28} />;
                 })()}
                 <p className="au-dim">
@@ -173,20 +173,20 @@ function CreatorAuth({ go, mode, params = {} }) {
             </form>
           ) : (
             <>
-              {/* Log-in only. One button that opens into the two platforms */}
+              {/* Log-in only. One button that opens into the list of apps */}
               {!signup && <div className="au-socials">
                 {!socialOpen ? (
                   <button type="button" className="au-social" onClick={() => setSocialOpen(true)} aria-expanded="false">
                     <span className="au-icons" aria-hidden="true">
                       <TikTokIcon size={20} />
-                      <InstagramIcon size={20} />
                     </span>
                     Continue with socials
                   </button>
                 ) : (
                   <>
-                    {["TikTok", "Instagram"].map((p, i) => {
-                      const Icon = PLATFORM_ICON[p];
+                    {[...PLATFORMS, ...SOON].map((p, i) => {
+                      const Icon = ICONS[p];
+                      const soon = SOON.includes(p);
                       return (
                         <button
                           key={p}
@@ -194,15 +194,13 @@ function CreatorAuth({ go, mode, params = {} }) {
                           className="au-social au-in"
                           style={{ animationDelay: i * 60 + "ms" }}
                           autoFocus={i === 0}
-                          onClick={() => {
-                            // TikTok is real: off to TikTok's own log-in page, which signs you in to Createarn.
-                            if (p === "TikTok") return startTikTok("creator-login");
-                            // Instagram's own log-in isn't set up yet.
-                            setErr("Instagram log-in is coming soon. Continue with TikTok or your email for now.");
-                          }}
+                          disabled={soon}
+                          // Off to TikTok's own log-in page, which signs you in to Createarn.
+                          onClick={() => startTikTok("creator-login")}
                         >
                           <Icon size={20} />
-                          Continue with {p}
+                          {soon ? p : `Continue with ${p}`}
+                          {soon && <SoonTag />}
                         </button>
                       );
                     })}
@@ -271,7 +269,7 @@ function PostDeck() {
   const db = useShowcase(); // example videos, never real accounts
   const posts = useMemo(() => {
     const list = db.subs
-      .filter((s) => s.status === "paid" || s.check?.verdict === "verified")
+      .filter((s) => PLATFORMS.includes(s.platform) && (s.status === "paid" || s.check?.verdict === "verified"))
       .map((s) => {
         const cr = db.creators.find((c) => c.id === s.creatorId);
         const c = db.campaigns.find((x) => x.id === s.campaignId);
@@ -315,7 +313,7 @@ function PostDeck() {
         onActive={setActive}
         label="Recent verified posts. Drag, scroll or use the left and right arrow keys."
         renderFront={(p, i) => {
-          const Icon = PLATFORM_ICON[p.platform] || TikTokIcon;
+          const Icon = ICONS[p.platform] || TikTokIcon;
           return (
             <div className="au-post" style={vars(i)}>
               <span className="dk-art" />

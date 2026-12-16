@@ -85,13 +85,13 @@ export function KitFiles({ c }) {
   );
 }
 
-/** Length, address, WhatsApp, where viewers should be, end date and links, as quiet rows. */
+/** Length, address, WhatsApp, the states it's open to, end date and links, as quiet rows. */
 export function KitDetails({ c }) {
   const rows = [
     lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
     c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
     c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
-    ["Viewers in", placesOf(c)?.join(", ") || "All of Nigeria"],
+    ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
     c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
     ...(c.links || []).map((l, i) => [i ? "" : "Links", <a {...ext({ href: /^https?:/i.test(l) ? l : "https://" + l })}>{l.replace(/^https?:\/\//i, "")} ↗</a>]),
   ].filter(Boolean);
@@ -117,7 +117,7 @@ export function CampaignKit({ c }) {
     lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
     c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
     c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
-    ["Viewers in", placesOf(c)?.join(", ") || "All of Nigeria"],
+    ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
     c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
   ].filter(Boolean);
   if (!files.length && !rows.length && !c.links?.length) return <p className="kit-empty">The business hasn't added files or details.</p>;
@@ -187,7 +187,7 @@ export function CampaignRules({ c }) {
       )}
       {placesOf(c) && (
         <li>
-          Made for viewers in <b>{placesOf(c).join(", ")}</b>
+          For creators in <b>{placesOf(c).join(", ")}</b>
         </li>
       )}
       {c.collab && <li>Send {handles.find(([p]) => p === "Instagram")?.[1] || "the business"} an Instagram Collab invite when you post</li>}

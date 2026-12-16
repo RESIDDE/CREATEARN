@@ -259,6 +259,7 @@ export function Terms({ go }) {
         lead="Createarn is not owned by, endorsed by or a partner of TikTok or Meta."
       >
         <ul>
+          <li>Only TikTok can be connected today. Instagram and X are coming soon, and what these terms say about Instagram applies once it launches.</li>
           <li>
             When you connect an account, you log in on TikTok's or Instagram's own page. We only read the data described in our{" "}
             <a href="#privacy" onClick={toPrivacy}>

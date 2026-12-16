@@ -1,4 +1,4 @@
-import { lengthOf } from "../lib/nigeria";
+import { gigIsFor, lengthOf } from "../lib/nigeria";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { useState } from "react";
 import { EmptyState } from "../components/EmptyState";
@@ -11,7 +11,7 @@ import { compact, naira, rateBoth } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
-import { campaignPlatforms } from "../lib/social";
+import { campaignPlatforms, onLiveApp } from "../lib/social";
 import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
 
@@ -41,6 +41,7 @@ export function GigDetail({ go, params }) {
   const canEarn = Math.max(0, Math.min(cap - earned, m.left));
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
+  const open = c.status === "active" && onLiveApp(c) && gigIsFor(c, me); // taking videos, from this creator's state
   const caption = [...tags, ...new Set(handles.map(([, h]) => h))].join(" ");
   const copy = async () => {
     try {
@@ -68,7 +69,7 @@ export function GigDetail({ go, params }) {
               {c.hashtag} · {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          {c.status === "active" && (
+          {open && (
             <div className="cd-btns">
               <button className="cd-btn" onClick={() => setSubmitting(true)}>
                 Submit your video
@@ -141,7 +142,7 @@ export function GigDetail({ go, params }) {
         </div>
 
         <aside className="gd-side" id="submit-video">
-          {c.status === "active" ? (
+          {open ? (
             <div className="gd-panel">
               <h2>Ready to post?</h2>
               <ol className="gd-steps">
@@ -162,6 +163,24 @@ export function GigDetail({ go, params }) {
               </ol>
               <button className="cd-btn gd-go" onClick={() => setSubmitting(true)}>
                 Submit your video
+              </button>
+            </div>
+          ) : c.status === "active" && !onLiveApp(c) ? (
+            <div className="gd-panel">
+              <h2>{campaignPlatforms(c).join(" and ")} is coming soon</h2>
+              <p className="gd-dim">This gig opens for videos once you can connect {campaignPlatforms(c).join(" or ")}. For now, pick a TikTok gig.</p>
+              <button className="cd-btn gd-go" onClick={() => go("gigs")}>
+                See TikTok gigs
+              </button>
+            </div>
+          ) : c.status === "active" ? (
+            <div className="gd-panel">
+              <h2>Not open to your state</h2>
+              <p className="gd-dim">
+                {b?.name || "The business"} chose creators in {c.states.join(", ")} for this gig. {me.state ? `Your state is ${me.state}.` : "You haven't added your state yet."}
+              </p>
+              <button className="cd-btn gd-go" onClick={() => go(me.state ? "gigs" : "profile")}>
+                {me.state ? `See gigs for ${me.state}` : "Choose my state"}
               </button>
             </div>
           ) : (

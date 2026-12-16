@@ -1582,56 +1582,6 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
   background: #ffffff17;
   color: #fff;
 }
-.gf-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--cd-dim);
-  cursor: pointer;
-}
-.gf-toggle.on {
-  color: #fff;
-}
-.gf-toggle input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.gf-toggle:has(input:disabled) {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.gf-toggle-ui {
-  width: 30px;
-  height: 18px;
-  border-radius: 99px;
-  background: #ffffff24;
-  position: relative;
-  transition: background 0.2s ease;
-}
-.gf-toggle-ui::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s ease;
-}
-.gf-toggle.on .gf-toggle-ui {
-  background: #e7fbb8;
-}
-.gf-toggle.on .gf-toggle-ui::after {
-  transform: translateX(12px);
-  background: #111;
-}
-.gf-toggle:has(input:focus-visible) .gf-toggle-ui {
-  outline: 2px solid #e7fbb8;
-  outline-offset: 2px;
-}
 .gf-sort {
   display: inline-flex;
   align-items: center;
@@ -1867,9 +1817,6 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
 .gf-panel .gf-seg {
   clear: both;
   flex-wrap: wrap;
-}
-.gf-panel .gf-toggle {
-  clear: both;
 }
 .gf-panel-foot {
   position: sticky;

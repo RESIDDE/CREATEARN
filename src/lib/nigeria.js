@@ -86,8 +86,18 @@ export const lengthOf = (k) => LENGTHS.find((l) => l.key === k);
 /** Why the recommended length wins, worded for the platforms the campaign uses. */
 export function lengthAdvice(platforms = []) {
   const apps = platforms.length === 1 ? (platforms[0] === "Instagram" ? "Instagram Reels" : "TikTok") : "TikTok and Instagram Reels";
-  return `${apps} push videos that people watch to the end, rewatch and share. 15–30 seconds usually gets the highest share of full watches while still leaving time for your product, so it's the safest pick for views.`;
+  return `${apps} ${platforms.length === 1 ? "pushes" : "push"} videos that people watch to the end, rewatch and share. 15–30 seconds usually gets the highest share of full watches while still leaving time for your product, so it's the safest pick for views.`;
 }
 
-/** Where a campaign wants its viewers, as text. */
+/**
+ * Whether a gig is open to this creator: the business picks the states, and none picked means
+ * everyone in Nigeria. The database checks the same rule when a video is submitted.
+ */
+export const gigIsFor = (c, creator) => !c.states?.length || c.states.includes(creator?.state);
+
+/** The states a gig is limited to, in a few words: "Lagos, Ogun" or "Lagos, Ogun + 3 more". */
+export const statesText = (c) =>
+  !c.states?.length ? "" : c.states.length <= 3 ? c.states.join(", ") : `${c.states.slice(0, 2).join(", ")} + ${c.states.length - 2} more`;
+
+/** The places a campaign is shown in, or null for all of Nigeria. */
 export const placesOf = (c) => (c.states?.length ? c.states : c.cities?.length ? c.cities : null);

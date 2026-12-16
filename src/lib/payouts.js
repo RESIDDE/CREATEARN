@@ -1,4 +1,5 @@
 import { countEnds } from "./approvals";
+import { onLiveApp } from "./social";
 
 export const DEFAULT_FEE = 20;
 
@@ -139,5 +140,5 @@ export function bizWallet(businessId, db) {
   };
 }
 
-/** A campaign creators can see and post for: live, from a business that isn't suspended. */
-export const isOpenGig = (c, db) => c.status === "active" && !db.businesses.find((b) => b.id === c.businessId)?.suspended;
+/** A campaign creators can see and post for: live, on an app we have, from a business that isn't suspended. */
+export const isOpenGig = (c, db) => c.status === "active" && onLiveApp(c) && !db.businesses.find((b) => b.id === c.businessId)?.suspended;

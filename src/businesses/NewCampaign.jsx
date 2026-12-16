@@ -7,9 +7,9 @@ import { UploadField } from "./components/UploadField";
 import { MoneyInput } from "../components/MoneyInput";
 import { TagInput } from "../components/TagInput";
 import { useMe, useStore } from "../context/StoreContext";
-import { PLATFORMS } from "../lib/social";
+import { PLATFORMS, SOON } from "../lib/social";
 import { naira, usd } from "../lib/format";
-import { PlatformMark } from "../components/SocialIcons";
+import { PlatformMark, SoonTag } from "../components/SocialIcons";
 import { CreatorHead } from "../creators/GigBoard";
 import { CampaignFront } from "./CampaignCard";
 import { StatePicker } from "../components/StatePicker";
@@ -55,7 +55,7 @@ export function NewCampaign({ go }) {
     brief: "",
     points: [],
     platforms: [...PLATFORMS],
-    tagHandles: { TikTok: "", Instagram: "" },
+    tagHandles: Object.fromEntries(PLATFORMS.map((p) => [p, ""])),
     collab: false,
     hashtags: ["#" + base],
     assets: [],
@@ -194,6 +194,12 @@ export function NewCampaign({ go }) {
                   <PlatformMark platforms={[p]} size={20} />
                 </button>
               ))}
+              {SOON.map((p) => (
+                <span key={p} className="plat-opt is-soon">
+                  <PlatformMark platforms={[p]} size={20} />
+                  <SoonTag />
+                </span>
+              ))}
             </div>
           </div>
 
@@ -284,9 +290,9 @@ export function NewCampaign({ go }) {
 
         <Group n="4" title="Audience and timing" sub="Optional">
           <div className="field">
-            <span>Where should viewers be?</span>
-            <StatePicker value={f.states} onChange={(v) => put("states", v)} label="States where viewers should be" />
-            <small className="mute">Pick any states, or leave it on all of Nigeria. Creators see this before they film.</small>
+            <span>Which states should see this gig?</span>
+            <StatePicker value={f.states} onChange={(v) => put("states", v)} label="States that see this gig" />
+            <small className="mute">Only creators in the states you pick can see this gig and send videos. Leave it on all of Nigeria to reach the most creators.</small>
           </div>
           <Field
             label="Run until"

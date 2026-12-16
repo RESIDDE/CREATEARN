@@ -3,6 +3,7 @@ import { useStore } from "../context/StoreContext";
 import { Deck3D } from "../components/Deck3D";
 import { GigFront } from "../creators/GigBoard";
 import { compact, naira, rateBoth } from "../lib/format";
+import { statesText } from "../lib/nigeria";
 import { isOpenGig } from "../lib/payouts";
 import { wantGig } from "../lib/wantedGig";
 import { useGigs } from "./motion/FeedDeck";
@@ -41,7 +42,7 @@ export function GigsPanel() {
             <i aria-hidden="true" /> {open} {open === 1 ? "gig" : "gigs"} open now
           </span>
           <h2>Gigs you can earn from today</h2>
-          <p className="mk-gigs-sub">Pick a gig, post a video on your own TikTok or Instagram, and get paid for every real view.</p>
+          <p className="mk-gigs-sub">Pick a gig, post a video on your own TikTok, and get paid for every real view. Instagram and X are coming soon.</p>
         </div>
         <div className="mk-gigs-deck" data-own-swipe>
           <Deck3D
@@ -76,6 +77,7 @@ export function GigsPanel() {
               <b>{cur.c.title}</b>
               <small>
                 {cur.b?.name} · {rateBoth(cur.c.rate)} per 1,000 views · ₦{compact(cur.m.left)} left
+                {cur.c.states?.length ? ` · For creators in ${statesText(cur.c)}` : ""}
               </small>
             </div>
             <div className="mk-gigs-turn">

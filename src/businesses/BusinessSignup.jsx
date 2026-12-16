@@ -86,7 +86,7 @@ function BusinessAuth({ go, mode }) {
           <h1>{signup ? "Get seen" : "Welcome back"}</h1>
           <p className="au-dim">
             {signup
-              ? "Fund a campaign, let Nigerian creators post about your business on TikTok and Instagram, and only pay for views that pass our checks."
+              ? "Fund a campaign, let Nigerian creators post about your business on TikTok, and only pay for views that pass our checks."
               : "Log in to fund campaigns, watch the views come in and see every creator's results."}
           </p>
 

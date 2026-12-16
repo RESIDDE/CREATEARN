@@ -34,7 +34,7 @@ export { COUNT_DAYS, DEFAULT_CAP, DEFAULT_FEE, MIN_FUNDING, RULES };
 
 export const STEPS = [
   ["Business funds a campaign", "Write a short brief, say what creators must show and tag, then fund it from your wallet with Paystack."],
-  ["Creators post videos", "Creators film the product, add the campaign hashtag and submit the post from their connected TikTok or Instagram."],
+  ["Creators post videos", "Creators film the product, add the campaign hashtag and submit the post from their connected TikTok."],
   ["The business approves, we check", "The business approves each video first. Then we look at engagement, audience country, watch time and view spikes. Fake views get flagged."],
   ["Creators get paid", `We count each video's views for ${COUNT_DAYS} days, remove fake ones, then pay the creator. They can withdraw straight away.`],
 ];
@@ -55,7 +55,7 @@ export const BUSINESS_POINTS = [
 ];
 
 export const CREATOR_POINTS = [
-  ["Your account, your style", "Post on your own TikTok or Instagram. No need to hand over your login."],
+  ["Your account, your style", "Post on your own TikTok. No need to hand over your login."],
   ["Pick real gigs", "Browse live campaigns from businesses, read the brief and choose what suits you."],
   ["Fair checks", "Once your views are counted, you see your score and the reasons behind it. Declined unfairly? Our team takes a second look."],
   ["Keep 100% of your rate", "We never take a cut of your earnings. Our fee comes from the business."],
@@ -140,6 +140,7 @@ export const FAQ = [
           ],
         ],
       ],
+      ["Which apps can I post on?", ["TikTok, for now. We're working on Instagram and X, and they're coming soon."]],
       ["I've reached my limit on a gig. Can I still earn?", [`Yes. The ${DEFAULT_CAP}% limit is for each gig on its own. Pick another live gig and you start again with a new limit there.`]],
       [
         "How do I know how much I can still earn on a gig?",
@@ -148,8 +149,8 @@ export const FAQ = [
       [
         "Do views that come in after I submit count?",
         [
-          "Right now we count the views your video has at the moment you submit it. Views that come after that aren't added.",
-          "So it can pay to give your video some time before you submit it, as long as the gig still has money. The gig page shows how much is left.",
+          `Yes. We count your video's views for ${COUNT_DAYS} days after you submit it, then pay you for the real ones.`,
+          "So submit your video as soon as you've posted it. The gig page shows how much money is left.",
         ],
       ],
       [
@@ -173,7 +174,7 @@ export const FAQ = [
       [
         "How do you catch fake views?",
         [
-          "Creators connect their TikTok or Instagram account to Createarn, and we read each video's numbers straight from TikTok and Instagram through their official APIs. Nobody can type in or edit those numbers, and screenshots aren't accepted as proof.",
+          "Creators connect their TikTok account to Createarn, and we read each video's numbers straight from TikTok through its official API. Nobody can type in or edit those numbers, and screenshots aren't accepted as proof.",
           "Our system then checks every video for the patterns bought views leave behind, such as lots of views with almost no likes or comments, or a sudden jump in views. Where the platform shares it, we also check where viewers are and how long they watch. Each video gets a trust score, and only videos that pass are paid.",
         ],
       ],

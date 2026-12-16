@@ -833,6 +833,29 @@ table.sum td {
   opacity: 1;
   border-color: currentColor;
 }
+/* An app we don't have yet: greyed out, with a "Coming soon" label */
+.plat-opt.is-soon {
+  cursor: default;
+  opacity: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.plat-opt.is-soon .plat-mark,
+.connect-row.is-soon .plat-mark {
+  opacity: 0.55;
+}
+.soon-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #e7fbb824;
+  color: #e7fbb8;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
 
 /* ---- Phone top bar: small logo, small plain tabs ---- */
 @media (max-width: 640px) {
