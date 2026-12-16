@@ -108,8 +108,8 @@ export function AccountCheck({ cr, risk }) {
             "Good standing. Videos that score 75+ are paid automatically."
           )}
         </p>
-        {!can("accounts") ? (
-          <NoAccess>Only Support and Owners can flag, restrict or suspend creators.</NoAccess>
+        {!can("creators") ? (
+          <NoAccess>You need the Creators page to flag, restrict or suspend creators.</NoAccess>
         ) : (
           <>
             {!cr.suspended && (

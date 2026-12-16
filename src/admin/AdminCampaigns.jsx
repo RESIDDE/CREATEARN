@@ -1,5 +1,5 @@
 import { needsTeam } from "../lib/approvals";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
 import { CampaignKit } from "../components/CampaignKit";
@@ -9,6 +9,8 @@ import { categoryLabel, categoryOf } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
 import { budgetMoney, campaignMoney } from "../lib/payouts";
 import { AdminHead, AdminVideoTable, ConfirmBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
+import { campaignIssues } from "./dayIssues";
+import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
 import { Kpi } from "./charts";
 import "../businesses/biz.css";
 
@@ -29,6 +31,11 @@ export function AdminCampaigns({ go, params }) {
     if (params.status) setStatus(params.status);
   }, [params.status]);
   const biz = (id) => db.businesses.find((b) => b.id === id);
+  const [view, setView] = useDayView(params);
+  const issues = useMemo(() => {
+    const rows = db.campaigns.map((c) => ({ c, b: db.businesses.find((b) => b.id === c.businessId), m: campaignMoney(c, db.subs), subs: db.subs.filter((s) => s.campaignId === c.id) }));
+    return rows.flatMap((r) => campaignIssues(db, r));
+  }, [db]);
   const needle = q.trim().toLowerCase();
   const list = db.campaigns
     .filter((c) => status === "all" || c.status === status)
@@ -40,8 +47,15 @@ export function AdminCampaigns({ go, params }) {
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Campaigns" title="Campaigns">
-        Every campaign on Createarn. Open one to pause it, end it and refund the business, or change its pay rate.
+        {view === "days"
+          ? "What came up with campaigns each day: not paid for, no videos, money running out, or past their end date. Videos to decide are on the Videos page."
+          : "Every campaign on Createarn. Open one to pause it, end it and refund the business, or change its pay rate."}
       </AdminHead>
+      <ViewTabs view={view} setView={setView} all={["All campaigns", db.campaigns.length]} />
+      {view === "days" ? (
+        <DayBoard page="campaigns" noun="Campaign" issues={issues} search="Search by campaign or business" detail={(x) => <CampaignQuick {...x.row} go={go} />} />
+      ) : (
+      <>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by title, hashtag or business" />
         <Tabs label="Campaign status" value={status} onChange={setStatus} tabs={STATUSES.map(([k, l]) => [k, l, count(k)])} />
@@ -100,13 +114,104 @@ export function AdminCampaigns({ go, params }) {
       ) : (
         <p className="gf-none">No campaigns match.</p>
       )}
+      </>
+      )}
     </div>
+  );
+}
+
+/** Pause, resume, or end and refund: whatever this campaign's status allows. */
+function StatusActs({ c, b }) {
+  const { db, adminCampaign, adminEndCampaign, toast } = useStore();
+  const { can } = useAdmin();
+  return (
+    <>
+      {!can("campaigns") && <NoAccess>You need the Campaigns page to pause or end campaigns.</NoAccess>}
+      {can("campaigns") && c.status === "active" && (
+        <button
+          type="button"
+          className="cd-btn ghost sm"
+          onClick={() => {
+            adminCampaign(c.id, { status: "paused" });
+            toast("Campaign paused.");
+          }}
+        >
+          Pause
+        </button>
+      )}
+      {can("campaigns") && c.status === "paused" && (
+        <button
+          type="button"
+          className="cd-btn sm"
+          onClick={() => {
+            adminCampaign(c.id, { status: "active" });
+            toast("Campaign is live again.");
+          }}
+        >
+          Resume
+        </button>
+      )}
+      {can("campaigns") && c.status !== "finished" && c.status !== "draft" && (
+        <ConfirmBtn
+          className="cd-btn sm danger"
+          confirm={`Refund ${naira(Math.floor(budgetMoney(c, db.subs).left))}?`}
+          onConfirm={() => {
+            const left = adminEndCampaign(c.id);
+            toast(left ? `Ended. ${naira(left)} is back in ${b?.name}'s wallet.` : "Ended. The pool was already empty.");
+          }}
+        >
+          End & refund
+        </ConfirmBtn>
+      )}
+      {c.status === "draft" && <span className="ad-note">Not funded yet – nothing to refund.</span>}
+      {c.status === "finished" && <span className="ad-note">This campaign is closed.</span>}
+    </>
+  );
+}
+
+/** A campaign at a glance, opened from the day view. */
+function CampaignQuick({ c, b, m, subs, go }) {
+  return (
+    <>
+      <dl className="ad-kv">
+        <div>
+          <dt>Status</dt>
+          <dd>
+            <CampaignChip status={c.status} />
+          </dd>
+        </div>
+        <div>
+          <dt>Funded</dt>
+          <dd>{naira(c.funded)}</dd>
+        </div>
+        <div>
+          <dt>Left in the pool</dt>
+          <dd>{naira(m.left)}</dd>
+        </div>
+        <div>
+          <dt>Videos</dt>
+          <dd>{subs.length}</dd>
+        </div>
+        {(b?.phone || b?.email) && (
+          <div>
+            <dt>Contact</dt>
+            <dd>{[b.phone, b.email].filter(Boolean).join(" · ")}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="ad-acts">
+        <button type="button" className="cd-btn sm" onClick={() => go("a-campaign", { id: c.id })}>
+          Open campaign
+        </button>
+        <StatusActs c={c} b={b} />
+      </div>
+    </>
   );
 }
 
 /** One campaign, with every control an admin has over it. */
 export function AdminCampaign({ go, params }) {
-  const { db, adminCampaign, adminEndCampaign, toast } = useStore();
+  const { db, adminCampaign, toast } = useStore();
   const { can } = useAdmin();
   const c = db.campaigns.find((x) => x.id === params.id);
   const [form, setForm] = useState(null);
@@ -117,7 +222,7 @@ export function AdminCampaign({ go, params }) {
     return (
       <div className="cd-page ad-page">
         <button className="ad-back" onClick={() => go("campaigns")}>
-          ← All campaigns
+          ← Campaigns
         </button>
         <p className="gf-none">That campaign no longer exists.</p>
       </div>
@@ -140,7 +245,7 @@ export function AdminCampaign({ go, params }) {
   return (
     <div className="cd-page ad-page">
       <button className="ad-back" onClick={() => go("campaigns")}>
-        ← All campaigns
+        ← Campaigns
       </button>
       <AdminHead label={`Admin · ${b?.name || "Campaign"}`} title={c.title}>
         {c.hashtag} · started {shortDate(c.createdAt || Date.now())} · <CampaignChip status={c.status} />
@@ -159,45 +264,7 @@ export function AdminCampaign({ go, params }) {
           <h3>Status</h3>
           <p>Pausing hides the campaign from creators. Ending it closes it for good and refunds the unspent budget (fee included) to {b?.name || "the business"}'s wallet. Money already set aside for approved videos stays for their creators.</p>
           <div className="ad-acts">
-            {!can("campaigns") && <NoAccess>Only Finance and Owners can pause or end campaigns.</NoAccess>}
-            {can("campaigns") && c.status === "active" && (
-              <button
-                type="button"
-                className="cd-btn ghost sm"
-                onClick={() => {
-                  adminCampaign(c.id, { status: "paused" });
-                  toast("Campaign paused.");
-                }}
-              >
-                Pause
-              </button>
-            )}
-            {can("campaigns") && c.status === "paused" && (
-              <button
-                type="button"
-                className="cd-btn sm"
-                onClick={() => {
-                  adminCampaign(c.id, { status: "active" });
-                  toast("Campaign is live again.");
-                }}
-              >
-                Resume
-              </button>
-            )}
-            {can("campaigns") && c.status !== "finished" && c.status !== "draft" && (
-              <ConfirmBtn
-                className="cd-btn sm danger"
-                confirm={`Refund ${naira(Math.floor(budgetMoney(c, db.subs).left))}?`}
-                onConfirm={() => {
-                  const left = adminEndCampaign(c.id);
-                  toast(left ? `Ended. ${naira(left)} is back in ${b?.name}'s wallet.` : "Ended. The pool was already empty.");
-                }}
-              >
-                End & refund
-              </ConfirmBtn>
-            )}
-            {c.status === "draft" && <span className="ad-note">Not funded yet – nothing to refund.</span>}
-            {c.status === "finished" && <span className="ad-note">This campaign is closed.</span>}
+            <StatusActs c={c} b={b} />
           </div>
         </section>
 

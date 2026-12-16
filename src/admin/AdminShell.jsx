@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { platformTotals, riskyCreators } from "./adminData";
-import { ROLES } from "../lib/adminRoles";
+import { can, roleLabel } from "../lib/adminRoles";
 import { AdminSearch } from "./AdminSearch";
 import "./admin.css";
 
@@ -159,6 +159,8 @@ export function AdminShell({ route, go, children }) {
   const [theme, toggleTheme] = useTheme();
   const me = db.team?.find((m) => m.id === db.adminAs);
   const main = useRef(null);
+  // Only the pages this person has.
+  const nav = NAV.map(([group, items]) => [group, items.filter(([k]) => can(me, k))]).filter(([, items]) => items.length);
   useStackLabels(main);
   const t = platformTotals(db);
   const badge = { videos: t.review, campaigns: t.drafts, creators: riskyCreators(db).length };
@@ -218,7 +220,7 @@ export function AdminShell({ route, go, children }) {
           <kbd>{mac ? "⌘" : "Ctrl"} K</kbd>
         </button>
         <nav className="ad-nav">
-          {NAV.map(([group, items]) => (
+          {nav.map(([group, items]) => (
             <div className="ad-nav-group" key={group || "main"}>
               {group && <span className="ad-nav-label">{group}</span>}
               {items.map(([k, label]) => (
@@ -250,7 +252,7 @@ export function AdminShell({ route, go, children }) {
             </span>
             <span>
               <b>{me?.name || me?.email || "Admin"}</b>
-              <small>{ROLES[me?.role]?.label || "Admin"}</small>
+              <small>{roleLabel(me?.role) || "Admin"}</small>
             </span>
           </div>
           <button type="button" className="ad-signout" onClick={signOut}>

@@ -11,6 +11,7 @@ import { AdminTeam } from "../../src/admin/AdminTeam";
 import { AdminAudit } from "../../src/admin/AdminAudit";
 import { useStore } from "../../src/context/StoreContext";
 import { AdminLogin } from "./AdminLogin";
+import { PAGES as ACCESS, can } from "../../src/lib/adminRoles";
 
 const PAGES = {
   overview: AdminOverview,
@@ -36,7 +37,13 @@ export function AdminApp() {
         <Toast />
       </>
     );
-  const name = PAGES[route.name] ? route.name : "overview";
+  // Each admin user only has the pages the main admin ticked for them. Start on the first one.
+  const me = db.team.find((m) => m.id === db.adminAs);
+  const allowed = (k) => can(me, k === "a-campaign" ? "campaigns" : k);
+  const first = ACCESS.find(([k]) => allowed(k))?.[0];
+  const asked = PAGES[route.name] ? route.name : "overview";
+  const name = allowed(asked) ? asked : first;
+  if (!name) return <AdminLogin noPages />;
   const Page = PAGES[name];
   return (
     <>

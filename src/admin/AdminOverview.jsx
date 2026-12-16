@@ -56,10 +56,10 @@ export function AdminOverview({ go }) {
       </AdminHead>
 
       <div className="ad-kpis">
-        <Kpi label="Createarn revenue" value={naira(rev.net)} note={`${naira(rev.thisMonth)} this month · from ${naira(t.funded)} funded`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} tone="hero" />
-        <Kpi label="Paid to creators" value={naira(t.paidOut)} note={`${naira(t.held)} more while views are counted`} icon={<Icon name="creators" size={18} />} onClick={() => go("creators")} />
-        <Kpi label="Withdrawn to banks" value={naira(t.withdrawn)} note={`${t.transfers} transfer${t.transfers === 1 ? "" : "s"}`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} />
-        <Kpi label="Waiting in wallets" value={naira(t.wallets)} note={`${naira(t.inPools)} left in campaign pools`} icon={<Icon name="businesses" size={18} />} onClick={() => go("businesses")} />
+        <Kpi label="Createarn revenue" value={naira(rev.net)} note={`${naira(rev.thisMonth)} this month · from ${naira(t.funded)} funded`} icon={<Icon name="money" size={18} />} onClick={() => go("money", { tab: "all" })} tone="hero" />
+        <Kpi label="Paid to creators" value={naira(t.paidOut)} note={`${naira(t.held)} more while views are counted`} icon={<Icon name="creators" size={18} />} onClick={() => go("creators", { tab: "all" })} />
+        <Kpi label="Withdrawn to banks" value={naira(t.withdrawn)} note={`${t.transfers} transfer${t.transfers === 1 ? "" : "s"}`} icon={<Icon name="money" size={18} />} onClick={() => go("money", { tab: "all" })} />
+        <Kpi label="Waiting in wallets" value={naira(t.wallets)} note={`${naira(t.inPools)} left in campaign pools`} icon={<Icon name="businesses" size={18} />} onClick={() => go("businesses", { tab: "all" })} />
       </div>
 
       <div className="ad-row a">
@@ -154,7 +154,7 @@ export function AdminOverview({ go }) {
         <section className="ad-card">
           <div className="ad-card-head">
             <h2>Top campaigns</h2>
-            <button className="ad-more" onClick={() => go("campaigns")}>
+            <button className="ad-more" onClick={() => go("campaigns", { tab: "all" })}>
               All →
             </button>
           </div>
@@ -188,7 +188,7 @@ export function AdminOverview({ go }) {
         <section className="ad-card">
           <div className="ad-card-head">
             <h2>Top creators</h2>
-            <button className="ad-more" onClick={() => go("creators")}>
+            <button className="ad-more" onClick={() => go("creators", { tab: "all" })}>
               All →
             </button>
           </div>
@@ -196,7 +196,7 @@ export function AdminOverview({ go }) {
             <ol className="ad-rank">
               {topCreators.map((r) => (
                 <li key={r.cr.id}>
-                  <button type="button" onClick={() => go("creators")}>
+                  <button type="button" onClick={() => go("creators", { tab: "all" })}>
                     <span className="ad-ava sm" aria-hidden="true">
                       {(r.cr.name || "?").slice(0, 1)}
                     </span>
@@ -220,7 +220,7 @@ export function AdminOverview({ go }) {
       <section className="ad-card">
         <div className="ad-card-head">
           <h2>Latest activity</h2>
-          <button className="ad-more" onClick={() => go("money")}>
+          <button className="ad-more" onClick={() => go("money", { tab: "all" })}>
             All money movements →
           </button>
         </div>

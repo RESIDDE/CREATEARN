@@ -46,7 +46,7 @@ export function AdminSettings() {
           />
         </div>
         <div className="ad-acts">
-          {!can("settings") && <NoAccess>Only Owners can change settings.</NoAccess>}
+          {!can("settings") && <NoAccess>You can't change settings.</NoAccess>}
           <button className="cd-btn sm" disabled={!can("settings")}>Save defaults</button>
           <button type="button" className="cd-btn ghost sm" onClick={() => setF({ rate: DEFAULT_RATE, fee: DEFAULT_FEE, capPct: DEFAULT_CAP, tiktokRate: DEFAULT_TIKTOK_RATE })}>
             Back to defaults

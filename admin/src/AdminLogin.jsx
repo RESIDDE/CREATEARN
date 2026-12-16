@@ -7,7 +7,7 @@ import { LogoMark } from "../../src/components/Logo";
  * counts as admin (anyone can sign up with someone else's address while email confirmation is off).
  * The first time, the link also joins the invited email to the team.
  */
-export function AdminLogin() {
+export function AdminLogin({ noPages = false }) {
   const { db, adminSendLink, adminClaim, signOut } = useStore();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -48,7 +48,8 @@ export function AdminLogin() {
             <p>
               Signed in as <b>{db.user.email}</b>.
             </p>
-            {busy ? <p>Checking your team access…</p> : err && <p className="ad-login-err" role="alert">{err}</p>}
+            {noPages && <p>You have no pages yet. Ask the main admin to give you some.</p>}
+            {busy ? <p>Checking your access…</p> : err && <p className="ad-login-err" role="alert">{err}</p>}
             <button type="button" className="cd-btn ghost" onClick={signOut}>
               Sign out
             </button>
@@ -56,7 +57,7 @@ export function AdminLogin() {
         ) : sent ? (
           <>
             <p>
-              We sent a sign-in link to <b>{email}</b>. Open it on this device to get in.
+              We sent a sign-in link to <b>{email}</b>. Open it in this same browser to get in.
             </p>
             <button type="button" className="cd-btn ghost" onClick={() => setSent(false)}>
               Use another email
@@ -64,7 +65,7 @@ export function AdminLogin() {
           </>
         ) : (
           <>
-            <p>Team members only. We'll email you a link to sign in.</p>
+            <p>For the Createarn team only. We'll email you a link to sign in. Open it in this same browser.</p>
             <label className="ad-login-field">
               <span>Work email</span>
               <input type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />

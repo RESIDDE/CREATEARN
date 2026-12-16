@@ -5,8 +5,8 @@ import { buildSample } from "../data/sample";
 import { checkout, resolveAccount, transfer } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, withAdmin } from "../lib/approvals";
-import { ROLES, can } from "../lib/adminRoles";
-import { insertRow, loadAll, must, saveRow, supabase } from "../lib/supabase";
+import { can, isMain, pageLabel, pagesText } from "../lib/adminRoles";
+import { insertRow, loadAll, must, saveRow, supabase, emailLink } from "../lib/supabase";
 import { linkTikTokAccount, readVideoNumbers } from "../lib/tiktok";
 import { settingsToRow } from "../lib/rows";
 
@@ -29,7 +29,8 @@ const COLLECTIONS = {
   topups: "topups",
   withdrawals: "withdrawals",
   team: "team_members",
-  audit: "audit_log",
+  done: "issues_done",
+  audit: "audit_log", // last, so nothing is logged if the change itself was refused
 };
 /** Fields that only ever exist in the browser. */
 const LOCAL_ONLY = new Set(["userId"]);
@@ -167,7 +168,7 @@ export function StoreProvider({ children, admin = false }) {
     const guard = (perm) => {
       const m = actor();
       if (!m) throw new Error("Sign in as a member of the Createarn team.");
-      if (!can(m.role, perm)) throw new Error(`${ROLES[m.role]?.label || "Your role"} can't do this. Ask an Owner.`);
+      if (!can(m, perm)) throw new Error("You don't have access to do this. Ask the main admin.");
       return m;
     };
     const log = (d, m, action, target, detail = "", amount = null) => ({
@@ -298,7 +299,7 @@ export function StoreProvider({ children, admin = false }) {
         update((d) => ({ ...d, businesses: d.businesses.map((b) => (b.id === id ? { ...b, category } : b)) }));
       },
       setCampaignStatus: (campaignId, status) =>
-        update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status } : c)) })),
+        update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status, pausedAt: status === "paused" ? Date.now() : null } : c)) })),
       /**
        * The business decides on a video submitted to its campaign, within 24 hours. Approving starts
        * the count: the server reads its views until day 7, then checks and pays them (api/tiktok/settle).
@@ -510,7 +511,7 @@ export function StoreProvider({ children, admin = false }) {
             .map(([k, v]) => `${k}: ${c[k] ?? "–"} → ${v}`)
             .join(", ");
           const what = patch.status === "paused" ? "Paused campaign" : patch.status === "active" ? "Resumed campaign" : "Changed campaign";
-          return log({ ...d, campaigns: d.campaigns.map((x) => (x.id === id ? { ...x, ...patch } : x)) }, m, what, { type: "campaign", id, label: c.title }, changes || "No change");
+          return log({ ...d, campaigns: d.campaigns.map((x) => (x.id === id ? { ...x, ...patch, ...(patch.status ? { pausedAt: patch.status === "paused" ? Date.now() : null } : {}) } : x)) }, m, what, { type: "campaign", id, label: c.title }, changes || "No change");
         });
       },
       /** End a campaign and send what's left in its pool back to the business's wallet. */
@@ -560,7 +561,7 @@ export function StoreProvider({ children, admin = false }) {
       },
       /** Suspend or restore a business or creator. Suspended businesses' gigs disappear for creators. */
       adminSuspend: (kind, id, suspended, reason = "") => {
-        const m = guard("accounts");
+        const m = guard(kind);
         update((d) => {
           const x = d[kind].find((y) => y.id === id);
           return log(
@@ -608,7 +609,7 @@ export function StoreProvider({ children, admin = false }) {
        *  restore   back to good standing
        */
       adminModerate: (creatorId, action, reason = "", note = "", score = null) => {
-        const m = guard("accounts");
+        const m = guard("creators");
         if (["flag", "restrict", "suspend"].includes(action) && !reason) throw new Error("Pick a reason.");
         update((d) => {
           const c0 = d.creators.find((x) => x.id === creatorId);
@@ -634,49 +635,53 @@ export function StoreProvider({ children, admin = false }) {
           );
         });
       },
+      /** Something on a page's day-by-day view that has no decision of its own has been dealt with. */
+      adminIssueDone: (page, x, note = "") => {
+        const m = guard(page);
+        const entry = { id: uid("i"), issue: x.id, page, at: Date.now(), byName: m.name || m.email, note };
+        update((d) => log({ ...d, done: [...(d.done || []), entry] }, m, "Marked as done", { type: "issue", id: x.id, label: x.who }, [x.title, note].filter(Boolean).join(" · ")));
+      },
       /* ---------- admin team ---------- */
-      adminInvite: ({ name, email, role }) => {
+      adminAddUser: ({ name, email, pages }) => {
         const m = guard("team");
         const e = (email || "").trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
-        if (!ROLES[role]) throw new Error("Pick a role.");
+        if (!pages.length) throw new Error("Tick at least one page for them.");
         if (ref.current.team.some((x) => x.email.toLowerCase() === e)) throw new Error("That email is already on the team.");
         update((d) =>
           log(
-            { ...d, team: [...d.team, { id: uid("m"), name: (name || "").trim(), email: e, role, status: "invited", addedAt: Date.now() }] },
+            { ...d, team: [...d.team, { id: uid("m"), name: (name || "").trim(), email: e, role: "staff", pages, status: "invited", addedAt: Date.now() }] },
             m,
-            "Invited team member",
+            "Added admin user",
             { type: "member", label: name?.trim() || e },
-            `${e} as ${ROLES[role].label}`,
+            `${e}: ${pages.map(pageLabel).join(", ")}`,
           ),
         );
       },
-      adminSetRole: (id, role) => {
+      /** Change which pages an admin user has. The main admin always has them all. */
+      adminSetPages: (id, pages) => {
         const m = guard("team");
-        const d0 = ref.current;
-        const x = d0.team.find((t) => t.id === id);
-        if (!x || x.role === role) return;
-        if (x.role === "owner" && d0.team.filter((t) => t.role === "owner" && t.status === "active").length === 1)
-          throw new Error("There must always be at least one Owner.");
+        const x = ref.current.team.find((t) => t.id === id);
+        if (!x) return;
+        if (isMain(x)) throw new Error("The main admin always has every page.");
+        if (!pages.length) throw new Error("Tick at least one page, or remove this person.");
         update((d) =>
-          log({ ...d, team: d.team.map((t) => (t.id === id ? { ...t, role } : t)) }, m, "Changed role", { type: "member", id, label: x.name || x.email }, `${ROLES[x.role].label} → ${ROLES[role].label}`),
+          log({ ...d, team: d.team.map((t) => (t.id === id ? { ...t, pages } : t)) }, m, "Changed pages", { type: "member", id, label: x.name || x.email }, `${pagesText(x)} → ${pages.map(pageLabel).join(", ")}`),
         );
       },
       adminRemoveMember: (id) => {
         const m = guard("team");
-        const d0 = ref.current;
-        const x = d0.team.find((t) => t.id === id);
+        const x = ref.current.team.find((t) => t.id === id);
         if (!x) return;
-        if (id === m?.id) throw new Error("You can't remove yourself.");
-        if (x.role === "owner" && d0.team.filter((t) => t.role === "owner").length === 1) throw new Error("There must always be at least one Owner.");
-        update((d) => log({ ...d, team: d.team.filter((t) => t.id !== id) }, m, "Removed team member", { type: "member", label: x.name || x.email }, ROLES[x.role].label));
+        if (isMain(x)) throw new Error("The main admin can't be removed.");
+        update((d) => log({ ...d, team: d.team.filter((t) => t.id !== id) }, m, "Removed admin user", { type: "member", label: x.name || x.email }, pagesText(x)));
       },
       /* ---------- admin sign-in ---------- */
       /** Email a sign-in link. Admin powers need this (a password session never counts as admin). */
       adminSendLink: async (email) => {
         const e = (email || "").trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error("Enter a valid email address.");
-        must(await supabase.auth.signInWithOtp({ email: e, options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: true } }));
+        await emailLink(e, { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: true });
       },
       /** After the link: join the team if this email was invited. */
       adminClaim: async () => {

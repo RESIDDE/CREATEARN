@@ -52,6 +52,7 @@ export function ledger(db) {
       who: biz(camp(f.campaignId)?.businessId),
       what: `${f.source === "wallet" ? "Moved from wallet into" : "Paid with Paystack into"} “${camp(f.campaignId)?.title || "campaign"}”`,
       ref: f.reference,
+      source: f.source,
       amount: f.amount,
     })),
     ...db.withdrawals.map((w) => ({

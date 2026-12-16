@@ -92,8 +92,12 @@ export function StepForm({ fields, values, onChange, finish, onFinish, errorStep
             aria-invalid={!!err || undefined}
           />
           {isPw && (
-            <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}>
-              {show ? "Hide" : "Show"}
+            <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} title={show ? "Hide password" : "Show password"}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                {show && <path d="M4 4l16 16" />}
+              </svg>
             </button>
           )}
         </span>

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
 import { MoneyInput } from "../components/MoneyInput";
@@ -6,6 +6,8 @@ import { categoryLabel } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
 import { campaignMoney } from "../lib/payouts";
 import { businessRow, creatorRow } from "./adminData";
+import { businessIssues, creatorIssues } from "./dayIssues";
+import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
 import { AccountCheck, RiskPill, StandingPill } from "./AccountCheck";
 import { AdminHead, AdminVideoTable, ConfirmBtn, ExportBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 
@@ -14,7 +16,7 @@ const matches = (needle, ...xs) => !needle || xs.some((x) => (x || "").toLowerCa
 function SuspendBtn({ kind, x }) {
   const { adminSuspend, toast } = useStore();
   const { can } = useAdmin();
-  if (!can("accounts")) return <NoAccess>Only Support and Owners can suspend accounts.</NoAccess>;
+  if (!can(kind)) return <NoAccess>You can't suspend accounts.</NoAccess>;
   return x.suspended ? (
     <button
       type="button"
@@ -61,7 +63,7 @@ function WalletAdjust({ b, balance }) {
       <h3>Wallet · {naira(balance)}</h3>
       <p>The note shows on the business's wallet statement.</p>
       {!can("money") ? (
-        <NoAccess>Only Finance and Owners can change wallets.</NoAccess>
+        <NoAccess>You need the Money page to change wallets.</NoAccess>
       ) : (
         <>
       <div className="ad-inline">
@@ -94,6 +96,58 @@ function useJump(params, setQ, setTab, setOpen) {
   }, [params?.q, params?.open, params?.tab]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** A business's money, campaigns, wallet and account controls. */
+function BusinessDetail({ r, go }) {
+  const { db } = useStore();
+  return (
+    <>
+      <dl className="ad-kv">
+        <div>
+          <dt>Paid in with Paystack</dt>
+          <dd>{naira(r.paidIn)}</dd>
+        </div>
+        <div>
+          <dt>Refunds and credits</dt>
+          <dd>{naira(r.credits)}</dd>
+        </div>
+        <div>
+          <dt>Paid to creators</dt>
+          <dd>{naira(r.spent)}</dd>
+        </div>
+        <div>
+          <dt>Fees paid</dt>
+          <dd>{naira(r.fees)}</dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{r.b.phone || "–"}</dd>
+        </div>
+      </dl>
+      {r.camps.length > 0 && (
+        <ul className="ad-feed">
+          {r.camps.map((c) => (
+            <li key={c.id}>
+              <i className={c.status === "active" ? "ok" : c.status === "draft" ? "wait" : ""} aria-hidden="true" />
+              <span>
+                <button type="button" className="ad-link btnlike" onClick={() => go("a-campaign", { id: c.id })}>
+                  {c.title}
+                </button>
+                <small>{naira(campaignMoney(c, db.subs).left)} left in the pool</small>
+              </span>
+              <CampaignChip status={c.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <WalletAdjust b={r.b} balance={r.balance} />
+      <div className="ad-acts">
+        <SuspendBtn kind="businesses" x={r.b} />
+        {!r.b.suspended && <span className="ad-note">Suspending hides all their gigs and locks them out.</span>}
+      </div>
+    </>
+  );
+}
+
 export function AdminBusinesses({ go, params }) {
   const { db } = useStore();
   const [q, setQ] = useState(params?.q || "");
@@ -101,8 +155,10 @@ export function AdminBusinesses({ go, params }) {
   const [open, setOpen] = useState(params?.open || null);
   useJump(params, setQ, setTab, setOpen);
   const needle = q.trim().toLowerCase();
-  const rows = db.businesses
-    .map((b) => businessRow(db, b))
+  const [view, setView] = useDayView(params);
+  const all = useMemo(() => db.businesses.map((b) => businessRow(db, b)), [db]);
+  const issues = useMemo(() => all.flatMap((r) => businessIssues(db, r)), [all, db]);
+  const rows = all
     .filter((r) => (tab === "all" ? true : tab === "suspended" ? r.b.suspended : r.live > 0))
     .filter((r) => matches(needle, r.b.name, r.b.email, r.b.area));
   const [items, pager] = usePages(rows, 10, tab + needle);
@@ -110,8 +166,15 @@ export function AdminBusinesses({ go, params }) {
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Businesses" title="Businesses">
-        Every business, its wallet and its campaigns. Credit or debit a wallet, or suspend a business to hide all its gigs.
+        {view === "days"
+          ? "What came up with businesses each day: videos they left unanswered, money sitting in wallets, and new ones who haven't started."
+          : "Every business, its wallet and its campaigns. Credit or debit a wallet, or suspend a business to hide all its gigs."}
       </AdminHead>
+      <ViewTabs view={view} setView={setView} all={["All businesses", all.length]} />
+      {view === "days" ? (
+        <DayBoard page="businesses" noun="Business" issues={issues} search="Search by business" detail={(x) => <BusinessDetail r={x.row} go={go} />} />
+      ) : (
+      <>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by name, email or area" />
         <Tabs
@@ -162,49 +225,7 @@ export function AdminBusinesses({ go, params }) {
                         <tr className="detail">
                           <td colSpan={5}>
                             <div className="ad-detail">
-                              <dl className="ad-kv">
-                                <div>
-                                  <dt>Paid in with Paystack</dt>
-                                  <dd>{naira(r.paidIn)}</dd>
-                                </div>
-                                <div>
-                                  <dt>Refunds and credits</dt>
-                                  <dd>{naira(r.credits)}</dd>
-                                </div>
-                                <div>
-                                  <dt>Paid to creators</dt>
-                                  <dd>{naira(r.spent)}</dd>
-                                </div>
-                                <div>
-                                  <dt>Fees paid</dt>
-                                  <dd>{naira(r.fees)}</dd>
-                                </div>
-                                <div>
-                                  <dt>Phone</dt>
-                                  <dd>{r.b.phone || "–"}</dd>
-                                </div>
-                              </dl>
-                              {r.camps.length > 0 && (
-                                <ul className="ad-feed">
-                                  {r.camps.map((c) => (
-                                    <li key={c.id}>
-                                      <i className={c.status === "active" ? "ok" : c.status === "draft" ? "wait" : ""} aria-hidden="true" />
-                                      <span>
-                                        <button type="button" className="ad-link btnlike" onClick={() => go("a-campaign", { id: c.id })}>
-                                          {c.title}
-                                        </button>
-                                        <small>{naira(campaignMoney(c, db.subs).left)} left in the pool</small>
-                                      </span>
-                                      <CampaignChip status={c.status} />
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                              <WalletAdjust b={r.b} balance={r.balance} />
-                              <div className="ad-acts">
-                                <SuspendBtn kind="businesses" x={r.b} />
-                                {!r.b.suspended && <span className="ad-note">Suspending hides all their gigs and locks them out.</span>}
-                              </div>
+                              <BusinessDetail r={r} go={go} />
                             </div>
                           </td>
                         </tr>
@@ -220,7 +241,37 @@ export function AdminBusinesses({ go, params }) {
       ) : (
         <p className="gf-none">No businesses match.</p>
       )}
+      </>
+      )}
     </div>
+  );
+}
+
+/** Contact, location and bank of a creator, as quiet pairs. */
+function CreatorFacts({ r }) {
+  return (
+    <dl className="ad-kv">
+      <div>
+        <dt>Email</dt>
+        <dd>{r.cr.email || "–"}</dd>
+      </div>
+      <div>
+        <dt>Location</dt>
+        <dd>{r.cr.state || r.cr.city || "–"}</dd>
+      </div>
+      <div>
+        <dt>Withdrawn</dt>
+        <dd>{naira(r.withdrawn)}</dd>
+      </div>
+      <div>
+        <dt>Bank</dt>
+        <dd>{r.cr.bank ? `${r.cr.bank.bank} ····${String(r.cr.bank.accountNumber || "").slice(-4)}` : "Not added"}</dd>
+      </div>
+      <div>
+        <dt>Next release</dt>
+        <dd>{r.nextRelease ? shortDate(r.nextRelease) : "–"}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -230,8 +281,10 @@ export function AdminCreators({ params }) {
   const [tab, setTab] = useState(params?.tab || "all");
   const [open, setOpen] = useState(params?.open || null);
   useJump(params, setQ, setTab, setOpen);
+  const [view, setView] = useDayView(params);
   const needle = q.trim().toLowerCase();
-  const all = db.creators.map((cr) => creatorRow(db, cr));
+  const all = useMemo(() => db.creators.map((cr) => creatorRow(db, cr)), [db]);
+  const issues = useMemo(() => all.flatMap((r) => creatorIssues(db, r)), [all, db]);
   const TABS = [
     ["all", "All", () => true],
     ["look", "Needs a look", (r) => r.look],
@@ -250,8 +303,26 @@ export function AdminCreators({ params }) {
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Creators" title="Creators">
-        Every creator, what they've earned, and an account check for bought followers, views or likes. Flag, restrict or suspend anyone gaming the system.
+        {view === "days"
+          ? "What came up with creators each day: videos to decide, flagged videos, risky accounts and failed transfers. Clear today's, or go back to any other day."
+          : "Every creator, what they've earned, and an account check for bought followers, views or likes. Flag, restrict or suspend anyone gaming the system."}
       </AdminHead>
+      <ViewTabs view={view} setView={setView} all={["All creators", all.length]} />
+      {view === "days" ? (
+        <DayBoard
+          page="creators"
+          noun="Creator"
+          issues={issues}
+          search="Search by creator or campaign"
+          detail={({ row: r }) => (
+            <>
+              <CreatorFacts r={r} />
+              <AccountCheck cr={r.cr} risk={r.risk} />
+            </>
+          )}
+        />
+      ) : (
+      <>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by name, email, state or handle" />
         <Tabs
@@ -306,28 +377,7 @@ export function AdminCreators({ params }) {
                         <tr className="detail">
                           <td colSpan={7}>
                             <div className="ad-detail">
-                              <dl className="ad-kv">
-                                <div>
-                                  <dt>Email</dt>
-                                  <dd>{r.cr.email || "–"}</dd>
-                                </div>
-                                <div>
-                                  <dt>Location</dt>
-                                  <dd>{r.cr.state || r.cr.city || "–"}</dd>
-                                </div>
-                                <div>
-                                  <dt>Withdrawn</dt>
-                                  <dd>{naira(r.withdrawn)}</dd>
-                                </div>
-                                <div>
-                                  <dt>Bank</dt>
-                                  <dd>{r.cr.bank ? `${r.cr.bank.bank} ····${String(r.cr.bank.accountNumber || "").slice(-4)}` : "Not added"}</dd>
-                                </div>
-                                <div>
-                                  <dt>Next release</dt>
-                                  <dd>{r.nextRelease ? shortDate(r.nextRelease) : "–"}</dd>
-                                </div>
-                              </dl>
+                              <CreatorFacts r={r} />
                               <AccountCheck cr={r.cr} risk={r.risk} />
                               <AdminVideoTable subs={r.subs.slice().sort((a, b) => b.submittedAt - a.submittedAt)} empty="No videos yet." />
                             </div>
@@ -344,6 +394,8 @@ export function AdminCreators({ params }) {
         </>
       ) : (
         <p className="gf-none">No creators match.</p>
+      )}
+      </>
       )}
     </div>
   );

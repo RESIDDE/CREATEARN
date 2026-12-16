@@ -36,8 +36,9 @@ export const TABLES = {
   fundings: { cols: ["id", "campaign_id", "amount", "at", "reference", "source"] },
   topups: { cols: ["id", "business_id", "campaign_id", "amount", "fee", "at", "reference", "kind", "note"] },
   withdrawals: { cols: ["id", "creator_id", "amount", "at", "reference", "status"] },
-  team_members: { cols: ["id", "user_id", "name", "email", "role", "status", "added_at"] },
+  team_members: { cols: ["id", "user_id", "name", "email", "role", "pages", "status", "added_at"] },
   audit_log: { cols: ["id", "at", "by_member", "by_name", "role", "action", "target", "detail", "amount"] },
+  issues_done: { cols: ["id", "issue", "page", "at", "by_name", "note"] },
 };
 
 export const snake = (k) => RENAME[k] || k.replace(/[A-Z]/g, (m) => "_" + m.toLowerCase());

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { naira } from "../lib/format";
 import { ledger } from "./adminData";
+import { can } from "../lib/adminRoles";
 
 const PAGES = [
   ["overview", "Overview"],
@@ -34,7 +35,9 @@ export function AdminSearch({ open, onClose, go }) {
     const n = q.trim().toLowerCase();
     const has = (...xs) => xs.some((x) => (x || "").toString().toLowerCase().includes(n));
     const out = [];
-    const push = (group, items, max = 5) => items.slice(0, max).forEach((x) => out.push({ group, ...x }));
+    const me = db.team?.find((m) => m.id === db.adminAs);
+    const mine = (r) => can(me, r.page === "a-campaign" ? "campaigns" : r.page);
+    const push = (group, items, max = 5) => items.filter(mine).slice(0, max).forEach((x) => out.push({ group, ...x }));
     push(
       "Pages",
       PAGES.filter(([, l]) => !n || has(l)).map(([page, label, params]) => ({ key: "p" + page, label, sub: "Go to page", page, params: params || {} })),

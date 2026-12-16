@@ -5,27 +5,26 @@ import { SubChip } from "../components/Chips";
 import { compact, naira, round1, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
-import { ROLES, can as roleCan } from "../lib/adminRoles";
+import { can as memberCan } from "../lib/adminRoles";
 import "../creators/dash.css";
 import "./admin.css";
 
-/** The team member using the admin, and what their role allows. */
+/** The team member using the admin, and the pages they have. */
 export function useAdmin() {
   const { db } = useStore();
   const me = db.team?.find((m) => m.id === db.adminAs) || { id: null, name: "Admin", role: null };
-  return { me, role: me.role, roleLabel: ROLES[me.role]?.label || "Admin", can: (perm) => roleCan(me.role, perm) };
+  return { me, can: (page) => memberCan(me, page) };
 }
 
-/** Shown in place of controls the current role can't use. */
-export function NoAccess({ children = "Your role can't change this." }) {
-  const { roleLabel } = useAdmin();
+/** Shown in place of controls this admin user can't use. */
+export function NoAccess({ children = "You can't change this." }) {
   return (
     <span className="ad-noaccess">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <rect x="5" y="11" width="14" height="9" rx="2" />
         <path d="M8 11V8a4 4 0 0 1 8 0v3" />
       </svg>
-      {children} <small>({roleLabel})</small>
+      {children}
     </span>
   );
 }
@@ -177,7 +176,7 @@ export function VideoActions({ s }) {
   if (!can("videos"))
     return (
       <div className="ad-acts">
-        <NoAccess>Only Reviewers and Owners can decide on videos.</NoAccess>
+        <NoAccess>You need the Videos page to decide on videos.</NoAccess>
         <a className="ad-link" href={s.url} target="_blank" rel="noreferrer">
           Open video ↗
         </a>
@@ -236,9 +235,9 @@ export function VideoActions({ s }) {
 const creatorName = (db, s) => db.creators.find((c) => c.id === s.creatorId)?.name || "the creator";
 
 /** Every video in a list, each row opening into its check and the admin's actions. */
-export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos here." }) {
+export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos here.", startOpen = false }) {
   const { db } = useStore();
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(startOpen ? subs[0]?.id : null);
   const [items, pager] = usePages(subs, 12, subs.length);
   if (!subs.length) return <p className="gf-none">{empty}</p>;
   const cols = showCampaign ? 8 : 7;

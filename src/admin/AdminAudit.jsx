@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { ROLES } from "../lib/adminRoles";
+import { roleLabel } from "../lib/adminRoles";
 import { naira } from "../lib/format";
 import { AdminHead, ExportBtn, Search, Tabs, usePages } from "./parts";
 
@@ -8,6 +8,7 @@ const groupOf = (e) => {
   const t = e.target?.type;
   if (t === "video") return "videos";
   if (t === "campaign") return "campaigns";
+  if (t === "issue") return "issues";
   if (t === "member" || t === "settings") return "team";
   if (/wallet|transfer/i.test(e.action)) return "money";
   return "accounts";
@@ -18,6 +19,7 @@ const GROUPS = [
   ["campaigns", "Campaigns"],
   ["money", "Money"],
   ["accounts", "Accounts"],
+  ["issues", "Marked as done"],
   ["team", "Team & settings"],
 ];
 const when = (t) => new Date(t).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -49,7 +51,7 @@ export function AdminAudit() {
             cols={[
               ["When", (e) => new Date(e.at).toISOString()],
               ["Who", (e) => e.byName],
-              ["Role", (e) => ROLES[e.role]?.label || ""],
+              ["Role", (e) => roleLabel(e.role)],
               ["Action", (e) => e.action],
               ["On", (e) => e.target?.label || ""],
               ["Details", (e) => e.detail || ""],
@@ -95,7 +97,7 @@ export function AdminAudit() {
                     <td className="ad-nowrap">{when(e.at)}</td>
                     <td>
                       <b>{e.byName}</b>
-                      {e.role && <div className="mute small">{ROLES[e.role]?.label}</div>}
+                      {e.role && <div className="mute small">{roleLabel(e.role)}</div>}
                     </td>
                     <td>
                       <span className={"ad-act " + groupOf(e)}>{e.action}</span>

@@ -167,19 +167,35 @@
   display: block;
 }
 .au-pw input {
-  padding-right: 68px;
+  padding-right: 54px;
 }
 .au-pw button {
   position: absolute;
-  right: 8px;
+  right: 4px;
   top: 50%;
   translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 0;
+  border-radius: 10px;
   background: none;
   color: var(--au-dim);
-  font: 500 13px Inter, sans-serif;
-  padding: 6px 8px;
   cursor: pointer;
+}
+.au-pw button:focus-visible {
+  outline: 2px solid #ffffff99;
+  outline-offset: -4px;
+}
+.au-pw svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .au-pw button:hover {
   color: #fff;

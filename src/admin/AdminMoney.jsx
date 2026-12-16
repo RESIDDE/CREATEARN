@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { naira, shortDate } from "../lib/format";
-import { ledger, platformTotals, revenue } from "./adminData";
+import { ledger, platformTotals, revenue, riskyCreators } from "./adminData";
+import { moneyIssues } from "./dayIssues";
+import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
 import { AdminHead, ConfirmBtn, ExportBtn, Search, Tabs, useAdmin, usePages } from "./parts";
 import { Kpi, MoneyChart, RevenueChart } from "./charts";
 
@@ -16,15 +18,76 @@ const TYPES = [
 ];
 const LABEL = { topup: "Top-up", funding: "Funding", withdrawal: "Withdrawal", refund: "Refund", adjust: "Adjustment", failed: "Failed transfer" };
 
+/** The bank sent it back: put the money in the creator's wallet again. */
+function MarkFailed({ l }) {
+  const { adminFailWithdrawal, toast } = useStore();
+  const { can } = useAdmin();
+  if (l.type !== "withdrawal" || !can("money")) return null;
+  return (
+    <ConfirmBtn
+      className="cd-btn sm ghost"
+      confirm="Mark failed?"
+      onConfirm={() => {
+        adminFailWithdrawal(l.id);
+        toast(`${naira(-l.amount)} is back in ${l.who}'s wallet.`);
+      }}
+    >
+      Mark failed
+    </ConfirmBtn>
+  );
+}
+
+/** What went in and out on the days picked. */
+const inAndOut = (list) => {
+  const sum = (test) => list.filter((x) => test(x.row)).reduce((a, x) => a + Math.abs(x.amount), 0);
+  // Moving wallet money into a campaign isn't new money.
+  return `${naira(sum((l) => l.type === "topup" || (l.type === "funding" && l.source !== "wallet")))} paid in by businesses · ${naira(sum((l) => l.type === "withdrawal"))} withdrawn by creators`;
+};
+
+/** One movement, opened from the day view. */
+function MoneyDetail({ l }) {
+  const { db } = useStore();
+  const bank = l.withdrawal && db.creators.find((c) => c.id === l.withdrawal.creatorId)?.bank;
+  return (
+    <>
+      <dl className="ad-kv">
+        <div>
+          <dt>Type</dt>
+          <dd>{LABEL[l.type]}</dd>
+        </div>
+        <div>
+          <dt>Amount</dt>
+          <dd>{naira(Math.abs(l.amount))}</dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd>{l.ref || "–"}</dd>
+        </div>
+        {l.withdrawal && (
+          <div>
+            <dt>Bank</dt>
+            <dd>{bank ? `${bank.bank} ····${String(bank.accountNumber || "").slice(-4)}` : "Not added"}</dd>
+          </div>
+        )}
+      </dl>
+      <MarkFailed l={l} />
+    </>
+  );
+}
+
 /** Every naira that moved on the platform. */
 export function AdminMoney({ go, params = {} }) {
-  const { db, adminFailWithdrawal, toast } = useStore();
-  const { can } = useAdmin();
+  const { db } = useStore();
   const t = platformTotals(db);
   const rev = revenue(db);
   const vsLast = rev.lastMonth ? Math.round(((rev.thisMonth - rev.lastMonth) / rev.lastMonth) * 100) : null;
   const monthName = new Date().toLocaleDateString("en-NG", { month: "long" });
-  const all = ledger(db);
+  const [view, setView] = useDayView(params);
+  const all = useMemo(() => ledger(db), [db]);
+  const issues = useMemo(() => {
+    const doubts = db.creators.filter((c) => c.suspended || c.standing).map((c) => c.id);
+    return moneyIssues(db, all, new Set([...doubts, ...riskyCreators(db).map((r) => r.cr.id)]));
+  }, [db, all]);
   const [type, setType] = useState("all");
   const [q, setQ] = useState(params.q || "");
   useEffect(() => {
@@ -40,7 +103,7 @@ export function AdminMoney({ go, params = {} }) {
         label="Admin · Money"
         title="Money"
         actions={
-          <ExportBtn
+          view === "all" && <ExportBtn
             filename={`createarn-money-${new Date().toISOString().slice(0, 10)}.csv`}
             rows={list}
             cols={[
@@ -54,8 +117,15 @@ export function AdminMoney({ go, params = {} }) {
           />
         }
       >
-        What Createarn has earned, the money it's holding for businesses and creators, and every top-up, funding, refund and withdrawal.
+        {view === "days"
+          ? "Money in and out each day, with the failed transfers and withdrawals someone needs to check."
+          : "What Createarn has earned, the money it's holding for businesses and creators, and every top-up, funding, refund and withdrawal."}
       </AdminHead>
+      <ViewTabs view={view} setView={setView} all={["Totals and all movements"]} />
+      {view === "days" ? (
+        <DayBoard page="money" noun="Who" issues={issues} search="Search by name or reference" sum={inAndOut} detail={(x) => <MoneyDetail l={x.row} />} />
+      ) : (
+      <>
       <section className="ad-rev" aria-labelledby="rev-h">
         <div className="ad-rev-hero">
           <span className="ad-rev-label" id="rev-h">
@@ -159,18 +229,7 @@ export function AdminMoney({ go, params = {} }) {
                       {naira(Math.abs(l.amount))}
                     </td>
                     <td className="r">
-                      {l.type === "withdrawal" && can("money") && (
-                        <ConfirmBtn
-                          className="cd-btn sm ghost"
-                          confirm="Mark failed?"
-                          onConfirm={() => {
-                            adminFailWithdrawal(l.id);
-                            toast(`${naira(-l.amount)} is back in ${l.who}'s wallet.`);
-                          }}
-                        >
-                          Mark failed
-                        </ConfirmBtn>
-                      )}
+                      <MarkFailed l={l} />
                     </td>
                   </tr>
                 ))}
@@ -181,6 +240,8 @@ export function AdminMoney({ go, params = {} }) {
         </>
       ) : (
         <p className="gf-none">Nothing here.</p>
+      )}
+      </>
       )}
     </div>
   );

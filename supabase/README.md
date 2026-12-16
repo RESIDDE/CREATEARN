@@ -19,11 +19,15 @@ Project: **createarn** (`xnflmjovcxfdlfnbnfix`, eu-west-1). The app reads `VITE_
 | Anyone | settings, businesses, live campaigns | — |
 | Creator | all creators' public profiles, own videos, own private details and withdrawals | own profile, bank, videos (always start unpaid), `withdraw()` |
 | Business | own private details, videos and fundings on own campaigns, own wallet | own profile, campaigns (drafts at platform fee), `top_up_wallet()`, `fund_campaign()`, `decide_video()` |
-| Admin team | everything | by role: videos, campaigns, accounts, money, settings, team |
+| Main admin | everything | everything, plus adding admin users and choosing their pages |
+| Admin users | what their pages show (bank details, wallets and the audit log need the right page) | by page: videos, campaigns, creators, businesses, money, settings |
 
 Admin powers need a session signed in with an **emailed link**, and the session's email must match
 the team list. A password session never counts as admin, because while email
 confirmation is off anyone could sign up with a team member's address.
+
+There is one main admin (role `owner`), who can't be changed or removed from the app. Everyone else is an
+admin user with a list of pages. The rules are in `migrations/20261216170000_main_admin_and_pages.sql`.
 
 ## Test accounts (made by the end-to-end test, 14–15 Dec 2026)
 
@@ -78,7 +82,7 @@ The rules are in `migrations/20261216120000_fair_approval.sql` and `src/lib/appr
 4. On day 7 the view check runs on the server and `settle_video()` pays the real views, ready to
    withdraw. Borderline checks, and videos TikTok won't give numbers for, go to the team.
 
-Emails to the team go to active owners and reviewers, so each must have logged in to the admin app once.
+Emails to the team go to the main admin and to admin users with the Videos page, once they've signed in to the admin app.
 
 ## Emails
 
@@ -105,3 +109,9 @@ Sent with Resend from two edge functions. The key is a Supabase secret, kept loc
 - Payments are still simulated (`src/lib/paystack.js`): wallet top-ups and Paystack funding accept
   any reference. Replace them with Paystack checkout and a webhook in an edge function.
 - Delete the sample data and the test accounts above.
+
+## The admin's day-by-day pages
+
+Videos, Campaigns, Creators, Businesses and Money open on one day at a time: what came up, what's to do and
+what's done. The rules for what counts are in `src/admin/dayIssues.js`. Issues with no decision of their own
+are marked as done by hand and kept in `issues_done` (`migrations/20261216190000_issues_done.sql`).

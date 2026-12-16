@@ -17,10 +17,25 @@ export function friendly(error) {
   if (/Invalid login credentials/i.test(m)) return "That email and password don't match. Try again, or create an account.";
   if (/User already registered/i.test(m)) return "An account already uses that email. Log in instead.";
   if (error.code === "otp_expired") return "That code is wrong or has expired. Check it, or ask for a new one.";
-  if (/^over_(email_send|request)_rate_limit$/.test(error.code || "")) return "Too many tries just now. Wait a minute, then try again.";
+  const secs = m.match(/after (\d+) seconds?/i)?.[1];
+  if (secs) return `We just sent you an email. Check your inbox, or ask for another in ${secs} seconds.`;
+  if (error.code === "over_email_send_rate_limit") return "Too many emails have gone out this hour. Use the last one we sent you, or try again in about 30 minutes.";
+  if (error.code === "over_request_rate_limit") return "Too many tries just now. Wait a minute, then try again.";
   if (/Password should be at least/i.test(m)) return "Use a password of at least 8 characters.";
   if (/row-level security/i.test(m)) return "You don't have permission to do that.";
   return m;
+}
+
+/**
+ * Ask Supabase for an emailed link without spoiling one that's already in the inbox: when a request
+ * is refused (asked too soon), supabase-js throws away the key the earlier link needs. Put it back.
+ */
+export async function emailLink(email, options) {
+  const keys = () => Object.keys(localStorage).filter((k) => k.includes("code-verifier"));
+  const before = keys().map((k) => [k, localStorage.getItem(k)]);
+  const res = await supabase.auth.signInWithOtp({ email, options });
+  if (res.error) before.forEach(([k, v]) => localStorage.setItem(k, v));
+  return must(res);
 }
 
 /** Throw a friendly error if a Supabase call failed, else return its data. */
@@ -46,7 +61,7 @@ export async function loadAll({ admin = false } = {}) {
     all(supabase.from("businesses").select("*")),
     all(supabase.from("campaigns").select("*")),
   ]);
-  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [];
+  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [];
   if (user) {
     [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team] = await Promise.all([
       all(supabase.from("creators").select("*")),
@@ -59,6 +74,11 @@ export async function loadAll({ admin = false } = {}) {
       all(supabase.from("team_members").select("*")),
     ]);
     if (admin) audit = await all(supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(5000));
+    if (admin) {
+      // Until migration 20261216190000 is pushed there's no such table: show everything as not done.
+      const res = await supabase.from("issues_done").select("*");
+      done = res.error?.code === "PGRST205" ? [] : must(res);
+    }
   }
   const bp = new Map(bizPriv.map((r) => [r.business_id, r]));
   const cp = new Map(crPriv.map((r) => [r.creator_id, r]));
@@ -75,6 +95,7 @@ export async function loadAll({ admin = false } = {}) {
     withdrawals: withdrawals.map((r) => fromRow(r)).sort(byTime("at")),
     team: team.map((r) => fromRow(r)),
     audit: audit.map((r) => fromRow(r)),
+    done: done.map((r) => fromRow(r)),
     user: user ? { id: user.id, email: user.email } : null,
     session: { role: null, id: null },
     adminAs: null,
