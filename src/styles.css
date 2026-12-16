@@ -512,10 +512,10 @@ table.sum td {
   .stack td:empty {
     display: none;
   }
-  .stack tr.detail td {
+  .stack tr.detail > td {
     padding-inline-start: 0;
   }
-  .stack tr.detail td::before {
+  .stack tr.detail > td::before {
     display: none;
   }
 }

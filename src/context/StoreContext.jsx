@@ -447,6 +447,19 @@ export function StoreProvider({ children, admin = false }) {
         const res = await transfer({ amount: Math.floor(w.available), bankAccount: me.bank });
         return enqueue(async () => must(await supabase.rpc("withdraw", { p_reference: res.reference })), silent);
       },
+      /* ---------- complaints ---------- */
+      /** A creator or business writes to the team. The database checks and saves it; returns its id. */
+      openComplaint: ({ kind, topic, text, campaign, submission }) =>
+        enqueue(async () => must(await supabase.rpc("open_complaint", { p_kind: kind, p_topic: topic, p_text: text, p_campaign: campaign || null, p_submission: submission || null }))),
+      addToComplaint: (id, text) => enqueue(async () => must(await supabase.rpc("add_to_complaint", { p_id: id, p_text: text }))),
+      settleComplaint: (id) => enqueue(async () => must(await supabase.rpc("settle_complaint", { p_id: id }))),
+      /** They've read our reply. Not worth an error if it fails: it just stays marked as new. */
+      seeComplaint: (id) => enqueue(async () => must(await supabase.rpc("see_complaint", { p_id: id })), silent).catch(() => {}),
+      /** The team replies and/or closes it. The database logs it and emails them. */
+      answerComplaint: (id, text, close) => {
+        guard("complaints");
+        return enqueue(async () => must(await supabase.rpc("answer_complaint", { p_id: id, p_text: text || null, p_close: !!close })));
+      },
       /* ---------- admin ---------- */
       /**
        * One video, any status:

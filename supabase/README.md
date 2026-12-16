@@ -20,7 +20,7 @@ Project: **createarn** (`xnflmjovcxfdlfnbnfix`, eu-west-1). The app reads `VITE_
 | Creator | all creators' public profiles, own videos, own private details and withdrawals | own profile, bank, videos (always start unpaid), `withdraw()` |
 | Business | own private details, videos and fundings on own campaigns, own wallet | own profile, campaigns (drafts at platform fee), `top_up_wallet()`, `fund_campaign()`, `decide_video()` |
 | Main admin | everything | everything, plus adding admin users and choosing their pages |
-| Admin users | what their pages show (bank details, wallets and the audit log need the right page) | by page: videos, campaigns, creators, businesses, money, settings |
+| Admin users | what their pages show (bank details, wallets and the audit log need the right page) | by page: videos, campaigns, creators, businesses, money, complaints, settings |
 
 Admin powers need a session signed in with an **emailed link**, and the session's email must match
 the team list. A password session never counts as admin, because while email
@@ -109,6 +109,20 @@ Sent with Resend from two edge functions. The key is a Supabase secret, kept loc
 - Payments are still simulated (`src/lib/paystack.js`): wallet top-ups and Paystack funding accept
   any reference. Replace them with Paystack checkout and a webhook in an edge function.
 - Delete the sample data and the test accounts above.
+
+## Who logged in, and who did what
+
+The admin app calls `admin_checkin()` when it opens. It writes "Logged in" (once for each log-in) or "Opened the
+admin" (once a day) to `audit_log`. Who and when always come from the server
+(`migrations/20261216200000_admin_logins.sql`). The Audit log page shows it a day at a time.
+
+## Complaints
+
+Creators and businesses write to the team from Help (the list they pick from is in `src/lib/complaints.js`),
+and the team answers on the admin's Complaints page. Suspended accounts can still write. Everything goes
+through the functions in `migrations/20261216210000_complaints.sql`. The team gets an email when someone starts
+waiting for a reply. The person who wrote gets an automatic "we've received it" (in the conversation and by
+email, `migrations/20261216220000_complaint_received.sql`), then an email with each reply.
 
 ## The admin's day-by-day pages
 

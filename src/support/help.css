@@ -1,0 +1,228 @@
+/* Help: writing to the team. The message thread is used in the admin too, so it takes its colours from there when inside it. */
+.hp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.hp-cols.one {
+  grid-template-columns: minmax(0, 720px);
+}
+.hp-mine {
+  order: 2;
+}
+.hp ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hp-topics li,
+.hp-mine button {
+  border: 1px solid var(--cd-line);
+  border-radius: 16px;
+  background: var(--cd-tile);
+}
+.hp-topics li.on {
+  border-color: #e7fbb866;
+}
+.hp-topic,
+.hp-mine button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  color: #fff;
+  font: 500 15px/1.35 Inter, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.hp-topic {
+  border: 0;
+  border-radius: 16px;
+  background: none;
+}
+.hp-topic:hover,
+.hp-mine button:hover {
+  background: #ffffff0a;
+}
+.hp-topic svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--cd-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.2s ease;
+}
+.hp-topics .on svg {
+  rotate: 180deg;
+}
+.hp form {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.hp-topics form {
+  padding: 2px 16px 18px;
+}
+.hp form label {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+}
+.hp form label small {
+  font-weight: 400;
+  color: var(--cd-dim);
+}
+.hp textarea {
+  resize: vertical;
+}
+.hp :focus-visible {
+  outline: 2px solid #e7fbb8aa;
+  outline-offset: 0;
+}
+.hp .cd-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.hp-tip {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #e7fbb814;
+  color: #e3f0c4;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hp-mine button > span:first-child {
+  min-width: 0;
+}
+.hp-mine b {
+  font-weight: 600;
+}
+.hp-mine small {
+  display: block;
+  margin-top: 3px;
+  color: var(--cd-dim);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-state {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #ffffff12;
+  color: #d9d8d4;
+  font: 600 12px Inter, sans-serif;
+  white-space: nowrap;
+}
+.hp-state.waiting {
+  background: #f7a82324;
+  color: #f9c46c;
+}
+.hp-state.new {
+  background: #e7fbb8;
+  color: #111;
+}
+.hp-talk {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+}
+.hp-talk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hp-talk-head h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #fff;
+}
+.hp-talk-head p,
+.hp-talk > p {
+  margin: 4px 0 0;
+}
+.hp-back {
+  justify-self: start;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--cd-dim);
+  font: 500 14px Inter, sans-serif;
+  cursor: pointer;
+}
+.hp-back:hover {
+  color: #fff;
+}
+.hp-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hp-thread li {
+  max-width: min(85%, 60ch);
+  justify-self: start;
+}
+.hp-thread li.mine {
+  justify-self: end;
+}
+.hp-thread small {
+  display: block;
+  margin: 0 4px 4px;
+  color: var(--cd-dim);
+  font-size: 12px;
+}
+.hp-thread .mine small {
+  text-align: right;
+}
+.hp-thread p {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--cd-line);
+  border-radius: 4px 16px 16px 16px;
+  background: var(--cd-tile);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hp-thread .mine p {
+  border-color: #e7fbb8;
+  border-radius: 16px 4px 16px 16px;
+  background: #e7fbb8;
+  color: #111;
+}
+/* An unread reply, next to Help in the menu */
+.tabs .tab-n {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: #e7fbb8;
+  color: #111;
+  font: 600 11px/1.5 Inter, sans-serif;
+  text-align: center;
+}
+@media (max-width: 860px) {
+  .hp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hp-mine {
+    order: 0;
+  }
+}

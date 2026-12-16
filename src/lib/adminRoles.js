@@ -10,6 +10,7 @@ export const PAGES = [
   ["creators", "Creators", "See bank details, suspend and restore creators"],
   ["businesses", "Businesses", "See contacts, suspend and restore businesses"],
   ["money", "Money", "Wallets, refunds and payouts"],
+  ["complaints", "Complaints", "Read and answer creators and businesses"],
   ["audit", "Audit log", "See every change the team makes"],
   ["settings", "Settings", "Change platform settings"],
 ];

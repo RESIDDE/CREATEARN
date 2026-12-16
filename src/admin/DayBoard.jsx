@@ -1,11 +1,10 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { shortDate } from "../lib/format";
-import { KINDS, addDays, byUrgency, dayKey, isTodo } from "./dayIssues";
+import { DayPicker, useDays } from "./DayPicker";
+import { KINDS, byUrgency, dayKey, isTodo } from "./dayIssues";
 import { AdminVideoTable, ExportBtn, Search, Tabs, useAdmin, usePages } from "./parts";
 
-const STRIP = 14;
-const fmt = (key, opts) => new Date(key + "T12:00:00").toLocaleDateString("en-NG", opts);
 const time = (t) => new Date(t).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
@@ -29,27 +28,18 @@ export function ViewTabs({ view, setView, all }) {
  * One page's work, one day at a time: what came up that day, what's still to do and what was handled.
  * Today also lists anything left open from earlier days, so nothing is forgotten.
  *   page       which page this is (its KINDS, and the permission to mark things as done)
+ *   kinds      the kinds to filter by, if not the page's own; `file` names its CSV
  *   noun       heading of the first column: what each issue is about
  *   issues     from dayIssues.js
  *   detail(x)  draws an opened issue, below its video if it has one
  *   sum(list)  an extra line on the days picked
  */
-export function DayBoard({ page, noun, issues: all, search, detail, sum }) {
-  const today = dayKey(Date.now());
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
-  const [end, setEnd] = useState(today); // the last day on the strip
+export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues: all, search, detail, sum }) {
+  const days = useDays();
+  const { today, from, to, one } = days;
   const [q, setQ] = useState("");
   const [state, setState] = useState("all");
   const [kind, setKind] = useState("any");
-
-  // On phones only a few days fit: keep the picked one in sight.
-  const strip = useRef(null);
-  useEffect(() => {
-    const el = strip.current;
-    const on = [...(el?.querySelectorAll(".on") || [])].pop();
-    if (el) el.scrollLeft = on ? on.offsetLeft - el.offsetLeft - el.clientWidth + on.offsetWidth * 1.5 : el.scrollWidth;
-  }, [from, to, end]);
 
   const issues = useMemo(() => all.map((x) => ({ ...x, day: dayKey(x.at) })), [all]);
   const perDay = useMemo(() => {
@@ -62,16 +52,10 @@ export function DayBoard({ page, noun, issues: all, search, detail, sum }) {
     return m;
   }, [issues]);
 
-  const pick = (a, b = a) => {
-    const last = b > today ? today : b;
-    const first = a > last ? last : a;
-    setFrom(first);
-    setTo(last);
-    if (last > end || last <= addDays(end, -STRIP)) setEnd(last === today ? today : addDays(last, 3) > today ? today : addDays(last, 3));
+  const badge = (d) => {
+    const n = perDay[d] || { todo: 0, done: 0 };
+    return n.todo ? { tone: "todo", text: n.todo, says: `${n.todo} to do` } : n.done ? { tone: "done", text: "✓", says: "all done" } : { tone: "none", text: "–", says: "nothing came up" };
   };
-  const days = Array.from({ length: STRIP }, (_, i) => addDays(end, i - STRIP + 1));
-  const one = from === to;
-  const step = (n) => pick(addDays(from, n));
 
   const needle = q.trim().toLowerCase();
   const match = (x) =>
@@ -83,75 +67,14 @@ export function DayBoard({ page, noun, issues: all, search, detail, sum }) {
   const list = inRange.filter((x) => state === "all" || (state === "todo" ? isTodo(x) : x.doneAt)).sort(byUrgency);
   const older = to === today && state !== "done" ? issues.filter((x) => isTodo(x) && x.day < from && match(x)).sort(byUrgency) : [];
 
-  const name = !one
-    ? `${fmt(from, { day: "numeric", month: "short" })} – ${fmt(to, { day: "numeric", month: "short", year: "numeric" })}`
-    : (from === today ? "Today, " : from === addDays(today, -1) ? "Yesterday, " : "") + fmt(from, { weekday: "long", day: "numeric", month: "long", ...(from.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) });
-  const quick = [
-    ["Today", today, today],
-    ["Yesterday", addDays(today, -1), addDays(today, -1)],
-    ["Last 7 days", addDays(today, -6), today],
-    ["Last 30 days", addDays(today, -29), today],
-  ];
-
   return (
     <>
-      <section className="ad-days" aria-label="Pick a day">
-        <div className="ad-days-head">
-          <div>
-            <h2>{name}</h2>
-            <p aria-live="polite">
-              {todo ? `${todo} to do` : "Nothing to do"} · {done} done{older.length > 0 && ` · ${older.length} still open from earlier`}
-            </p>
-            {sum && <p>{sum(inRange)}</p>}
-          </div>
-          {one && (
-            <div className="ad-days-step">
-              <button type="button" className="gf-pg" onClick={() => step(-1)} aria-label="Previous day">
-                ←
-              </button>
-              <button type="button" className="gf-pg" onClick={() => step(1)} disabled={from === today} aria-label="Next day">
-                →
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="ad-strip">
-          <button type="button" className="ad-strip-nav" onClick={() => setEnd(addDays(end, -7))} aria-label="Show earlier days">
-            ‹
-          </button>
-          <div className="ad-strip-days" ref={strip}>
-            {days.map((d) => {
-              const n = perDay[d] || { todo: 0, done: 0 };
-              const on = d >= from && d <= to;
-              const says = n.todo ? `${n.todo} to do` : n.done ? "all done" : "nothing came up";
-              return (
-                <button type="button" key={d} className={(on ? "on" : "") + (d === today ? " today" : "")} aria-pressed={on} onClick={() => pick(d)} aria-label={`${fmt(d, { weekday: "long", day: "numeric", month: "long" })}, ${says}`}>
-                  <small>{fmt(d, { weekday: "short" })}</small>
-                  <b>{Number(d.slice(8))}</b>
-                  <small>{fmt(d, { month: "short" })}</small>
-                  {n.todo ? <em className="todo">{n.todo}</em> : n.done ? <em className="done">✓</em> : <em className="none">–</em>}
-                </button>
-              );
-            })}
-          </div>
-          <button type="button" className="ad-strip-nav" onClick={() => setEnd(addDays(end, 7) > today ? today : addDays(end, 7))} disabled={end === today} aria-label="Show later days">
-            ›
-          </button>
-        </div>
-        <div className="ad-range">
-          {quick.map(([l, a, b]) => (
-            <button type="button" key={l} className={"gf-cat" + (from === a && to === b ? " on" : "")} aria-pressed={from === a && to === b} onClick={() => pick(a, b)}>
-              {l}
-            </button>
-          ))}
-          <label>
-            From <input type="date" value={from} max={today} onChange={(e) => e.target.value && pick(e.target.value, e.target.value > to ? e.target.value : to)} />
-          </label>
-          <label>
-            To <input type="date" value={to} max={today} onChange={(e) => e.target.value && pick(e.target.value < from ? e.target.value : from, e.target.value)} />
-          </label>
-        </div>
-      </section>
+      <DayPicker days={days} badge={badge}>
+        <p aria-live="polite">
+          {todo ? `${todo} to do` : "Nothing to do"} · {done} done{older.length > 0 && ` · ${older.length} still open from earlier`}
+        </p>
+        {sum && <p>{sum(inRange)}</p>}
+      </DayPicker>
 
       <div className="ad-tools ad-daytools">
         <Search value={q} onChange={setQ} placeholder={search} />
@@ -167,14 +90,14 @@ export function DayBoard({ page, noun, issues: all, search, detail, sum }) {
         />
         <select className="ad-select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of issue">
           <option value="any">All kinds</option>
-          {KINDS[page].map(([k, l]) => (
+          {kinds.map(([k, l]) => (
             <option key={k} value={k}>
               {l}
             </option>
           ))}
         </select>
         <ExportBtn
-          filename={`createarn-${page}-${one ? from : `${from}-to-${to}`}.csv`}
+          filename={`createarn-${file}-${days.file}.csv`}
           rows={list}
           cols={[
             ["When", (x) => new Date(x.at).toISOString()],

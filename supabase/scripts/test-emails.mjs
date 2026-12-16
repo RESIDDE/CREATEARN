@@ -15,8 +15,8 @@ for (const t of ["signup", "magiclink", "recovery"]) {
 }
 assert.equal(authEmail(req("email_change"), url), null);
 
-const d = { campaign: '<img src=x onerror="1">\nBcc: x', business: "Mama & Co", creator: "Tolu", pay: 16000, reason: "<b>No</b>", amount: 5000, spent: 80000, used_up: true, release_at: "2026-12-23T10:00:00Z", reference: "TRF1" };
-for (const k of ["video_waiting", "video_reminder", "video_approved", "team_videos", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "withdrawal", "withdrawal_failed"]) {
+const d = { campaign: '<img src=x onerror="1">\nBcc: x', business: "Mama & Co", creator: "Tolu", pay: 16000, reason: "<b>No</b>", amount: 5000, spent: 80000, used_up: true, release_at: "2026-12-23T10:00:00Z", reference: "TRF1", topic: "My <b>No</b> money", text: "<b>No</b> reply", who: "Tolu", side: "creator" };
+for (const k of ["video_waiting", "video_reminder", "video_approved", "team_videos", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "withdrawal", "withdrawal_failed", "complaint_received", "complaint_reply", "team_complaint"]) {
   const m = notificationEmail(k, d);
   assert.ok(m.subject && !/\n/.test(m.subject), k);
   assert.ok(!m.html.includes("<img src=x") && !m.html.includes("<b>No"), `${k} escapes what people typed`);
@@ -28,6 +28,9 @@ assert.match(notificationEmail("video_declined", { ...d, can_ask: true }).text, 
 assert.ok(!/unfair/.test(notificationEmail("video_declined", d).text));
 for (const why of ["late", "appeal", "views"]) assert.ok(!/undefined|null|NaN/.test(notificationEmail("team_videos", { ...d, why, count: 2 }).text), why);
 assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
+const long = notificationEmail("complaint_reply", { ...d, text: "First line.\nSecond <i>line</i>. " + "x".repeat(2100) });
+assert.ok(long.html.includes("First line.<br>Second &lt;i&gt;line"), "a reply keeps its line breaks, escaped");
+assert.ok(long.text.includes("First line.\nSecond"));
 assert.equal(notificationEmail("nope"), null);
 
 let sent;

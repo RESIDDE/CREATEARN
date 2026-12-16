@@ -5,7 +5,9 @@ import { campaignMoney } from "../lib/payouts";
 import { activity, creatorRow, platformTotals, revenue, riskyCreators } from "./adminData";
 import { Icon } from "./AdminShell";
 import { Kpi, MoneyChart } from "./charts";
-import { AdminHead } from "./parts";
+import { dayKey } from "./dayIssues";
+import { TeamCards } from "./TeamDay";
+import { AdminHead, useAdmin } from "./parts";
 
 const greet = () => {
   const h = new Date().getHours();
@@ -16,12 +18,15 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 /** The admin's home: the money, what needs a decision, who's doing well, and what just happened. */
 export function AdminOverview({ go }) {
   const { db } = useStore();
+  const { can } = useAdmin();
   const t = platformTotals(db);
   const rev = revenue(db);
   const risky = riskyCreators(db);
   const feed = activity(db, 8);
   const views = t.verifiedViews + t.checkingViews + t.flaggedViews;
+  const asking = db.complaints.filter((c) => !c.answeredAt);
   const todo = [
+    asking.length > 0 && ["complaints", {}, `${asking.length} complaint${asking.length === 1 ? "" : "s"} to answer`, "Creators and businesses are waiting for a reply.", "complaints", "hot"],
     t.review > 0 && ["videos", { tab: "review" }, `${t.review} video${t.review === 1 ? "" : "s"} to review`, t.reviewLate ? `${t.reviewLate} ${t.reviewLate === 1 ? "has" : "have"} waited over 24 hours.` : "Creators are waiting. Aim to decide within 24 hours.", "videos", t.reviewLate ? "bad" : "hot"],
     risky.length > 0 && ["creators", { tab: "look" }, `${risky.length} creator${risky.length === 1 ? "" : "s"} may have bought followers`, "Account check found warning signs. Flag, restrict or clear.", "creators", "bad"],
     t.drafts > 0 && ["campaigns", { status: "draft" }, `${t.drafts} campaign${t.drafts === 1 ? "" : "s"} not funded`, "Saved by businesses but not live yet.", "campaigns", "warn"],
@@ -216,6 +221,21 @@ export function AdminOverview({ go }) {
           )}
         </section>
       </div>
+
+      {can("audit") && (
+        <section className="ad-card">
+          <div className="ad-card-head">
+            <div>
+              <h2>Your team today</h2>
+              <p>Who logged in, and what they did</p>
+            </div>
+            <button className="ad-more" onClick={() => go("audit")}>
+              Audit log →
+            </button>
+          </div>
+          <TeamCards entries={db.audit.filter((e) => dayKey(e.at) === dayKey(Date.now()))} onPick={(who) => go("audit", { who })} />
+        </section>
+      )}
 
       <section className="ad-card">
         <div className="ad-card-head">

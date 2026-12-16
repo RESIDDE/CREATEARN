@@ -45,6 +45,21 @@ export function must({ data, error }) {
 }
 
 const all = async (q) => must(await q);
+/** For tables a new version adds: none there until its migration is pushed, so nothing to show yet. */
+const allIfThere = async (q) => {
+  const res = await q;
+  return res.error?.code === "PGRST205" ? [] : must(res);
+};
+
+/** Note in the audit log that this person is in the admin today. The server decides what to record. */
+let checkedIn = "";
+async function checkIn(user) {
+  const now = user.id + new Date().toDateString();
+  if (checkedIn === now) return;
+  const { data, error } = await supabase.rpc("admin_checkin");
+  if (data) checkedIn = now; // not on the team (yet): ask again next time
+  if (error) console.warn("Log-in not recorded:", error.message); // never keep someone out over this
+}
 
 /**
  * Everything the signed-in person may see, in the shape the app has always used.
@@ -61,9 +76,9 @@ export async function loadAll({ admin = false } = {}) {
     all(supabase.from("businesses").select("*")),
     all(supabase.from("campaigns").select("*")),
   ]);
-  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [];
+  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [], complaints = [], messages = [];
   if (user) {
-    [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team] = await Promise.all([
+    [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team, complaints, messages] = await Promise.all([
       all(supabase.from("creators").select("*")),
       all(supabase.from("submissions").select("*")),
       all(supabase.from("fundings").select("*")),
@@ -72,13 +87,12 @@ export async function loadAll({ admin = false } = {}) {
       all(supabase.from("business_private").select("*")),
       all(supabase.from("creator_private").select("*")),
       all(supabase.from("team_members").select("*")),
+      allIfThere(supabase.from("complaints").select("*")),
+      allIfThere(supabase.from("complaint_messages").select("*").order("at")),
     ]);
+    if (admin) await checkIn(user);
     if (admin) audit = await all(supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(5000));
-    if (admin) {
-      // Until migration 20261216190000 is pushed there's no such table: show everything as not done.
-      const res = await supabase.from("issues_done").select("*");
-      done = res.error?.code === "PGRST205" ? [] : must(res);
-    }
+    if (admin) done = await allIfThere(supabase.from("issues_done").select("*"));
   }
   const bp = new Map(bizPriv.map((r) => [r.business_id, r]));
   const cp = new Map(crPriv.map((r) => [r.creator_id, r]));
@@ -96,6 +110,10 @@ export async function loadAll({ admin = false } = {}) {
     team: team.map((r) => fromRow(r)),
     audit: audit.map((r) => fromRow(r)),
     done: done.map((r) => fromRow(r)),
+    complaints: complaints.map((r) => {
+      const said = messages.filter((m) => m.complaint_id === r.id).map((m) => fromRow(m));
+      return { ...fromRow(r), messages: said, lastAt: said[said.length - 1]?.at || Date.parse(r.created_at) };
+    }),
     user: user ? { id: user.id, email: user.email } : null,
     session: { role: null, id: null },
     adminAs: null,

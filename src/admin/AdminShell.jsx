@@ -29,6 +29,12 @@ const I = {
       <path d="M6 9.5v5M18 9.5v5" />
     </>
   ),
+  complaints: (
+    <>
+      <path d="M4 5h16v11H10l-5 4v-4H4z" />
+      <path d="M8.5 9.5h7M8.5 12.5h4" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -78,6 +84,7 @@ const NAV = [
       ["campaigns", "Campaigns"],
       ["creators", "Creators"],
       ["businesses", "Businesses"],
+      ["complaints", "Complaints"],
     ],
   ],
   ["Finance", [["money", "Money"]]],
@@ -163,7 +170,7 @@ export function AdminShell({ route, go, children }) {
   const nav = NAV.map(([group, items]) => [group, items.filter(([k]) => can(me, k))]).filter(([, items]) => items.length);
   useStackLabels(main);
   const t = platformTotals(db);
-  const badge = { videos: t.review, campaigns: t.drafts, creators: riskyCreators(db).length };
+  const badge = { videos: t.review, campaigns: t.drafts, creators: riskyCreators(db).length, complaints: db.complaints.filter((c) => !c.answeredAt).length };
   const active = (k) => route.name === k || (k === "campaigns" && route.name === "a-campaign");
   useEffect(() => setOpen(false), [route.name, route.params]);
   useEffect(() => {
@@ -236,7 +243,7 @@ export function AdminShell({ route, go, children }) {
                   <Icon name={k} />
                   <span>{label}</span>
                   {badge[k] > 0 && (
-                    <em className={k === "videos" ? "hot" : k === "creators" ? "risk" : ""} aria-label={`${badge[k]} waiting`}>
+                    <em className={k === "videos" || k === "complaints" ? "hot" : k === "creators" ? "risk" : ""} aria-label={`${badge[k]} waiting`}>
                       {badge[k]}
                     </em>
                   )}

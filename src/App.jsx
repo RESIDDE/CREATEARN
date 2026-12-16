@@ -9,6 +9,7 @@ import { GigDetail } from "./creators/GigDetail";
 import { MyVideos } from "./creators/MyVideos";
 import { NewCampaign } from "./businesses/NewCampaign";
 import { Profile } from "./creators/Profile";
+import { Help } from "./support/Help";
 import { Suspended } from "./admin/Suspended";
 import { Toast } from "./components/Toast";
 import { TopBar } from "./components/TopBar";
@@ -56,6 +57,7 @@ const ROUTES = {
     "new-campaign": NewCampaign,
     campaign: CampaignDashboard,
     wallet: BizWallet,
+    help: Help,
     ...LEGAL,
   },
   creator: {
@@ -64,6 +66,7 @@ const ROUTES = {
     "my-videos": MyVideos,
     wallet: Wallet,
     profile: Profile,
+    help: Help,
     ...LEGAL,
   },
 };

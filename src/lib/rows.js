@@ -5,7 +5,7 @@
  * and the admin team can read.
  */
 
-const TIMES = new Set(["createdAt", "submittedAt", "releaseAt", "decidedAt", "at", "addedAt", "riskClearedAt", "updatedAt", "statsCheckedAt", "appealedAt", "remindedAt", "escalatedAt", "countTryAt"]);
+const TIMES = new Set(["createdAt", "submittedAt", "releaseAt", "decidedAt", "at", "addedAt", "riskClearedAt", "updatedAt", "askedAt", "answeredAt", "closedAt", "seenAt", "statsCheckedAt", "appealedAt", "remindedAt", "escalatedAt", "countTryAt"]);
 /** App field -> column, where the plain snake_case name doesn't work. */
 const RENAME = { check: "check_result", by: "by_member" };
 const BACK = Object.fromEntries(Object.entries(RENAME).map(([k, v]) => [v, k]));

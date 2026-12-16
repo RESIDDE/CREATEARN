@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
+import { unreadCount } from "../lib/complaints";
 import { Logo } from "./Logo";
+import "../support/help.css";
 
 const NAV = {
   business: [
     ["campaigns", "Campaigns"],
     ["new-campaign", "New campaign"],
     ["wallet", "Wallet"],
+    ["help", "Help"],
   ],
   creator: [
     ["gigs", "Gigs"],
     ["my-videos", "My videos"],
     ["wallet", "Wallet"],
     ["profile", "Profile"],
+    ["help", "Help"],
   ],
 };
 
@@ -21,6 +25,7 @@ export function TopBar({ route, go }) {
   const me = useMe();
   const role = db.session.role;
   const links = NAV[role] || [];
+  const replies = role ? unreadCount(db) : 0;
   const active = (k) =>
     route.name === k ||
     (k === "campaigns" && (route.name === "campaign" || route.name === "a-campaign")) ||
@@ -54,6 +59,11 @@ export function TopBar({ route, go }) {
               key={k}
             >
               {label}
+              {k === "help" && replies > 0 && (
+                <span className="tab-n" aria-label={`${replies} new`}>
+                  {replies}
+                </span>
+              )}
             </a>
           ))}
         </nav>

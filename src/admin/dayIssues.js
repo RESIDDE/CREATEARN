@@ -1,4 +1,5 @@
 import { countEnds, needsTeam, APPROVAL_HOURS, teamSince } from "../lib/approvals";
+import { COMPLAINTS } from "../lib/complaints";
 import { DAY, naira } from "../lib/format";
 
 /*
@@ -205,6 +206,31 @@ export function moneyIssues(db, entries, risky) {
     }
     return { ...about, id: l.type + l.id, kind: l.type, info: true, title: MOVED[l.type](naira(Math.abs(l.amount)), l), text: l.what };
   });
+}
+
+export const complaintKinds = (side) => COMPLAINTS[side].map(([k, label]) => [k, label]);
+
+/** Complaints from one side ("creator" or "business"): to do while they're waiting for our answer. */
+export function complaintIssues(db, side) {
+  return db.complaints
+    .filter((c) => (side === "creator" ? c.creatorId : c.businessId))
+    .map((c) => {
+      const x = side === "creator" ? creatorOf(db, c.creatorId) : db.businesses.find((b) => b.id === c.businessId);
+      const said = c.messages.filter((m) => !m.fromTeam);
+      const last = said[said.length - 1]?.text || "";
+      return {
+        id: c.id,
+        kind: c.kind,
+        at: c.askedAt,
+        doneAt: c.answeredAt,
+        title: c.topic,
+        text: last === c.topic ? campaignOf(db, c.campaignId)?.title || "" : last.length > 140 ? last.slice(0, 140) + "…" : last,
+        who: x?.name || "Account",
+        sub: side === "creator" ? x?.state || "" : x?.area || "",
+        find: c.messages.map((m) => m.text),
+        row: c,
+      };
+    });
 }
 
 /** To do first (oldest first), then done, then just-for-information. */

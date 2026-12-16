@@ -10,6 +10,7 @@ const PAGES = [
   ["campaigns", "Campaigns"],
   ["creators", "Creators"],
   ["businesses", "Businesses"],
+  ["complaints", "Complaints"],
   ["money", "Money"],
   ["team", "Team"],
   ["audit", "Audit log"],

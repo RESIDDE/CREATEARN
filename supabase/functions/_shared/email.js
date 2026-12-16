@@ -29,15 +29,18 @@ const colours = (t) => [...t].map((c, i) => `<span style="color:${BRIGHT[i % BRI
 
 /**
  * One look for every email. `art`: "creator" (triangles), "business" (circles) or "account" (bubbles).
- * `facts` are [label, value] rows. `bright` is the part of the title to colour. Everything passed in
+ * `facts` are [label, value] rows. `quote` is a message someone wrote: it sits in its own box, keeps its
+ * line breaks, and wraps however long it (or a link in it) is. `bright` is the part of the title to colour. Everything passed in
  * is plain text; it's escaped here.
  */
-function layout({ title, art = "account", bright, paras, facts = [], code, button, foot }) {
-  const p = (t, style = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${style}">${esc(t)}</p>`;
+function layout({ title, art = "account", bright, paras, quote, facts = [], code, button, foot }) {
+  // Long words and links break instead of pushing the email wider than the screen (word-break is for Outlook).
+  const WRAP = "word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word";
+  const p = (t, style = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${WRAP};${style}">${esc(t)}</p>`;
   const block = (t) => `<span style="display:inline-block;background:${INK};color:#ffffff;padding:5px 12px 7px">${t === bright ? colours(t) : esc(t)}</span>`;
   const lines = bright ? [...blocks(title.replace(bright, "").trim()), bright] : blocks(title);
   const row = ([k, v], i) =>
-    `<tr><td style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;color:#63646b;vertical-align:top;white-space:nowrap">${esc(k)}</td><td align="right" style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;font-weight:600;color:${INK}">${esc(v)}</td></tr>`;
+    `<tr><td style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;color:#63646b;vertical-align:top;white-space:nowrap">${esc(k)}</td><td align="right" style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;font-weight:600;color:${INK};${WRAP}">${esc(v)}</td></tr>`;
   const link = (t, hash) => `<a href="${SITE}/${hash}" style="color:#ffffff;text-decoration:underline">${t}</a>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title>
 <style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");</style></head>
@@ -49,6 +52,7 @@ function layout({ title, art = "account", bright, paras, facts = [], code, butto
 <tr><td style="padding:28px 28px 32px">
 <h1 style="margin:0 0 24px;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-0.03em">${lines.map(block).join("<br>")}</h1>
 ${paras.map((t) => p(t)).join("\n")}
+${quote ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;width:100%;margin:8px 0 24px"><tr><td bgcolor="#ffffff" style="padding:18px 20px;background:#ffffff;border-radius:18px;font-size:16px;line-height:1.55;color:${INK};${WRAP}">${esc(quote.trim()).replace(/\r?\n/g, "<br>")}</td></tr></table>` : ""}
 ${code ? `<p style="margin:8px 0 24px;padding:20px 8px 22px;border-radius:18px;background:${INK};text-align:center;font-size:40px;line-height:1;font-weight:700;letter-spacing:8px">${colours(code)}</p>` : ""}
 ${facts.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="margin:8px 0 24px;background:#ffffff;border-radius:18px">${facts.map(row).join("")}</table>` : ""}
 ${button ? `<p style="margin:8px 0 ${foot ? 24 : 0}px"><a href="${esc(button.url)}" style="display:inline-block;padding:15px 26px;border-radius:99px;background:${LIME};border:1.5px solid ${INK};color:${INK};font-size:16px;line-height:1;font-weight:600;text-decoration:none">${esc(button.label)}&nbsp;&nbsp;&rarr;</a></p>` : ""}
@@ -58,7 +62,7 @@ ${foot ? p(foot, "font-size:13px;color:#63646b;margin:0") : ""}
 <div aria-hidden="true" style="margin:0 0 8px;font-size:13px;letter-spacing:6px"><span style="color:#ee93bd">&#9650;</span><span style="color:#f7a823">&#9679;</span><span style="color:#9fc3d4">&#9650;</span><span style="color:#f2421b">&#9679;</span><span style="color:#7d45e0">&#9650;</span></div>
 Businesses fund videos. Creators get paid for real views.<br>${link("createarn.com", "")} &nbsp; ${link("Privacy", "#privacy")} &nbsp; ${link("Terms", "#terms")}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [title, ...paras, code, facts.map(([k, v]) => `${k}: ${v}`).join("\n"), button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
+  const text = [title, ...paras, quote, code, facts.map(([k, v]) => `${k}: ${v}`).join("\n"), button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
   return { html, text };
 }
 
@@ -204,6 +208,28 @@ export function notificationEmail(kind, d = {}) {
         art: "creator",
         paras: [`Your withdrawal of ${naira(d.amount)} failed, so the money is back in your wallet.`, "Check your bank details on your Profile, then try again."],
         button: to("Open your wallet", "wallet"),
+      });
+    case "complaint_received":
+      return mail("We've received your complaint", {
+        art: d.side === "business" ? "business" : "creator",
+        paras: ["Thanks for writing to us. Someone on our team will look into it as soon as possible, and we'll email you when we reply.", `You wrote to us about “${line(d.topic)}”${d.text ? ":" : "."}`],
+        quote: d.text ? String(d.text).slice(0, 2000) : undefined,
+        button: to("See your complaint", "help"),
+        foot: "Want to add something? Write it on Createarn. Replies to this email don't reach us.",
+      });
+    case "complaint_reply":
+      return mail("We replied to your complaint", {
+        art: d.side === "business" ? "business" : "creator",
+        paras: [`You wrote to us about “${line(d.topic)}”. Here's our reply:`],
+        quote: String(d.text ?? "").slice(0, 2000), // the most a reply can be
+        button: to("Read and reply", "help"),
+        foot: "Please reply on Createarn. Replies to this email don't reach us.",
+      });
+    case "team_complaint": // to Createarn's own team, like team_videos
+      return mail(`A ${d.side === "business" ? "business" : "creator"} needs your help`, {
+        paras: [`${line(d.who) || "Someone"} wrote to us about “${line(d.topic)}”${d.text ? ". They said:" : "."}`],
+        quote: d.text ? String(d.text).slice(0, 2000) : undefined,
+        foot: "Open the admin app, then Complaints, to reply.",
       });
     default:
       return null;
