@@ -1,7 +1,7 @@
 // Copy, colours and page list for the marketing site. Numbers come from the app's own rules,
-// so changing the fee or hold in lib/payouts.js updates every page.
-import { DEFAULT_CAP, DEFAULT_FEE, DEFAULT_RATE, HOLD_DAYS, MAX_RATE, MIN_FUNDING, MIN_RATE, splitBudget, viewsFor } from "../lib/payouts";
-import { APPROVAL_DAYS } from "../lib/approvals";
+// so changing the fee in lib/payouts.js or the times in lib/approvals.js updates every page.
+import { DEFAULT_CAP, DEFAULT_FEE, DEFAULT_RATE, MAX_RATE, MIN_FUNDING, MIN_RATE, splitBudget, viewsFor } from "../lib/payouts";
+import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
 import { RULES } from "../lib/fraudCheck";
 import { naira } from "../lib/format";
 
@@ -30,13 +30,13 @@ export const pageOf = (name) => PAGES.find((p) => p.name === name) || PAGES[0];
 
 export const EXAMPLE_BUDGET = 100000;
 export const EXAMPLE_RATE = DEFAULT_RATE;
-export { DEFAULT_CAP, DEFAULT_FEE, HOLD_DAYS, MIN_FUNDING, RULES };
+export { COUNT_DAYS, DEFAULT_CAP, DEFAULT_FEE, MIN_FUNDING, RULES };
 
 export const STEPS = [
   ["Business funds a campaign", "Write a short brief, say what creators must show and tag, then fund it from your wallet with Paystack."],
   ["Creators post videos", "Creators film the product, add the campaign hashtag and submit the post from their connected TikTok or Instagram."],
   ["The business approves, we check", "The business approves each video first. Then we look at engagement, audience country, watch time and view spikes. Fake views get flagged."],
-  ["Creators get paid", `Verified earnings land in the creator's wallet, wait ${HOLD_DAYS} days, then go straight to their bank.`],
+  ["Creators get paid", `We count each video's views for ${COUNT_DAYS} days, remove fake ones, then pay the creator. They can withdraw straight away.`],
 ];
 
 export const CHECKS = [
@@ -51,15 +51,15 @@ export const BUSINESS_POINTS = [
   ["Fund in minutes", "Fund your wallet with Paystack, then move money into any campaign."],
   ["One dashboard", "Every creator, video, view and like for the campaign in one place."],
   ["Only real views", "Videos that fail our checks are never paid from your budget."],
-  ["You approve first", "No video earns from your budget until you approve it. Pause the campaign at any time."],
+  ["You approve first", "You have 24 hours to check each video follows your brief. No answer, and our team decides. Pause the campaign at any time."],
 ];
 
 export const CREATOR_POINTS = [
   ["Your account, your style", "Post on your own TikTok or Instagram. No need to hand over your login."],
   ["Pick real gigs", "Browse live campaigns from businesses, read the brief and choose what suits you."],
-  ["Fair checks", "Once the business approves your video, you see its score and the reasons behind it."],
+  ["Fair checks", "Once your views are counted, you see your score and the reasons behind it. Declined unfairly? Our team takes a second look."],
   ["Keep 100% of your rate", "We never take a cut of your earnings. Our fee comes from the business."],
-  ["Paid to your bank", "Withdraw to any Nigerian bank account once the hold has passed."],
+  ["Paid to your bank", "Withdraw to any Nigerian bank account as soon as your views are counted."],
 ];
 
 // ---- FAQ ----
@@ -82,8 +82,8 @@ export const FAQ = [
       [
         "Who approves my video?",
         [
-          `The business does, to make sure it follows the brief. They have ${APPROVAL_DAYS} days. If they don't answer in time, our team decides, so you're never left waiting.`,
-          "Once it's approved, we check the views and pay you for the real ones. If the business says no, you see the reason. If you think it's unfair, contact us and our team will look at it.",
+          `The business does, to make sure it follows the brief. They have ${APPROVAL_HOURS} hours. If they don't answer in time, our team decides, so you're never left waiting.`,
+          `Once it's approved, we count its views until ${COUNT_DAYS} days after you sent it, then pay you for the real ones. If the business says no, you see the reason. If you think it's unfair, tap "Ask for a review" and our team will watch the video. If it follows the brief, you get paid.`,
         ],
       ],
       ["Can a business use my video in its ads?", ["Only if you say yes. Some gigs ask when you submit, and you can say no without affecting your pay."]],
@@ -157,13 +157,13 @@ export const FAQ = [
         [
           "It isn't split evenly. Each creator is paid for the verified views on their own videos, so the most-watched videos earn the most.",
           [
-            "Videos are paid once they are approved and pass the checks, in the order they are approved.",
+            "Once your video is approved, we set aside what it has earned so far and add to it as your views grow.",
             `No one can take more than ${DEFAULT_CAP}% of the gig's money, so it always reaches at least ${Math.ceil(100 / DEFAULT_CAP)} creators, and usually many more.`,
             "When the money runs out, the gig closes so nobody films for nothing.",
           ],
         ],
       ],
-      ["When can I withdraw my money?", [`Your earnings wait ${HOLD_DAYS} days in your wallet. That gives us time to catch fake views that show up late. After that, you can withdraw to any Nigerian bank account.`]],
+      ["When can I withdraw my money?", [`${COUNT_DAYS} days after you submit your video. We count its views for the whole ${COUNT_DAYS} days, remove fake ones and pay you for the rest. You can withdraw to any Nigerian bank account straight away. If our checks need a person to look, it can take a little longer.`]],
     ],
   },
   {
@@ -182,17 +182,17 @@ export const FAQ = [
         [`${RULES.passScore} or more out of 100 is paid. ${RULES.reviewScore} to ${RULES.passScore - 1} is checked by a person from our team first. Under ${RULES.reviewScore} is flagged and not paid.`],
       ],
       ["What happens to a flagged video?", ["It isn't paid, and the money stays in the campaign for creators with real views. The creator sees the score and the exact reasons, so nothing is hidden."]],
-      ["What if fake views are found after a video is paid?", [`Every payment waits ${HOLD_DAYS} days before the creator can withdraw it. If we find fake views in that time, we take the payment back and the money returns to the campaign.`]],
+      ["What if fake views show up later?", [`That's why we count for ${COUNT_DAYS} days before paying anything. Views are checked at the end, so fake ones that arrive late are caught before any money leaves the campaign.`]],
       ["What happens to creators who buy views?", ["We can suspend their account. A suspended creator can't take gigs or withdraw money. Repeat cheaters are removed."]],
       ["Can a real video be flagged by mistake?", ["It can happen, which is why borderline videos go to a person instead of being rejected automatically. If you think your video was flagged unfairly, contact us and our team will look at it again. We can approve it if the views are real."]],
-      ["Do businesses ever pay for fake views?", ["No. Flagged videos are never paid from your budget, and any payment taken back during the hold goes back into your campaign."]],
+      ["Do businesses ever pay for fake views?", ["No. Flagged videos are never paid from your budget. Any money set aside for one goes back into your campaign."]],
     ],
   },
   {
     title: "For businesses",
     items: [
       ["What does it cost?", [`You choose your budget, from ${naira(MIN_FUNDING)}. Our fee is ${DEFAULT_FEE}% of it, and the rest pays creators. From ${naira(EXAMPLE_BUDGET)}, ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).fee)} is our fee and ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).creators)} goes to creators. There's no subscription.`, `The creators' share is spent only on views that pass our checks, about ${Math.round(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }) / 1000)}K verified views for every ${naira(EXAMPLE_BUDGET)}. You see the fee and the estimate before you pay.`]],
-      ["Do I approve videos before they earn?", [`Yes. You get ${APPROVAL_DAYS} days to watch each video and approve or decline it. Nothing is paid from your budget until you approve it and its views pass our checks. If you don't decide in time, our team does.`]],
+      ["Do I approve videos before they earn?", [`Yes. You get ${APPROVAL_HOURS} hours to watch each video and approve or decline it, and we remind you before time runs out. If you don't decide in time, our team does. A creator can also ask our team to look again at a video you declined. Nothing is paid until the video is approved and its views pass our checks.`]],
       ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign, and you'll see who said yes beside each video."]],
       ["Do I get views I don't pay for?", ["Yes. Each creator can earn at most a set share of your budget. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
       ["Can one creator use up my whole budget?", [`No. No creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches many different audiences. You can also set the most any single video can earn.`]],

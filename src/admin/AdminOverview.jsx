@@ -22,7 +22,7 @@ export function AdminOverview({ go }) {
   const feed = activity(db, 8);
   const views = t.verifiedViews + t.checkingViews + t.flaggedViews;
   const todo = [
-    t.review > 0 && ["videos", { tab: "review" }, `${t.review} video${t.review === 1 ? "" : "s"} to review`, "Borderline scores, or the business didn't decide in time.", "videos", "hot"],
+    t.review > 0 && ["videos", { tab: "review" }, `${t.review} video${t.review === 1 ? "" : "s"} to review`, t.reviewLate ? `${t.reviewLate} ${t.reviewLate === 1 ? "has" : "have"} waited over 24 hours.` : "Creators are waiting. Aim to decide within 24 hours.", "videos", t.reviewLate ? "bad" : "hot"],
     risky.length > 0 && ["creators", { tab: "look" }, `${risky.length} creator${risky.length === 1 ? "" : "s"} may have bought followers`, "Account check found warning signs. Flag, restrict or clear.", "creators", "bad"],
     t.drafts > 0 && ["campaigns", { status: "draft" }, `${t.drafts} campaign${t.drafts === 1 ? "" : "s"} not funded`, "Saved by businesses but not live yet.", "campaigns", "warn"],
     t.suspended > 0 && ["creators", {}, `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}`, "Businesses and creators on hold.", "creators", ""],
@@ -57,7 +57,7 @@ export function AdminOverview({ go }) {
 
       <div className="ad-kpis">
         <Kpi label="Createarn revenue" value={naira(rev.net)} note={`${naira(rev.thisMonth)} this month · from ${naira(t.funded)} funded`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} tone="hero" />
-        <Kpi label="Paid to creators" value={naira(t.paidOut)} note={`${naira(t.held)} still on hold`} icon={<Icon name="creators" size={18} />} onClick={() => go("creators")} />
+        <Kpi label="Paid to creators" value={naira(t.paidOut)} note={`${naira(t.held)} more while views are counted`} icon={<Icon name="creators" size={18} />} onClick={() => go("creators")} />
         <Kpi label="Withdrawn to banks" value={naira(t.withdrawn)} note={`${t.transfers} transfer${t.transfers === 1 ? "" : "s"}`} icon={<Icon name="money" size={18} />} onClick={() => go("money")} />
         <Kpi label="Waiting in wallets" value={naira(t.wallets)} note={`${naira(t.inPools)} left in campaign pools`} icon={<Icon name="businesses" size={18} />} onClick={() => go("businesses")} />
       </div>

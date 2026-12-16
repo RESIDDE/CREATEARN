@@ -272,7 +272,7 @@ export function AdminCreators({ params }) {
                   <th className="r">Videos</th>
                   <th className="r">Verified views</th>
                   <th className="r">Earned</th>
-                  <th className="r">On hold</th>
+                  <th className="r">Being counted</th>
                   <th className="r">Can withdraw</th>
                 </tr>
               </thead>

@@ -1,4 +1,4 @@
-import { HOLD_DAYS } from "../lib/payouts";
+import { COUNT_DAYS } from "../lib/approvals";
 import { RULES } from "../lib/fraudCheck";
 import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
 
@@ -90,8 +90,8 @@ export function Privacy({ go }) {
             flagged and not paid.
           </li>
           <li>
-            <strong>Pay and get paid:</strong> taking campaign payments, crediting creator wallets, holding earnings for{" "}
-            {HOLD_DAYS} days, and sending withdrawals to the creator's bank.
+            <strong>Pay and get paid:</strong> taking campaign payments, crediting creator wallets, counting a video's views for{" "}
+            {COUNT_DAYS} days before it is paid, and sending withdrawals to the creator's bank.
           </li>
           <li>
             <strong>Show businesses their results:</strong> each creator's display name, handle, submitted videos, views,
@@ -264,7 +264,7 @@ export function Privacy({ go }) {
         <p>
           Email <Fill k="privacyEmail" label="privacy email" /> from your account email
           with the subject "Delete my data". We confirm within 7 days and finish within 30 days. Creators get any available
-          balance paid out first; balances still on hold are paid once the hold ends, unless the videos are found to be fake.
+          balance paid out first; videos still being counted are paid once the count ends, unless the views are found to be fake.
         </p>
         <h3>Age</h3>
         <p>

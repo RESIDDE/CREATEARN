@@ -150,14 +150,14 @@ export function AdminCampaign({ go, params }) {
 
       <div className="ad-kpis">
         <Kpi label="Funded" value={naira(c.funded)} note={`${naira(m.fee)} fee (${c.fee}%)`} />
-        <Kpi label="Paid to creators" value={naira(m.spent)} note={`${compact(views)} verified views`} />
+        <Kpi label="Paid or set aside" value={naira(m.spent)} note={`${compact(views)} verified views`} />
         <Kpi label="Left in the pool" value={naira(m.left)} note={c.refunded ? `${naira(c.refunded)} refunded` : `About ${compact(m.viewsLeft)} more views`} />
         <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`Max ${c.capPct}% of the pool per creator`} />
       </div>
       <div className="ad-two">
         <section className="ad-panel">
           <h3>Status</h3>
-          <p>Pausing hides the campaign from creators. Ending it closes it for good and refunds the unspent budget (fee included) to {b?.name || "the business"}'s wallet.</p>
+          <p>Pausing hides the campaign from creators. Ending it closes it for good and refunds the unspent budget (fee included) to {b?.name || "the business"}'s wallet. Money already set aside for approved videos stays for their creators.</p>
           <div className="ad-acts">
             {!can("campaigns") && <NoAccess>Only Finance and Owners can pause or end campaigns.</NoAccess>}
             {can("campaigns") && c.status === "active" && (

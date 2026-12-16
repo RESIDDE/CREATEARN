@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { HOLD_DAYS, walletFor } from "../lib/payouts";
+import { walletFor } from "../lib/payouts";
+import { COUNT_DAYS, countEnds } from "../lib/approvals";
 import { naira, shortDate } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { Deck3D } from "../components/Deck3D";
@@ -30,7 +31,8 @@ export function Wallet({ go }) {
   const handle = Object.values(me.accounts || {}).find(Boolean);
   const title = (s) => db.campaigns.find((c) => c.id === s.campaignId)?.title || "Campaign earnings";
   const paid = db.subs.filter((s) => s.creatorId === me.id && s.status === "paid" && s.pay > 0);
-  const holds = paid.filter((s) => s.releaseAt > now).sort((a, b) => a.releaseAt - b.releaseAt);
+  const readyAt = (s) => (s.status === "paid" ? s.releaseAt : countEnds(s));
+  const holds = [...w.counting].sort((a, b) => readyAt(a) - readyAt(b));
   const outs = db.withdrawals.filter((x) => x.creatorId === me.id).sort((a, b) => b.at - a.at);
   const masked = me.bank ? `•••• ${me.bank.accountNumber.slice(-4)}` : "";
 
@@ -47,11 +49,11 @@ export function Wallet({ go }) {
     },
     {
       key: "held",
-      label: "On hold",
+      label: "Being counted",
       value: naira(w.held),
-      foot: w.nextRelease ? `Next release ${shortDate(w.nextRelease)}` : "Nothing waiting",
-      back: `${holds.length} payment${holds.length === 1 ? "" : "s"} on hold`,
-      backSub: `Each is held ${HOLD_DAYS} days so late fake views can be caught`,
+      foot: w.nextRelease ? `Next one paid ${shortDate(w.nextRelease)}` : "Nothing being counted",
+      back: `${holds.length} video${holds.length === 1 ? "" : "s"} being counted`,
+      backSub: `We count views for ${COUNT_DAYS} days, remove fake ones, then pay you`,
     },
     {
       key: "withdrawn",
@@ -210,23 +212,23 @@ export function Wallet({ go }) {
         {holds.length > 0 && (
           <section className="wl-block">
             <h2>
-              On hold <span className="wl-dim">· released {HOLD_DAYS} days after each payment</span>
+              Being counted <span className="wl-dim">· what each video has earned so far, paid {COUNT_DAYS} days after you sent it</span>
             </h2>
             <ul className="wl-holds">
               {holds.map((s) => {
-                const done = Math.min(1, Math.max(0, 1 - (s.releaseAt - now) / (HOLD_DAYS * 864e5)));
-                const days = Math.max(1, Math.ceil((s.releaseAt - now) / 864e5));
+                const done = Math.min(1, Math.max(0, 1 - (readyAt(s) - now) / (COUNT_DAYS * 864e5)));
+                const days = Math.ceil((readyAt(s) - now) / 864e5);
                 return (
                   <li key={s.id}>
                     <div className="wl-row">
                       <span>{title(s)}</span>
-                      <b>{naira(s.pay)}</b>
+                      <b>{naira(s.pay)} so far</b>
                     </div>
-                    <div className="wl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} aria-label="Hold progress">
+                    <div className="wl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} aria-label="Counting progress">
                       <i style={{ width: `${done * 100}%` }} />
                     </div>
                     <span className="wl-mono wl-dim">
-                      {days} day{days === 1 ? "" : "s"} left · {shortDate(s.releaseAt)}
+                      {s.status === "review" ? "Our team is checking its views" : days > 0 ? `${days} day${days === 1 ? "" : "s"} left · ${shortDate(readyAt(s))}` : "Checking its views now"}
                     </span>
                   </li>
                 );

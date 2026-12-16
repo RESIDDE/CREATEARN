@@ -532,7 +532,7 @@ html.dark-app .btn.pri {
   padding: 0;
   display: grid;
 }
-.cd-videos button {
+.cd-videos li > button {
   all: unset;
   box-sizing: border-box;
   width: 100%;
@@ -545,10 +545,10 @@ html.dark-app .btn.pri {
   cursor: pointer;
   transition: background 0.2s ease;
 }
-.cd-videos button:hover {
+.cd-videos li > button:hover {
   background: #ffffff06;
 }
-.cd-videos button:focus-visible {
+.cd-videos li > button:focus-visible {
   outline: 2px solid #fff6;
   outline-offset: 2px;
 }
@@ -690,7 +690,7 @@ html.dark-app .btn.pri {
 }
 
 @media (max-width: 860px) {
-  .cd-videos button {
+  .cd-videos li > button {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "thumb main pay" "thumb status score";
     row-gap: 8px;
@@ -2447,4 +2447,22 @@ html:root .cd-pc .sv-link .btn:disabled {
     transition: none;
     animation: none;
   }
+}
+
+/* Under a declined video: ask our team to look at it */
+.cd-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 14px 4px 18px;
+  border-bottom: 1px solid var(--cd-line);
+  font-size: 14px;
+}
+.cd-ask.open {
+  display: grid;
+  gap: 12px;
+}
+.cd-ask input {
+  width: 100%;
 }

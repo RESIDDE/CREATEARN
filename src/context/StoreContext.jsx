@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DAY, uid } from "../lib/format";
-import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, releaseDate, settingsOf, walletFor } from "../lib/payouts";
+import { uid } from "../lib/format";
+import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, settingsOf, walletFor } from "../lib/payouts";
 import { buildSample } from "../data/sample";
-import { checkVideo } from "../lib/fraudCheck";
 import { checkout, resolveAccount, transfer } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
-import { awaitingApproval, isOverdue } from "../lib/approvals";
+import { awaitingApproval, withAdmin } from "../lib/approvals";
 import { ROLES, can } from "../lib/adminRoles";
 import { insertRow, loadAll, must, saveRow, supabase } from "../lib/supabase";
 import { linkTikTokAccount, readVideoNumbers } from "../lib/tiktok";
@@ -63,26 +62,6 @@ let showcase;
 export const useShowcase = () => (showcase ||= buildSample());
 
 const naira = (n) => "₦" + Math.round(Math.abs(n)).toLocaleString("en-NG");
-
-/** Run the view check on an approved video and pay it if it passes (the admin path; businesses use decide_video). */
-function settle(d, s) {
-  const c = { ...d.campaigns.find((x) => x.id === s.campaignId), spent: undefined }; // add up from the videos, leaving this one out
-  const check = checkVideo(s.stats);
-  // A restricted account never gets paid automatically: every video waits for a person.
-  if (d.creators.find((x) => x.id === s.creatorId)?.standing === "restricted" && check.verdict === "verified") {
-    check.verdict = "review";
-    check.why = [...check.why, ["warn", "This account is under review, so every video is checked by hand."]];
-  }
-  const paid = check.verdict === "verified";
-  return { ...s, check, status: paid ? "paid" : check.verdict, pay: paid ? payFor(c, d.subs, s.creatorId, check.payableViews, s.id) : 0, releaseAt: releaseDate() };
-}
-
-/** Put a changed video back, and close its campaign once the money for creators has run out. */
-function withSub(d, sub) {
-  const subs = d.subs.map((x) => (x.id === sub.id ? sub : x));
-  const campaigns = d.campaigns.map((c) => (c.id === sub.campaignId && c.status === "active" && campaignMoney({ ...c, spent: undefined }, subs).left < 1 ? { ...c, status: "finished" } : c));
-  return { ...d, subs, campaigns };
-}
 
 function Loading() {
   return (
@@ -321,9 +300,9 @@ export function StoreProvider({ children, admin = false }) {
       setCampaignStatus: (campaignId, status) =>
         update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status } : c)) })),
       /**
-       * The business decides on a video submitted to its campaign. Approving sends it to the view
-       * check, which pays it if the views are real. Declining needs a reason, which the creator sees.
-       * The server works out the pay (decide_video), so it never goes past what the campaign has left.
+       * The business decides on a video submitted to its campaign, within 24 hours. Approving starts
+       * the count: the server reads its views until day 7, then checks and pays them (api/tiktok/settle).
+       * Declining needs a reason, which the creator sees.
        */
       decideVideo: (subId, approve, reason = "") => {
         const d0 = ref.current;
@@ -332,10 +311,10 @@ export function StoreProvider({ children, admin = false }) {
           throw new Error("This video has already been decided.");
         if (!approve && !reason.trim()) throw new Error("Pick a reason, so the creator knows what went wrong.");
         const by = { decidedBy: "business", decidedAt: Date.now() };
-        const next = approve ? { ...settle(d0, s), ...by } : { ...s, status: "declined", pay: 0, declineReason: reason.trim(), ...by };
-        local((d) => withSub(d, next));
+        const next = approve ? { ...s, status: "approved", ...by } : { ...s, status: "declined", pay: 0, declineReason: reason.trim(), ...by };
+        local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? next : x)) }));
         enqueue(async () =>
-          must(await supabase.rpc("decide_video", { p_sub: subId, p_approve: approve, p_reason: reason, p_check: approve ? next.check : null })),
+          must(await supabase.rpc("decide_video", { p_sub: subId, p_approve: approve, p_reason: reason, p_check: null })),
         ).catch(() => {});
         return next;
       },
@@ -442,7 +421,7 @@ export function StoreProvider({ children, admin = false }) {
           url: post.url,
           caption: post.caption,
           stats,
-          check: null, // filled in once the video is approved
+          check: null, // filled in once its views have been counted
           submittedAt: Date.now(),
           pay: 0,
           status: "awaiting",
@@ -454,7 +433,11 @@ export function StoreProvider({ children, admin = false }) {
         if (sub.platform === "TikTok") actions.refreshVideoStats(sub.id).catch(() => {});
         return sub;
       },
-      /** Withdraw everything that's past its hold. The server works out the amount and checks the account. */
+      /** Ask our team to look at a video the business declined. Once per video. */
+      askReview: async (subId, note) => {
+        await enqueue(async () => must(await supabase.rpc("ask_review", { p_sub: subId, p_note: note })), silent);
+      },
+      /** Withdraw everything that's been paid. The server works out the amount and checks the account. */
       withdraw: async () => {
         const d0 = ref.current;
         const me = d0.creators.find((c) => c.id === d0.session.id);
@@ -466,11 +449,11 @@ export function StoreProvider({ children, admin = false }) {
       /* ---------- admin ---------- */
       /**
        * One video, any status:
-       *  approve  pay it (from review, flagged or rejected), 7-day hold. A video that was never
-       *           checked (the business didn't answer, or declined it) goes through the check first.
+       *  approve  its views haven't been counted yet: it follows the brief, so the count starts and
+       *           pays it on day 7. Already counted (review, flagged or rejected): pay it now.
        *  reject   no pay
-       *  reverse  take back a payment still on hold
-       *  release  end the hold now, so the creator can withdraw
+       *  reverse  take back a payment still on hold (only payments from before December 2026 have one)
+       *  release  end that hold now
        */
       adminVideo: (subId, action) => {
         const m = guard("videos");
@@ -479,22 +462,24 @@ export function StoreProvider({ children, admin = false }) {
         if (!s0) throw new Error("That video no longer exists.");
         if (action === "reverse" && !(s0.status === "paid" && s0.releaseAt > Date.now()))
           throw new Error("Only payments still on hold can be reversed. This one may already be withdrawn.");
-        if (s0.status === "awaiting" && !isOverdue(s0)) throw new Error("The business still has time to decide on this one.");
+        if (s0.status === "awaiting" && !withAdmin(s0)) throw new Error("The business still has time to decide on this one.");
         const unchecked = !s0.check;
         let result = s0;
         if (unchecked && (action === "approve" || action === "reject")) {
+          const by = { decidedBy: "admin", decidedAt: Date.now() };
           result =
             action === "approve"
-              ? { ...settle(d0, s0), decidedBy: "admin", decidedAt: Date.now() }
-              : { ...s0, status: "declined", pay: 0, decidedBy: "admin", decidedAt: Date.now(), declineReason: "Our team found it doesn't follow the brief" };
+              ? { ...s0, status: "approved", declineReason: null, ...by }
+              : s0.status === "approved"
+                ? { ...s0, status: "rejected", pay: 0, ...by }
+                : { ...s0, status: "declined", pay: 0, declineReason: "Our team found it doesn't follow the brief", ...by };
           update((d) =>
             log(
-              withSub(d, result),
+              { ...d, subs: d.subs.map((x) => (x.id === subId ? result : x)) },
               m,
-              action === "approve" ? "Approved video for the business" : "Declined video for the business",
+              action === "approve" ? "Approved video, counting views" : result.status === "rejected" ? "Stopped counting a video" : "Declined video",
               { type: "video", id: subId, label: `${crName(d, s0.creatorId)} · ${d.campaigns.find((x) => x.id === s0.campaignId)?.title || "campaign"}` },
-              result.status === "paid" ? `Paid ${naira(result.pay)} · score ${result.check.score}` : result.check ? `Not paid yet · score ${result.check.score}` : "Not checked",
-              result.pay || null,
+              s0.appealedAt ? "The creator asked for a review" : s0.status === "awaiting" ? "The business didn't answer in time" : "",
             ),
           );
           return result;
@@ -504,7 +489,7 @@ export function StoreProvider({ children, admin = false }) {
           const c = d.campaigns.find((x) => x.id === s.campaignId);
           const next =
             action === "approve"
-              ? { ...s, status: "paid", pay: payFor({ ...c, spent: undefined }, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now() + 7 * DAY, decidedBy: "admin" }
+              ? { ...s, status: "paid", pay: payFor({ ...c, spent: undefined }, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now(), decidedBy: "admin", decidedAt: Date.now() }
               : action === "release"
                 ? { ...s, releaseAt: Date.now() - 1e3 }
                 : { ...s, status: "rejected", pay: 0, decidedBy: "admin" };

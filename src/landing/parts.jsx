@@ -525,7 +525,7 @@ export function WalletPreview() {
       <div className="mk-preview-stats">
         <div>
           <strong>{naira(w.held)}</strong>
-          <span>on hold</span>
+          <span>being counted</span>
         </div>
         <div>
           <strong>{naira(w.lifetime)}</strong>
@@ -533,7 +533,7 @@ export function WalletPreview() {
         </div>
       </div>
       <span className="mk-preview-left">
-        {w.nextRelease ? `Next release ${shortDate(w.nextRelease)}` : "Nothing waiting on hold"}
+        {w.nextRelease ? `Next one paid ${shortDate(w.nextRelease)}` : "Nothing being counted"}
       </span>
     </div>
   );

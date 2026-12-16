@@ -1,5 +1,6 @@
 import { compact, naira } from "../lib/format";
 import { budgetMoney } from "../lib/payouts";
+import { withAdmin } from "../lib/approvals";
 import { campaignPlatforms } from "../lib/social";
 import { FACES } from "../components/faces";
 import { PlatformMark } from "../components/SocialIcons";
@@ -22,7 +23,7 @@ export function campaignView(db, c, i = 0) {
     // the business, at no cost: the views it got minus the views it paid for.
     bonus: Math.max(0, paid.reduce((a, s) => a + s.check.payableViews - ((s.pay || 0) / Math.max(c.rate, 1)) * 1e3, 0)),
     creators: new Set(subs.map((s) => s.creatorId)).size,
-    waiting: subs.filter((s) => s.status === "awaiting").length,
+    waiting: subs.filter((s) => s.status === "awaiting" && !withAdmin(s)).length,
     flagged: subs.filter((s) => s.status === "flagged" || s.status === "rejected").length,
     face: FACES[i % FACES.length],
   };

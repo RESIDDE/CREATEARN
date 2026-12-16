@@ -60,10 +60,25 @@ Business app ("createarn" in the TikTok for Business portal) instead of Login Ki
   It saves them on the video with `stats_checked_at`. It runs when a video is submitted and again when
   the business opens its approval queue (if the numbers are over 6 hours old).
 - Numbers from the creator's browser can't be marked as checked. Once the server has read them, nobody
-  in the app can change them, and `decide_video` never pays for more views than TikTok counted.
+  in the app can change them, and `settle_video` never pays for more views than TikTok counted.
 - TikTok fills in viewer countries and watch time 24–48 hours after posting.
 - The Business app gives a different TikTok ID from Login Kit, so a creator who connected through Login
   Kit has to connect again from the Profile. Only test accounts exist so far.
+
+## Approving and paying videos
+
+The rules are in `migrations/20261216120000_fair_approval.sql` and `src/lib/approvals.js`.
+
+1. The business has 24 hours to approve or decline. `approval-clock` (pg_cron, every 5 minutes) reminds
+   it with 4 hours left, then hands the video to the admin team ("Admin review").
+2. A creator can ask the team, once, to look at a decline: `ask_review()`.
+3. An approved video is counted until 7 days after it was submitted. `count-views` (pg_cron, every 10
+   minutes) calls `api/tiktok/settle.js` on the live site, which reads the views every 12 hours. `pay` is
+   what the video has earned so far; it counts as spent, so the money is kept for that creator.
+4. On day 7 the view check runs on the server and `settle_video()` pays the real views, ready to
+   withdraw. Borderline checks, and videos TikTok won't give numbers for, go to the team.
+
+Emails to the team go to active owners and reviewers, so each must have logged in to the admin app once.
 
 ## Emails
 
@@ -72,12 +87,14 @@ Sent with Resend from two edge functions. The key is a Supabase secret, kept loc
 
 - `auth-email` is the Supabase Auth "send email" hook: 6-digit sign-up codes and log-in links.
 - `send-emails` sends what is waiting in `email_outbox`. Database triggers fill that table when a
-  video is sent in, paid, held or declined, a campaign is funded or ends, or a withdrawal is made or
+  video is sent in, about to run out of time, approved, paid, held or declined, a campaign is funded or ends, or a withdrawal is made or
   fails. A new row wakes the function; `retry-emails` (pg_cron) retries failures every 5 minutes,
   up to 5 tries in a day.
 - `scripts/turn-on-email.sh` deploys both and turns everything on. Sign-up codes wait until the live
   site has the code screen. The hook is set there and not in `config.jsonc`, because its secret would
   have to be set for every CLI command.
+- The design is in `functions/_shared/email.js`. Its pictures are `public/email/*.png`, made from
+  `email-art/art.html`, and load from www.createarn.com, so put the site live before the functions.
 - `node supabase/scripts/test-emails.mjs` checks the wording without sending anything.
 - A few old test accounts were made by TikTok log-in and have a made-up address. They get no emails.
 

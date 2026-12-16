@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
-import { isOverdue, needsTeam } from "../lib/approvals";
+import { needsTeam, teamSince, withAdmin } from "../lib/approvals";
 import { useStore } from "../context/StoreContext";
 import { AdminHead, AdminVideoTable, Search, Tabs } from "./parts";
 
 const TABS = [
-  ["review", "Needs review", (s, now) => needsTeam(s, now)],
-  ["awaiting", "With the business", (s, now) => s.status === "awaiting" && !isOverdue(s, now)],
+  ["review", "Admin review", (s, now) => needsTeam(s, now)],
+  ["awaiting", "With the business", (s, now) => s.status === "awaiting" && !withAdmin(s, now)],
+  ["approved", "Counting views", (s) => s.status === "approved"],
   ["held", "On hold", (s, now) => s.status === "paid" && s.releaseAt > now],
   ["paid", "Paid", (s, now) => s.status === "paid" && s.releaseAt <= now],
   ["flagged", "Flagged", (s) => s.status === "flagged"],
   ["rejected", "Rejected", (s) => s.status === "rejected"],
-  ["declined", "Not approved", (s) => s.status === "declined"],
+  ["declined", "Declined", (s) => s.status === "declined"],
   ["all", "All", () => true],
 ];
 
@@ -31,12 +32,12 @@ export function AdminVideos({ params }) {
   const list = db.subs
     .filter((s) => test(s, now))
     .filter((s) => !needle || [name(s), title(s), s.url].some((x) => x.toLowerCase().includes(needle)))
-    .sort((a, b) => b.submittedAt - a.submittedAt);
+    .sort((a, b) => (tab === "review" ? teamSince(a) - teamSince(b) : b.submittedAt - a.submittedAt)); // longest wait first
 
   return (
     <div className="cd-page ad-page">
       <AdminHead label="Admin · Videos" title="Videos">
-        Businesses approve videos first; any they leave for 7 days come to you. Open any video to see why it got its score. Approve or reject the borderline ones, pay a flagged one anyway, or take back a payment that's still on hold.
+        Businesses have 24 hours to decide. After that, or when a creator asks for a review, the video comes to you: does it follow the brief? Approved videos are counted for 7 days. If the views then look borderline, they come back here. Aim to decide within 24 hours.
       </AdminHead>
       <div className="ad-tools">
         <Search value={q} onChange={setQ} placeholder="Search by creator, campaign or link" />

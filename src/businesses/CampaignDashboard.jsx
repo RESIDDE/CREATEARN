@@ -72,7 +72,7 @@ export function CampaignDashboard({ go, params }) {
             title="Campaign budget"
             stats={[
               { label: "Budget left", value: naira(m.left), note: `about ${compact(m.viewsLeft)} more views` },
-              { label: "Spent on verified views", value: naira(m.spent), note: `of ${naira(m.pool)} budget` },
+              { label: "Spent or set aside", value: naira(m.spent), note: `of ${naira(m.pool)} budget` },
             ]}
             pct={c.funded ? 100 - m.usedPct : 0}
             ringLabel="budget left"
@@ -215,18 +215,18 @@ export function CampaignDashboard({ go, params }) {
 }
 
 /**
- * Where the campaign's views stand: verified and paid, still being checked (or waiting for approval),
+ * Where the campaign's views stand: verified and paid, still being counted or checked (or waiting for approval),
  * and flagged as fake. Unverified views are never paid.
  */
 function ViewSplit({ subs, verified }) {
   const sum = (f) => subs.filter(f).reduce((a, s) => a + (s.stats?.views || 0), 0);
   const flagged = sum((s) => s.status === "flagged" || s.status === "rejected");
-  const checking = sum((s) => s.status === "review" || s.status === "awaiting");
+  const checking = sum((s) => ["review", "awaiting", "approved"].includes(s.status));
   const total = verified + checking + flagged;
   if (!total) return null;
   const parts = [
     ["ok", "Verified", verified, "paid for"],
-    ["wait", "Being checked", checking, "not paid yet"],
+    ["wait", "Being counted", checking, "not paid yet"],
     ["bad", "Flagged", flagged, "never paid"],
   ];
   return (

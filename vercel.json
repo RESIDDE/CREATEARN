@@ -11,5 +11,10 @@
       "source": "/auth/tiktok-creator/callback",
       "destination": "/api/tiktok/callback?app=biz"
     }
-  ]
+  ],
+  "functions": {
+    "api/tiktok/settle.js": {
+      "maxDuration": 60
+    }
+  }
 }

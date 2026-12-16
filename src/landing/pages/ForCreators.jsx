@@ -7,12 +7,12 @@ import { StatCard } from "../../creators/StatCard";
 import { naira } from "../../lib/format";
 import { WalletCarousel } from "../motion/WalletCarousel";
 import { Actions } from "./Home";
-import { C, CREATOR_POINTS, DEFAULT_CAP, HOLD_DAYS, RULES } from "../content";
+import { C, COUNT_DAYS, CREATOR_POINTS, DEFAULT_CAP, RULES } from "../content";
 
 const FLOW = [
   ["Earn", `Once the business approves your video, a score of ${RULES.passScore}+ is paid straight away from the campaign pool.`],
-  ["Hold", `Earnings wait ${HOLD_DAYS} days in your wallet while we watch for late signs of fake views.`],
-  ["Withdraw", "Once the hold passes, send the money to your Nigerian bank account in one tap."],
+  ["Count", `We count your views for ${COUNT_DAYS} days, so you're paid for the whole week, not just day one.`],
+  ["Withdraw", "Then send the money to your Nigerian bank account in one tap."],
 ];
 
 export function ForCreators() {
@@ -42,7 +42,7 @@ export function ForCreators() {
               title="Your earnings"
               stats={[
                 { label: "Ready to withdraw", value: naira(18450), note: "to any Nigerian bank" },
-                { label: "On hold", value: naira(6200), note: `ready in ${HOLD_DAYS} days` },
+                { label: "Being counted", value: naira(6200), note: `paid after ${COUNT_DAYS} days` },
               ]}
               pct={75}
               ringLabel="ready"
@@ -63,7 +63,7 @@ export function ForCreators() {
       <FeaturePanel
         label="Your wallet"
         lines={["Your", "wallet"]}
-        caption={["See what's on hold,", "what's ready", "and what you've earned"]}
+        caption={["See what's being counted,", "what's ready", "and what you've earned"]}
         icon="phone"
         tilt={4}
         color={C.pink}
@@ -78,7 +78,7 @@ export function ForCreators() {
               <WalletCarousel />
             </Framed>
           ),
-          text: `Verified earnings land in your wallet straight away, wait ${HOLD_DAYS} days, then you can withdraw them to your bank.`,
+          text: `Watch what each video earns while we count its views. After ${COUNT_DAYS} days you're paid for the real ones, and you can withdraw to your bank straight away.`,
           actions: () => <Actions page="creator-signup" color={C.cream} label="Join as a creator" />,
         }}
       />

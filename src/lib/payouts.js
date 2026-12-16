@@ -1,6 +1,4 @@
-import { DAY } from "./format";
-
-export const HOLD_DAYS = 7;
+import { countEnds } from "./approvals";
 
 export const DEFAULT_FEE = 20;
 
@@ -91,12 +89,13 @@ export function payFor(c, subs, creatorId, payableViews, excludeSubId) {
   return Math.max(0, Math.min(due, left, capLeft, c.maxPerVideo || Infinity));
 }
 
-export const releaseDate = (from = Date.now()) => from + HOLD_DAYS * DAY;
-
 export function walletFor(creatorId, subs, withdrawals, now = Date.now()) {
   const mine = subs.filter((s) => s.creatorId === creatorId);
   const earned = mine.filter((s) => s.status === "paid");
-  const held = earned.filter((s) => s.releaseAt > now).reduce((a, s) => a + s.pay, 0);
+  // Approved videos whose views are still being counted, with what they've earned so far. It isn't
+  // the creator's yet: the last day's view check decides.
+  const counting = mine.filter((s) => s.status === "approved" || s.status === "review" || (s.status === "paid" && s.releaseAt > now));
+  const held = counting.reduce((a, s) => a + (s.pay || 0), 0);
   const released = earned.filter((s) => s.releaseAt <= now).reduce((a, s) => a + s.pay, 0);
   // A failed bank transfer puts the money back in the creator's wallet.
   const withdrawn = withdrawals.filter((w) => w.creatorId === creatorId && w.status !== "failed").reduce((a, w) => a + w.amount, 0);
@@ -104,9 +103,9 @@ export function walletFor(creatorId, subs, withdrawals, now = Date.now()) {
     held,
     available: Math.max(0, released - withdrawn),
     withdrawn,
-    lifetime: released + held,
-    nextRelease: earned.filter((s) => s.releaseAt > now).sort((a, b) => a.releaseAt - b.releaseAt)[0]
-      ?.releaseAt,
+    lifetime: released,
+    counting,
+    nextRelease: counting.map((s) => (s.status === "paid" ? s.releaseAt : countEnds(s))).filter((t) => t > now).sort((a, b) => a - b)[0],
   };
 }
 

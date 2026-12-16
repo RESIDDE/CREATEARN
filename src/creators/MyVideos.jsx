@@ -5,6 +5,7 @@ import { compact, naira, shortDate } from "../lib/format";
 import { useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
 import { tiktokPayFor } from "../lib/payouts";
+import { canAskReview, countEnds, needsTeam, withAdmin } from "../lib/approvals";
 import { Tabs, usePages } from "../admin/parts";
 import { CreatorHead, gigFace } from "./GigBoard";
 import { PlayIcon, StatCard } from "./StatCard";
@@ -16,8 +17,9 @@ const ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 const TABS = [
   ["all", "All", () => true],
   ["paid", "Paid", (s) => s.status === "paid"],
-  ["awaiting", "Waiting", (s) => s.status === "awaiting"],
-  ["review", "In review", (s) => s.status === "review"],
+  ["counting", "Counting views", (s) => s.status === "approved"],
+  ["awaiting", "Waiting for business", (s) => s.status === "awaiting" && !withAdmin(s)],
+  ["review", "Admin review", (s) => needsTeam(s)],
   ["flagged", "Not paid", (s) => ["flagged", "rejected", "declined"].includes(s.status)],
 ];
 
@@ -94,7 +96,9 @@ export function MyVideos({ go }) {
                   <small className="cd-mono cd-dim">
                     {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views
                   </small>
-                  {s.status === "declined" && <small className="cd-dim">Not approved: {s.declineReason}</small>}
+                  {s.status === "declined" && <small className="cd-dim">Declined: {s.declineReason}</small>}
+                  {s.status === "approved" && <small className="cd-dim">{countEnds(s) > Date.now() ? `Paid after ${shortDate(countEnds(s))}` : "We're checking its views now"}</small>}
+                  {withAdmin(s) && <small className="cd-dim">Our team is deciding. We'll email you.</small>}
                 </span>
                 <span className="cd-v-score cd-mono" title="Check score out of 100">
                   {s.check?.score ?? "–"}
@@ -104,7 +108,8 @@ export function MyVideos({ go }) {
                   <SubChip sub={s} />
                 </span>
                 <span className="cd-v-pay">
-                  <b className={"cd-mono" + (s.pay > 0 ? " in" : "")}>{naira(s.pay)}</b>
+                  <b className={"cd-mono" + (s.status === "paid" && s.pay > 0 ? " in" : "")}>{naira(s.status === "review" ? 0 : s.pay)}</b>
+                  {s.status === "approved" && <small className="cd-mono cd-dim" style={{ textDecoration: "none" }}>so far</small>}
                   {s.status === "paid" && s.pay > 0 && s.platform === "TikTok" && (
                     <small className="cd-mono cd-dim" title="What TikTok would have paid for the same views">
                       TikTok {naira(tiktokPayFor(s.check?.payableViews ?? s.stats?.views, db))}
@@ -112,11 +117,54 @@ export function MyVideos({ go }) {
                   )}
                 </span>
               </button>
+              {canAskReview(s) && <AskReview s={s} />}
             </li>
           );
         })}
       </ul>
       {pager}
     </div>
+  );
+}
+
+/** "That's unfair": our team looks at a video the business declined. Once per video. */
+function AskReview({ s }) {
+  const { askReview, toast } = useStore();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <div className="cd-ask">
+        <span className="cd-dim">Think that's unfair?</span>
+        <button type="button" className="cd-btn ghost sm" onClick={() => setOpen(true)}>
+          Ask for a review
+        </button>
+      </div>
+    );
+  const send = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await askReview(s.id, note);
+      toast("Sent. Our team will watch your video and decide.");
+    } catch (e2) {
+      toast(e2.message, "err");
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="cd-ask open" onSubmit={send}>
+      <label htmlFor={"ask-" + s.id}>Our team will watch your video and check it against the brief. You can ask once, and their decision is final.</label>
+      <input id={"ask-" + s.id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Why should it be approved? (optional)" autoFocus />
+      <div className="cd-btns">
+        <button className="cd-btn sm" disabled={busy}>
+          {busy ? "Sending…" : "Send to our team"}
+        </button>
+        <button type="button" className="cd-btn ghost sm" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

@@ -127,7 +127,7 @@ export function ViewChecker() {
           </table>
           <p className="note">
             {RULES.passScore}
-            {"+ is paid after the hold, "}
+            {"+ is paid, "}
             {RULES.reviewScore}–{RULES.passScore - 1}
             {" goes to manual review, below "}
             {RULES.reviewScore}

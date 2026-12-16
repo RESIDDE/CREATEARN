@@ -1,8 +1,8 @@
-import { round1 } from "./format";
+import { round1 } from "./format.js"; // the server uses this file too, and Node needs the ".js"
 
 export const RULES = {
   passScore: 75,
-  // 75+ is paid (after the hold)
+  // 75+ is paid
   reviewScore: 50,
   // 50–74 goes to manual review, below 50 is flagged
   engagement: {

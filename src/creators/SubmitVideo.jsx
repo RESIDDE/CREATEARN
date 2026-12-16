@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SubChip } from "../components/Chips";
-import { APPROVAL_DAYS } from "../lib/approvals";
+import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
 import { compact, shortDate } from "../lib/format";
 import { campaignPlatforms, postFromLink, recentPosts } from "../lib/social";
 import { PlatformMark } from "../components/SocialIcons";
@@ -220,7 +220,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
             <SubChip sub={result} />
           </div>
           <p className="small">
-            {compact(result.stats.views)} views counted. {business} has {APPROVAL_DAYS} days to approve it. After that we check the views, and the real ones are paid into your wallet.
+            {compact(result.stats.views)} views so far. {business} has {APPROVAL_HOURS} hours to approve it. If they don't answer, our team decides. We count its views for {COUNT_DAYS} days, then pay you for the real ones.
           </p>
           {go && (
             <button className="btn wide" onClick={() => go("my-videos")}>

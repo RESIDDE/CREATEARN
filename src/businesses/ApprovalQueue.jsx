@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PlatformMark } from "../components/SocialIcons";
-import { DECLINE_REASONS, timeLeft } from "../lib/approvals";
+import { DECLINE_REASONS, countEnds, timeLeft } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
@@ -13,7 +13,7 @@ export function ApprovalQueue({ subs }) {
         <h2 className="cd-h2" id="bz-approve-h">
           Waiting for your approval ({subs.length})
         </h2>
-        <p className="cd-dim">Watch each video and check it follows your brief. Once you approve it, we check its views, and only real ones are paid from your budget.</p>
+        <p className="cd-dim">Watch each video and check it follows your brief. You have 24 hours. After that, our team decides for you. Approved videos are paid after 7 days, and only for real views.</p>
       </div>
       <ul className="bz-queue">
         {subs.map((s) => (
@@ -43,9 +43,7 @@ function QueueItem({ s }) {
     try {
       const r = decideVideo(s.id, approve, [reason, note.trim()].filter(Boolean).join(". "));
       if (!approve) return toast("Video declined. The creator can see your reason.");
-      if (r.status === "paid") toast(`Approved. The views passed our checks, so ${naira(r.pay)} goes to the creator.`);
-      else if (r.status === "review") toast("Approved. Our team is taking a closer look at the views before anything is paid.");
-      else toast("Approved, but the views look fake, so nothing was paid from your budget.", "err");
+      toast(`Approved. We count its views until ${shortDate(countEnds(r))}, then pay only for the real ones.`);
     } catch (e) {
       toast(e.message, "err");
     }
@@ -62,7 +60,7 @@ function QueueItem({ s }) {
           </small>
           <p>{s.caption}</p>
           <div className="bz-q-facts">
-            <span>Pays the creator up to {naira(most)}</span>
+            <span>Worth {naira(most)} so far</span>
             <span>{timeLeft(s)}</span>
             {c.adRights && <span>{s.adsOk ? "You can use it in your ads" : "Creator didn't agree to ads"}</span>}
           </div>

@@ -1,5 +1,6 @@
 import { DAY } from "../lib/format";
-import { HOLD_DAYS, payFor } from "../lib/payouts";
+import { payFor } from "../lib/payouts";
+import { COUNT_DAYS } from "../lib/approvals";
 import { checkVideo } from "../lib/fraudCheck";
 
 // Live gigs from businesses other than car dealers, so the demo shows the range of businesses and
@@ -153,7 +154,7 @@ export function sampleCreatorTikTok(now = Date.now()) {
 }
 
 /**
- * Sample videos still waiting for the business to approve them. The last one is past the 7 days,
+ * Sample videos still waiting for the business to approve them. The last one is past the 24 hours,
  * so it's with the Createarn team. Also added to saved data from before approvals existed.
  */
 export function sampleAwaiting(now = Date.now()) {
@@ -495,7 +496,7 @@ export function buildSample() {
       caption: `Check out this ride ${c.hashtag}`,
       pay: 0,
       status: check.verdict === "verified" ? "paid" : check.verdict,
-      releaseAt: submittedAt + HOLD_DAYS * DAY,
+      releaseAt: submittedAt + COUNT_DAYS * DAY,
     };
     if (sub.status === "paid") sub.pay = payFor(c, subs, creatorId, check.payableViews);
     subs.push(sub);

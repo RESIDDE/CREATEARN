@@ -119,7 +119,7 @@ export function AdminMoney({ go, params = {} }) {
       <div className="ad-kpis">
         <Kpi label="In business wallets" value={naira(t.wallets)} note="Not yet in a campaign" />
         <Kpi label="In campaign pools" value={naira(t.inPools)} note="Waiting for views" />
-        <Kpi label="On hold for creators" value={naira(t.held)} note="7-day check before they can withdraw" tone="warn" />
+        <Kpi label="Set aside for creators" value={naira(t.held)} note="Paid once 7 days of views are counted" tone="warn" />
         <Kpi label="Refunded to businesses" value={naira(t.refunds)} note="Unspent budgets sent back to wallets" />
       </div>
       <MoneyChart db={db} />

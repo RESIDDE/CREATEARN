@@ -1,5 +1,5 @@
 import { bizWallet, campaignMoney, walletFor } from "../lib/payouts";
-import { needsTeam } from "../lib/approvals";
+import { needsTeam, teamLate } from "../lib/approvals";
 import { creatorRisk, needsLook } from "../lib/creatorRisk";
 
 /** Totals for the whole platform. */
@@ -14,15 +14,16 @@ export function platformTotals(db, now = Date.now()) {
     pools: sum(money, (m) => m.pool),
     inPools: sum(money, (m) => m.left),
     paidOut: sum(paid, (s) => s.pay),
-    held: sum(paid.filter((s) => s.releaseAt > now), (s) => s.pay),
+    held: sum(db.subs.filter((s) => ["approved", "review"].includes(s.status) || (s.status === "paid" && s.releaseAt > now)), (s) => s.pay), // set aside while views are counted
     withdrawn: sum(okWithdrawals, (w) => w.amount),
     transfers: okWithdrawals.length,
     wallets: sum(db.businesses, (b) => bizWallet(b.id, db).balance),
     refunds: sum((db.topups || []).filter((t) => t.kind === "refund"), (t) => t.amount),
     verifiedViews: sum(paid, (s) => s.check?.payableViews),
-    checkingViews: sum(db.subs.filter((s) => s.status === "review" || s.status === "awaiting"), (s) => s.stats?.views),
+    checkingViews: sum(db.subs.filter((s) => ["review", "awaiting", "approved"].includes(s.status)), (s) => s.stats?.views),
     flaggedViews: sum(db.subs.filter((s) => s.status === "flagged" || s.status === "rejected"), (s) => s.stats?.views),
     review: db.subs.filter((s) => needsTeam(s, now)).length,
+    reviewLate: db.subs.filter((s) => teamLate(s, now)).length,
     live: db.campaigns.filter((c) => c.status === "active").length,
     drafts: db.campaigns.filter((c) => c.status === "draft").length,
     suspended: db.businesses.filter((b) => b.suspended).length + db.creators.filter((c) => c.suspended).length,
@@ -73,9 +74,9 @@ export function activity(db, n = 10) {
   const subs = db.subs.map((s) => ({
     id: s.id,
     at: s.submittedAt,
-    tone: s.status === "paid" ? "ok" : ["review", "awaiting"].includes(s.status) ? "wait" : "bad",
+    tone: s.status === "paid" ? "ok" : ["review", "awaiting", "approved"].includes(s.status) ? "wait" : "bad",
     text: `${cr(s.creatorId)} posted for “${camp(s.campaignId)}”`,
-    tail: s.status === "paid" ? "verified" : s.status === "review" ? "needs review" : s.status === "awaiting" ? "awaiting approval" : s.status === "declined" ? "not approved" : s.status,
+    tail: s.status === "paid" ? "verified" : needsTeam(s) ? "needs review" : s.status === "awaiting" ? "with the business" : s.status === "approved" ? "counting views" : s.status,
   }));
   const money = ledger(db).map((l) => ({ id: l.id, at: l.at, tone: l.amount < 0 ? "out" : "in", text: `${l.who}: ${l.what}`, tail: (l.amount < 0 ? "−₦" : "₦") + Math.abs(Math.round(l.amount)).toLocaleString("en-NG") }));
   return [...subs, ...money].sort((a, b) => b.at - a.at).slice(0, n);

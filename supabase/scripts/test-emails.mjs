@@ -16,14 +16,17 @@ for (const t of ["signup", "magiclink", "recovery"]) {
 assert.equal(authEmail(req("email_change"), url), null);
 
 const d = { campaign: '<img src=x onerror="1">\nBcc: x', business: "Mama & Co", creator: "Tolu", pay: 16000, reason: "<b>No</b>", amount: 5000, spent: 80000, used_up: true, release_at: "2026-12-23T10:00:00Z", reference: "TRF1" };
-for (const k of ["video_waiting", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "withdrawal", "withdrawal_failed"]) {
+for (const k of ["video_waiting", "video_reminder", "video_approved", "team_videos", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "withdrawal", "withdrawal_failed"]) {
   const m = notificationEmail(k, d);
   assert.ok(m.subject && !/\n/.test(m.subject), k);
-  assert.ok(!m.html.includes("<img") && !m.html.includes("<b>No"), `${k} escapes what people typed`);
+  assert.ok(!m.html.includes("<img src=x") && !m.html.includes("<b>No"), `${k} escapes what people typed`);
   assert.ok(!/undefined|null|NaN/.test(m.text), `${k}: ${m.text}`);
 }
 assert.equal(notificationEmail("video_paid", d).subject, "You earned ₦16,000");
-assert.match(notificationEmail("video_paid", d).text, /23 December/);
+assert.match(notificationEmail("video_approved", { ...d, count_ends: "2026-12-23T10:00:00Z" }).text, /23 December/);
+assert.match(notificationEmail("video_declined", { ...d, can_ask: true }).text, /unfair/);
+assert.ok(!/unfair/.test(notificationEmail("video_declined", d).text));
+for (const why of ["late", "appeal", "views"]) assert.ok(!/undefined|null|NaN/.test(notificationEmail("team_videos", { ...d, why, count: 2 }).text), why);
 assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
 assert.equal(notificationEmail("nope"), null);
 

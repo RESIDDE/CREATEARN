@@ -1,4 +1,4 @@
-import { APPROVAL_DAYS, isOverdue, timeLeft } from "../lib/approvals";
+import { APPROVAL_HOURS, countEnds, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
 import { Fragment, useEffect, useState } from "react";
 import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
@@ -156,7 +156,7 @@ export function VideoActions({ s }) {
   const c = db.campaigns.find((x) => x.id === s.campaignId);
   const held = s.status === "paid" && s.releaseAt > Date.now();
   const would = c && s.check ? payFor(c, db.subs, s.creatorId, s.check.payableViews, s.id) : 0;
-  const overdue = isOverdue(s);
+  const ours = withAdmin(s);
   const run = (action, msg, tone) => {
     try {
       adminVideo(s.id, action);
@@ -165,16 +165,7 @@ export function VideoActions({ s }) {
       toast(e.message, "err");
     }
   };
-  // Never checked: approving it for the business runs the view check, which decides the pay.
-  const approveForBusiness = () => {
-    try {
-      const r = adminVideo(s.id, "approve");
-      toast(r.status === "paid" ? `Approved – ${naira(r.pay)} to ${creatorName(db, s)} (7-day hold).` : r.status === "review" ? "Approved. The score is borderline, so it still needs your review." : "Approved, but the views failed the check. Nothing paid.", r.status === "flagged" ? "err" : "ok");
-    } catch (e) {
-      toast(e.message, "err");
-    }
-  };
-  if (s.status === "awaiting" && !overdue)
+  if (s.status === "awaiting" && !ours)
     return (
       <div className="ad-acts">
         <span className="ad-note">With the business. {timeLeft(s)}.</span>
@@ -194,12 +185,20 @@ export function VideoActions({ s }) {
     );
   return (
     <div className="ad-acts">
-      {!s.check && (
+      {s.status === "approved" && (
         <>
-          <button type="button" className="cd-btn sm" onClick={approveForBusiness}>
-            Approve and check views
+          <span className="ad-note">Counting views until {shortDate(countEnds(s))}. {naira(s.pay)} set aside so far.</span>
+          <ConfirmBtn onConfirm={() => run("reject", "Stopped. Nothing will be paid.", "err")} confirm="Stop, no pay – sure?">
+            Stop and don't pay
+          </ConfirmBtn>
+        </>
+      )}
+      {!s.check && s.status !== "approved" && (
+        <>
+          <button type="button" className="cd-btn sm" onClick={() => run("approve", `Approved. Its views are counted until ${shortDate(Math.max(countEnds(s), Date.now()))}, then it's paid.`)}>
+            Approve, count its views
           </button>
-          {overdue && (
+          {ours && (
             <ConfirmBtn onConfirm={() => run("reject", "Declined – no payout.", "err")} confirm="Decline – sure?">
               Decline
             </ConfirmBtn>
@@ -207,7 +206,7 @@ export function VideoActions({ s }) {
         </>
       )}
       {s.check && s.status !== "paid" && (
-        <button type="button" className="cd-btn sm" onClick={() => run("approve", `Approved – ${naira(would)} to ${creatorName(db, s)} (7-day hold).`)}>
+        <button type="button" className="cd-btn sm" onClick={() => run("approve", `Approved – ${naira(would)} to ${creatorName(db, s)}.`)}>
           {s.status === "review" ? "Approve" : "Approve anyway"} · pay {naira(would)}
         </button>
       )}
@@ -226,7 +225,7 @@ export function VideoActions({ s }) {
           </ConfirmBtn>
         </>
       )}
-      {s.status === "paid" && !held && <span className="ad-note">Paid and released – the creator can withdraw it.</span>}
+      {s.status === "paid" && !held && <span className="ad-note">Paid. The creator can withdraw it.</span>}
       <a className="ad-link" href={s.url} target="_blank" rel="noreferrer">
         Open video ↗
       </a>
@@ -281,8 +280,9 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                     <td className="r">{s.check?.score ?? "–"}</td>
                     <td>
                       <SubChip sub={s} />
+                      {teamLate(s) && <span className="ad-pill bad">late · {Math.floor((Date.now() - teamSince(s)) / 36e5)}h</span>}
                     </td>
-                    <td className="r">{naira(s.pay)}</td>
+                    <td className="r">{naira(s.status === "paid" ? s.pay : 0)}</td>
                   </tr>
                   {on && (
                     <tr className="detail">
@@ -306,8 +306,18 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             )}
                             {s.stats.source === "tiktok" && <span>Numbers from TikTok</span>}
                           </div>
-                          {isOverdue(s) && <p className="small">The business didn't decide in {APPROVAL_DAYS} days, so it's up to you. Does the video follow the brief?</p>}
-                          {s.status === "declined" && <p className="small">Not approved: {s.declineReason}</p>}
+                          {withAdmin(s) && !s.appealedAt && <p className="small">The business didn't decide in {APPROVAL_HOURS} hours, so it's up to you. Does the video follow the brief?</p>}
+                          {withAdmin(s) && s.appealedAt && (
+                            <p className="small">
+                              The business declined it: {s.declineReason}. The creator asked you to look again{s.appealNote ? `: “${s.appealNote}”` : "."} Does it follow the brief?
+                            </p>
+                          )}
+                          {withAdmin(s) && c?.brief && (
+                            <p className="small">
+                              <b>The brief:</b> {c.brief}
+                            </p>
+                          )}
+                          {s.status === "declined" && <p className="small">Declined: {s.declineReason}</p>}
                           {s.check && <Reasons why={s.check.why} />}
                           <VideoActions s={s} />
                         </div>

@@ -61,7 +61,7 @@ export function WalletCarousel() {
             <span className="dk-strip" />
             <span className="mk-wc-backtext dk-mono">
               <b>
-                {naira(c.held)} on hold · {naira(c.lifetime)} earned
+                {naira(c.held)} being counted · {naira(c.lifetime)} earned
               </b>
               <small>{c.bank}</small>
             </span>
@@ -70,7 +70,7 @@ export function WalletCarousel() {
       />
       <div className="mk-wc-bar">
         <p aria-live="polite">
-          <b>{cur.name}</b> has {naira(cur.available)} ready and {naira(cur.held)} on hold
+          <b>{cur.name}</b> has {naira(cur.available)} ready and {naira(cur.held)} being counted
         </p>
         <div className="mk-wc-btns">
           <button type="button" onClick={() => deck.current?.prev()} aria-label="Previous wallet">

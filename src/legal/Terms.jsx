@@ -1,5 +1,5 @@
-import { APPROVAL_DAYS } from "../lib/approvals";
-import { DEFAULT_FEE, HOLD_DAYS, MIN_FUNDING } from "../lib/payouts";
+import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
+import { DEFAULT_FEE, MIN_FUNDING } from "../lib/payouts";
 import { RULES } from "../lib/fraudCheck";
 import { naira } from "../lib/format";
 import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
@@ -86,12 +86,12 @@ export function Terms({ go }) {
           </li>
           <li>Each video can be submitted once, to one gig.</li>
           <li>
-            The business decides whether your video follows the brief, within {APPROVAL_DAYS} days. If it doesn't decide in
-            time, Createarn decides. If a video is declined, we show you the reason and it isn't paid. If you think the
-            decision is unfair, you can ask us to review it, and we may approve the video.
+            The business decides whether your video follows the brief, within {APPROVAL_HOURS} hours. If it doesn't decide
+            in time, Createarn decides. If the business declines a video, we show you the reason. If you think that is
+            unfair, you can ask us to review it once, within 7 days. We may approve the video, and our decision is final.
           </li>
           <li>
-            Keep the video public and posted while the gig is running and for at least {HOLD_DAYS} days after you submit it.
+            Keep the video public and posted while the gig is running and for at least {COUNT_DAYS} days after you submit it.
             Deleting it or making it private during that time can cancel its earnings.
           </li>
           <li>
@@ -108,7 +108,7 @@ export function Terms({ go }) {
       <Section
         id="checks"
         title="How views are checked"
-        lead="Once a video is approved, its views are checked before it is paid. Bought or fake views are never paid."
+        lead={`We count an approved video's views until ${COUNT_DAYS} days after it was submitted, then check them before it is paid. Bought or fake views are never paid.`}
       >
         <p>
           Our checker scores each video from 0 to 100 using the video's engagement (likes, comments and shares compared with
@@ -118,7 +118,7 @@ export function Terms({ go }) {
         <Table
           head={["Score", "What happens"]}
           rows={[
-            [`${RULES.passScore} or more`, "Verified. Earnings go to your wallet on hold."],
+            [`${RULES.passScore} or more`, "Verified. You're paid for the real views."],
             [`${RULES.reviewScore} to ${RULES.passScore - 1}`, "A person at Createarn reviews the video before deciding."],
             [`Below ${RULES.reviewScore}`, "Flagged. Not paid."],
           ]}
@@ -126,7 +126,7 @@ export function Terms({ go }) {
         <ul>
           <li>Only views from real people count. Where the platform tells us viewers' country, only viewers in Nigeria are paid.</li>
           <li>
-            We may recheck a video at any time during the hold, and cancel earnings if we later find bought or fake views.
+            While views are being counted, the amount shown is an estimate. It can go down if we find bought or fake views, or if the video is deleted or made private.
           </li>
           <li>
             If you disagree with a result, email <Fill k="supportEmail" label="support email" /> within 14 days and a person
@@ -144,7 +144,7 @@ export function Terms({ go }) {
           </li>
           <li>Createarn doesn't take a fee from creators' earnings. Our fee comes from the business's budget.</li>
           <li>
-            Earnings wait in your wallet for {HOLD_DAYS} days, so we can catch fake views. After that you can withdraw them to
+            Once a video's views have been counted and checked, its earnings go to your wallet and you can withdraw them to
             your bank account.
           </li>
           <li>
@@ -152,7 +152,7 @@ export function Terms({ go }) {
             to your wallet.
           </li>
           <li>
-            Earnings on hold, or earnings from videos later found to use fake views, can be cancelled. If money was already
+            Earnings from videos found to use fake views can be cancelled. If money was already
             paid out for such a video, we may take it from your future earnings.
           </li>
           <li>Wallet balances don't earn interest and aren't a bank deposit.</li>
@@ -178,9 +178,13 @@ export function Terms({ go }) {
             you, and you can't ask creators to remove a video that follows the brief.
           </li>
           <li>
-            You have {APPROVAL_DAYS} days to approve or decline each video. You may decline one only for a real reason, such as
-            not following the brief, and you must give that reason. Nothing is paid from your budget for a video before it is
-            approved. If you don't decide in time, or a creator disputes your decision, Createarn may decide for you.
+            You have {APPROVAL_HOURS} hours to approve or decline each video. You may decline one only for a real reason, such
+            as not following the brief, and you must give that reason. If you don't decide in time, Createarn decides for you.
+            If a creator asks us to review a video you declined, we may approve it if it follows your brief.
+          </li>
+          <li>
+            Once a video is approved, we set aside money from your budget as its views grow. It is paid {COUNT_DAYS} days
+            after the video was submitted, and only for views that pass our checks.
           </li>
           <li>
             You may reuse creators' videos only by sharing or reposting them on the platforms where they were posted, with
@@ -274,11 +278,11 @@ export function Terms({ go }) {
         <ul>
           <li>
             We may suspend an account or campaign that breaks these terms, while we investigate. A suspended creator's earnings
-            on hold are frozen; a suspended business's live campaigns are paused.
+            are frozen; a suspended business's live campaigns are paused.
           </li>
           <li>
             If we close an account for fraud, we may cancel earnings linked to it. Otherwise, earnings already verified are
-            still paid once the hold ends.
+            still paid.
           </li>
           <li>
             You can close your account at any time by emailing <Fill k="supportEmail" label="support email" />. Your available balance is paid out first. See{" "}

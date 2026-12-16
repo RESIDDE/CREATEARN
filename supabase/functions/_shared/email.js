@@ -8,21 +8,57 @@ const line = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 120); /
 const naira = (n) => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG");
 const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" });
 
-/** One look for every email. `paras` are plain text; everything is escaped here. */
-function layout({ title, paras, code, button, foot }) {
-  const p = (t, style = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#2b2b2e;${style}">${esc(t)}</p>`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#f3f3f0;padding:32px 16px;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px"><tr><td style="padding:32px">
-<p style="margin:0 0 24px;font-size:18px;font-weight:700;color:#0b0b0d">Createarn</p>
-<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0b0b0d">${esc(title)}</h1>
+// The app's look (src/landing/content.js). Shapes and the logo are pictures in public/email, made
+// from supabase/email-art/art.html: most email apps can't show SVG. No one needs them to read the email.
+const INK = "#17181c", CREAM = "#efede6", LIME = "#e7fbb8";
+const BRIGHT = ["#f7a823", "#ee93bd", "#9fc3d4", "#ff6a3d", "#e7fbb8", "#b08cf5"]; // readable on INK
+const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+/** Short lines, so a heading stacks in black blocks like the landing page's titles. */
+function blocks(title, max = 17) {
+  const lines = [];
+  for (const w of title.split(" ")) {
+    const last = lines.length - 1;
+    if (last >= 0 && (lines[last] + " " + w).length <= max) lines[last] += " " + w;
+    else lines.push(w);
+  }
+  return lines;
+}
+/** Each letter in its own colour, like "For creators" on the landing page. */
+const colours = (t) => [...t].map((c, i) => `<span style="color:${BRIGHT[i % BRIGHT.length]}">${esc(c)}</span>`).join("");
+
+/**
+ * One look for every email. `art`: "creator" (triangles), "business" (circles) or "account" (bubbles).
+ * `facts` are [label, value] rows. `bright` is the part of the title to colour. Everything passed in
+ * is plain text; it's escaped here.
+ */
+function layout({ title, art = "account", bright, paras, facts = [], code, button, foot }) {
+  const p = (t, style = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${style}">${esc(t)}</p>`;
+  const block = (t) => `<span style="display:inline-block;background:${INK};color:#ffffff;padding:5px 12px 7px">${t === bright ? colours(t) : esc(t)}</span>`;
+  const lines = bright ? [...blocks(title.replace(bright, "").trim()), bright] : blocks(title);
+  const row = ([k, v], i) =>
+    `<tr><td style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;color:#63646b;vertical-align:top;white-space:nowrap">${esc(k)}</td><td align="right" style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;font-weight:600;color:${INK}">${esc(v)}</td></tr>`;
+  const link = (t, hash) => `<a href="${SITE}/${hash}" style="color:#ffffff;text-decoration:underline">${t}</a>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title>
+<style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");</style></head>
+<body style="margin:0;padding:0;background:#ffffff">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(paras[0])}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="font-family:${FONT}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${CREAM}" style="max-width:560px;background:${CREAM};border-radius:24px;overflow:hidden;font-family:${FONT}">
+<tr><td style="font-size:0;line-height:0"><img src="${SITE}/email/${art}.png" width="560" alt="Createarn" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;font:700 24px/64px ${FONT};color:${INK};text-align:center"></td></tr>
+<tr><td style="padding:28px 28px 32px">
+<h1 style="margin:0 0 24px;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-0.03em">${lines.map(block).join("<br>")}</h1>
 ${paras.map((t) => p(t)).join("\n")}
-${code ? `<p style="margin:8px 0 24px;padding:18px;border-radius:12px;background:#f3f3f0;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:#0b0b0d">${esc(code)}</p>` : ""}
-${button ? `<p style="margin:8px 0 24px"><a href="${esc(button.url)}" style="display:inline-block;padding:13px 22px;border-radius:99px;background:#0b0b0d;color:#fff;font-size:15px;font-weight:600;text-decoration:none">${esc(button.label)}</a></p>` : ""}
-${foot ? p(foot, "font-size:13px;color:#6d6d72;margin:0") : ""}
+${code ? `<p style="margin:8px 0 24px;padding:20px 8px 22px;border-radius:18px;background:${INK};text-align:center;font-size:40px;line-height:1;font-weight:700;letter-spacing:8px">${colours(code)}</p>` : ""}
+${facts.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="margin:8px 0 24px;background:#ffffff;border-radius:18px">${facts.map(row).join("")}</table>` : ""}
+${button ? `<p style="margin:8px 0 ${foot ? 24 : 0}px"><a href="${esc(button.url)}" style="display:inline-block;padding:15px 26px;border-radius:99px;background:${LIME};border:1.5px solid ${INK};color:${INK};font-size:16px;line-height:1;font-weight:600;text-decoration:none">${esc(button.label)}&nbsp;&nbsp;&rarr;</a></p>` : ""}
+${foot ? p(foot, "font-size:13px;color:#63646b;margin:0") : ""}
+</td></tr>
+<tr><td bgcolor="${INK}" style="padding:22px 28px 24px;background:${INK};border-radius:0 0 24px 24px;font-size:13px;line-height:1.6;color:#b9bac0">
+<div aria-hidden="true" style="margin:0 0 8px;font-size:13px;letter-spacing:6px"><span style="color:#ee93bd">&#9650;</span><span style="color:#f7a823">&#9679;</span><span style="color:#9fc3d4">&#9650;</span><span style="color:#f2421b">&#9679;</span><span style="color:#7d45e0">&#9650;</span></div>
+Businesses fund videos. Creators get paid for real views.<br>${link("createarn.com", "")} &nbsp; ${link("Privacy", "#privacy")} &nbsp; ${link("Terms", "#terms")}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [title, ...paras, code, button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
+  const text = [title, ...paras, code, facts.map(([k, v]) => `${k}: ${v}`).join("\n"), button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
   return { html, text };
 }
 
@@ -42,6 +78,7 @@ export function authEmail({ user, email_data: d }, supabaseUrl) {
   // Accounts made in the app say whether they're a business or a creator; the admin log-in doesn't.
   if (type === "signup" && user.user_metadata?.role)
     return mail(`${d.token} is your Createarn code`, {
+      title: "Confirm your email",
       paras: ["Type this code on the Createarn page to confirm your email. It works for 1 hour."],
       code: d.token,
       foot: IGNORE,
@@ -58,7 +95,7 @@ export function authEmail({ user, email_data: d }, supabaseUrl) {
       button: { label: "Choose a new password", url: link },
       foot: "If you didn't ask for this, you can ignore this email. Your password hasn't changed.",
     });
-  if (type === "reauthentication") return mail(`${d.token} is your Createarn code`, { paras: ["Type this code to confirm it's you."], code: d.token, foot: IGNORE });
+  if (type === "reauthentication") return mail(`${d.token} is your Createarn code`, { title: "Confirm it's you", paras: ["Type this code to confirm it's you."], code: d.token, foot: IGNORE });
   return null;
 }
 
@@ -73,52 +110,98 @@ export function notificationEmail(kind, d = {}) {
   switch (kind) {
     case "video_waiting":
       return mail("A new video is waiting for your approval", {
-        paras: [`${line(d.creator) || "A creator"} sent a video for ${gig}.`, "Watch it and approve or decline it within 7 days. If you don't, our team decides for you."],
+        art: "business",
+        paras: [`${line(d.creator) || "A creator"} sent a video for ${gig}.`, "Watch it and approve or decline it within 24 hours. After that, our team decides for you."],
+        facts: [["Creator", line(d.creator) || "A creator"], ["Campaign", line(d.campaign)]],
         button: to("Watch the video", "campaigns"),
+      });
+    case "video_reminder":
+      return mail("4 hours left to check a video", {
+        art: "business",
+        paras: [`${line(d.creator) || "A creator"}'s video for ${gig} is still waiting for you.`, "If you don't approve or decline it in time, our team decides for you."],
+        facts: [["Creator", line(d.creator) || "A creator"], ["Campaign", line(d.campaign)]],
+        button: to("Watch the video", "campaigns"),
+      });
+    case "video_approved":
+      return mail("Your video was approved", {
+        art: "creator",
+        paras: [`Your video for ${gig} follows the brief. Now we count its views, then pay you for the real ones.`, "Keep the video public until then, or we can't count it."],
+        facts: [["Business", business], ["Gig", line(d.campaign)], ...(d.count_ends ? [["Counting until", day(d.count_ends)]] : [])],
+        button: to("See your videos", "my-videos"),
       });
     case "video_paid":
       if (!(Number(d.pay) > 0))
-        return mail("Your video was approved", {
-          paras: [`${business} approved your video for ${gig}, but it earned ₦0. That happens when it has no views that count yet, you've reached your limit on the gig, or the gig's money has run out.`],
+        return mail("Your video's views are counted", {
+          art: "creator",
+          paras: [`Your video for ${gig} passed our checks, but it earned ₦0. That happens when it has no views that count, you've reached your limit on the gig, or the gig's money has run out.`],
           button: to("See your videos", "my-videos"),
         });
       return mail(`You earned ${naira(d.pay)}`, {
-        paras: [`Your video for ${gig} was approved and its views passed our checks.`, d.release_at ? `You can withdraw the money from ${day(d.release_at)}.` : "You can withdraw the money after the 7-day wait."],
+        bright: naira(d.pay),
+        art: "creator",
+        paras: [`We counted the views on your video for ${gig}, and they passed our checks. You can withdraw the money now.`],
+        facts: [["Business", business], ["Gig", line(d.campaign)], ["You earned", naira(d.pay)]],
         button: to("Open your wallet", "wallet"),
       });
     case "video_review":
       return mail("We're checking your video's views", {
-        paras: [`Your video for ${gig} was approved. Our team is taking a closer look at its views before it's paid.`, "You don't need to do anything. We'll email you when it's done."],
+        art: "creator",
+        paras: [`We've finished counting the views on your video for ${gig}. Our team is taking a closer look at them before it's paid.`, "You don't need to do anything. We'll email you when it's done."],
         button: to("See your videos", "my-videos"),
       });
     case "video_declined":
       return mail("Your video was declined", {
-        paras: [`Your video for ${gig} was declined, so it won't be paid.`, ...(d.reason ? [`The reason given: ${String(d.reason).slice(0, 600)}`] : [])],
+        art: "creator",
+        paras: [`Your video for ${gig} was declined, so it won't be paid.`, ...(d.reason ? [`The reason given: ${String(d.reason).slice(0, 600)}`] : []), d.can_ask ? "Think that's unfair? You can ask our team to watch it, once, within 7 days. If it follows the brief, it gets approved." : "Our team made this decision, so it's final."],
         button: to("See your videos", "my-videos"),
       });
     case "video_not_paid":
       return mail("Your video didn't pass our view check", {
+        art: "creator",
         paras: [`The views on your video for ${gig} didn't pass our checks, so it hasn't been paid.`, "You can see the reasons next to the video."],
         button: to("See why", "my-videos"),
       });
+    case "team_videos": { // to Createarn's own team; there's no public address for the admin app to link to
+      const n = Number(d.count) || 1;
+      const foot = "Open the admin app, then Videos. Aim to decide within 24 hours: the creator is waiting.";
+      if (d.why === "appeal")
+        return mail("A creator asked for a review", {
+          paras: [`${line(d.creator)} thinks ${business} was wrong to decline their video for ${gig}.`, ...(d.note ? [`They said: ${String(d.note).slice(0, 600)}`] : [])],
+          facts: [["Business's reason", line(d.reason) || "None given"]],
+          foot,
+        });
+      if (d.why === "views")
+        return mail("A video's views need a check", { paras: [`The views on ${line(d.creator)}'s video for ${gig} need a person to look before it's paid.`], foot });
+      return mail(n === 1 ? "A video needs your decision" : `${n} videos need your decision`, {
+        paras: [n === 1 ? "The business didn't decide within 24 hours, so it's up to our team." : "The businesses didn't decide within 24 hours, so it's up to our team."],
+        foot,
+      });
+    }
     case "campaign_funded":
       return mail(`${naira(d.amount)} added to your campaign`, {
-        paras: [`Your campaign ${gig} has been funded with ${naira(d.amount)}.`, ...(d.reference ? [`Reference: ${line(d.reference)}`] : [])],
+        art: "business",
+        paras: [`Your campaign ${gig} has been funded with ${naira(d.amount)}.`],
+        facts: [["Campaign", line(d.campaign)], ["Added", naira(d.amount)], ...(d.reference ? [["Reference", line(d.reference)]] : [])],
         button: to("Open your campaigns", "campaigns"),
       });
     case "campaign_finished":
       return mail("Your campaign has finished", {
-        paras: [d.used_up ? `The money for creators in ${gig} has been used up, so it has stopped taking videos.` : `${gig} has ended and stopped taking videos.`, `Creators earned ${naira(d.spent)} from it.`],
+        art: "business",
+        paras: [d.used_up ? `The money for creators in ${gig} has been used up, so it has stopped taking videos.` : `${gig} has ended and stopped taking videos.`],
+        facts: [["Campaign", line(d.campaign)], ["Creators earned", naira(d.spent)]],
         button: to("See the results", "campaigns"),
       });
     case "withdrawal":
       return mail(`Your ${naira(d.amount)} withdrawal`, {
-        paras: [`We've received your request to withdraw ${naira(d.amount)} to your bank account.`, ...(d.reference ? [`Reference: ${line(d.reference)}`] : [])],
+        art: "creator",
+        paras: [`We've received your request to withdraw ${naira(d.amount)} to your bank account.`],
+        facts: [["Amount", naira(d.amount)], ...(d.reference ? [["Reference", line(d.reference)]] : [])],
         button: to("Open your wallet", "wallet"),
         foot: "If this wasn't you, contact the Createarn team straight away.",
       });
     case "withdrawal_failed":
       return mail("Your withdrawal didn't go through", {
+        art: "creator",
         paras: [`Your withdrawal of ${naira(d.amount)} failed, so the money is back in your wallet.`, "Check your bank details on your Profile, then try again."],
         button: to("Open your wallet", "wallet"),
       });

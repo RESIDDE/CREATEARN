@@ -5,7 +5,7 @@ import { EmptyState } from "../components/EmptyState";
 import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
-import { APPROVAL_DAYS } from "../lib/approvals";
+import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
 import { campaignMoney } from "../lib/payouts";
 import { compact, naira, rateBoth } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
@@ -128,11 +128,11 @@ export function GigDetail({ go, params }) {
                 </li>
               )}
               <li>
-                {b?.name || "The business"} approves your video within {APPROVAL_DAYS} days. If they don't answer in time, our team decides.
+                {b?.name || "The business"} has {APPROVAL_HOURS} hours to approve your video. If they don't answer in time, our team decides.
               </li>
               <li>You keep 100% of this rate. Createarn's fee comes from the business.</li>
               {c.adRights && <li>They'd like to use approved videos in their ads. You choose yes or no when you submit.</li>}
-              <li>Money waits 7 days in your wallet, then you can withdraw it.</li>
+              <li>We count your views for {COUNT_DAYS} days after you submit, then pay you. You can withdraw straight away.</li>
               <li>Bought views get flagged and are never paid.</li>
             </ul>
           </Drop>
@@ -157,7 +157,7 @@ export function GigDetail({ go, params }) {
                 </li>
                 <li>
                   <span>3</span>
-                  <p>{b?.name || "The business"} approves it, and you're paid for the real views</p>
+                  <p>{b?.name || "The business"} approves it, and after {COUNT_DAYS} days you're paid for the real views</p>
                 </li>
               </ol>
               <button className="cd-btn gd-go" onClick={() => setSubmitting(true)}>

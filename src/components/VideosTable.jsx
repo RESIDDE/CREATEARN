@@ -3,16 +3,20 @@ import { Reasons } from "./Reasons";
 import { SubChip } from "./Chips";
 import { useStore } from "../context/StoreContext";
 import { compact, naira, round1, shortDate } from "../lib/format";
+import { countEnds, withAdmin } from "../lib/approvals";
 
 /** The parts of a video's story the score doesn't tell: the business's decision, and why pay was cut short. */
 function VideoNotes({ s, c, own }) {
   const full = s.check && c ? (s.check.payableViews / 1e3) * c.rate : 0;
   return (
     <>
-      {s.status === "awaiting" && <p className="small">Waiting for the business to approve it. The views are checked after that.</p>}
+      {s.status === "awaiting" && !withAdmin(s) && <p className="small">Waiting for the business to approve it.</p>}
+      {withAdmin(s) && <p className="small">{s.appealedAt ? "The creator asked for a review, so our team is deciding." : "The 24 hours to decide are up, so our team is deciding."}</p>}
+      {s.status === "approved" && <p className="small">We count its views until {shortDate(countEnds(s))}, then check them and pay for the real ones. {naira(s.pay)} is set aside for it so far.</p>}
+      {s.status === "review" && <p className="small">Our team is taking a closer look at its views before it's paid.</p>}
       {s.status === "declined" && (
         <p className="small">
-          <b>Not approved:</b> {s.declineReason}.{own && " If you think that's unfair, contact us and our team will look at it."}
+          <b>Declined:</b> {s.declineReason}.{own && " If you think that's unfair, ask for a review in My videos."}
         </p>
       )}
       {s.status === "paid" && full - s.pay > 1 && (
@@ -73,7 +77,7 @@ export function VideosTable({ subs, creators, showCreator = true }) {
                     <td>
                       <SubChip sub={s} />
                     </td>
-                    <td className="r">{naira(s.pay)}</td>
+                    <td className="r">{naira(s.status === "paid" ? s.pay : 0)}</td>
                   </tr>
                   {open === s.id && (
                     <tr className="detail">
