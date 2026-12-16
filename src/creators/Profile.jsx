@@ -7,6 +7,8 @@ import { FACES } from "../components/faces";
 import { LocationStep } from "./LocationStep";
 import "./dash.css";
 import { Logo } from "../components/Logo";
+import { goAfterAuth } from "../lib/wantedGig";
+import { startTikTok } from "../lib/tiktok";
 
 export function Profile({ go, params }) {
   const { db, signOut, setMyState } = useStore();
@@ -20,6 +22,24 @@ export function Profile({ go, params }) {
     ["Connect TikTok or Instagram", ready],
     ["Add your bank account", !!me.bank],
   ];
+
+  // Straight after signing up: just this one thing. The gig they came for opens afterwards.
+  if (params.connect && !me.accounts?.TikTok)
+    return (
+      <div className="cd-page">
+        <CreatorHead label="One more step" title="Connect your TikTok">
+          You need it to submit videos. We read your views from TikTok so businesses can pay you for them. We never post.
+        </CreatorHead>
+        <div className="cd-btns">
+          <button className="cd-btn" onClick={() => startTikTok("profile")}>
+            Connect TikTok
+          </button>
+          <button className="cd-btn ghost" onClick={() => goAfterAuth(go, db, "profile", { onboarding: true })}>
+            Do this later
+          </button>
+        </div>
+      </div>
+    );
 
   return (
     <div className="cd-page">

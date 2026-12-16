@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 // Shared helpers for the TikTok login functions. Files starting with "_" are not deployed as
@@ -74,48 +73,28 @@ export async function tiktokUser(token) {
   return u.data.user;
 }
 
-/** Accounts made by TikTok log-in get an address of their own. Nothing is ever emailed to it. */
-const tiktokEmail = (openId) => `tiktok-${crypto.createHash("sha256").update(openId).digest("hex").slice(0, 24)}@tiktok.createarn.com`;
-
 /**
- * The Createarn account this TikTok account logs in to, made the first time. Returns a one-time
- * code (token_hash) the browser swaps for a session, and whether the account is new.
+ * The Createarn user this TikTok account is linked to, or null. Accounts are only made with an
+ * email (TikTok never shares one); creators link TikTok afterwards, see link.js.
  */
-export async function tiktokSignIn(who) {
-  const sb = supabaseAdmin();
-  // `who` is { open_id, display_name?, username? }, or { open_id, profile() } to read the name only
-  // when a new account is made (a returning creator skips that TikTok call).
-  const { data: link, error: linkErr } = await sb.from("tiktok_links").select("user_id").eq("open_id", who.open_id).maybeSingle();
-  if (linkErr) throw linkErr;
-  let email;
-  let created = false;
-  if (link) {
-    const { data, error } = await sb.auth.admin.getUserById(link.user_id);
-    if (error) throw error;
-    email = data.user.email;
-  } else {
-    const tt = who.profile ? { open_id: who.open_id, ...(await who.profile()) } : who;
-    email = tiktokEmail(tt.open_id);
-    const { data, error } = await sb.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      user_metadata: { role: "creator", name: tt.display_name || tt.username || "", via: "tiktok" },
-    });
-    let userId = data?.user?.id;
-    if (error) {
-      // Made on an earlier try that didn't finish: find it.
-      if (!/already|registered|exists/i.test(error.message)) throw error;
-      const found = await sb.auth.admin.generateLink({ type: "magiclink", email });
-      if (found.error) throw found.error;
-      userId = found.data.user.id;
-    } else created = true;
-    const ins = await sb.from("tiktok_links").insert({ open_id: tt.open_id, user_id: userId });
-    if (ins.error && ins.error.code !== "23505") throw ins.error;
-  }
-  const { data, error } = await sb.auth.admin.generateLink({ type: "magiclink", email });
+export async function linkedUser(openId) {
+  const { data, error } = await supabaseAdmin().from("tiktok_links").select("user_id").eq("open_id", openId).maybeSingle();
   if (error) throw error;
-  return { tokenHash: data.properties.hashed_token, created };
+  return data?.user_id || null;
 }
+
+/** A one-time code (token_hash) the browser swaps for that user's session. */
+export async function signInCode(userId) {
+  const sb = supabaseAdmin();
+  const { data: found, error: findErr } = await sb.auth.admin.getUserById(userId);
+  if (findErr) throw findErr;
+  const { data, error } = await sb.auth.admin.generateLink({ type: "magiclink", email: found.user.email });
+  if (error) throw error;
+  return data.properties.hashed_token;
+}
+
+/** True for accounts made by TikTok log-in before email sign-up was required: TikTok is their only way in. */
+export const isTikTokOnly = (user) => (user.email || "").endsWith("@tiktok.createarn.com");
 
 /** The Supabase user behind a `Authorization: Bearer <access token>` header, or null. */
 export async function supabaseUserFrom(req) {

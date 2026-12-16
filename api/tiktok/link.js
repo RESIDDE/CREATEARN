@@ -1,4 +1,4 @@
-import { readSession, supabaseAdmin, supabaseUserFrom, tiktokUser } from "./_lib.js";
+import { isTikTokOnly, readSession, supabaseAdmin, supabaseUserFrom, tiktokUser } from "./_lib.js";
 
 // POST   /api/tiktok/link  (Authorization: Bearer <Supabase access token>)
 //   Link the TikTok account the creator just approved to their Createarn account, so
@@ -17,7 +17,8 @@ export default async function handler(req, res) {
     const sb = supabaseAdmin();
 
     if (req.method === "DELETE") {
-      await sb.from("tiktok_links").delete().eq("user_id", user.id);
+      // Without the link these older accounts could never be opened again.
+      if (!isTikTokOnly(user)) await sb.from("tiktok_links").delete().eq("user_id", user.id);
       return send(200, {});
     }
     if (req.method !== "POST") return send(405, { error: "Use POST or DELETE." });

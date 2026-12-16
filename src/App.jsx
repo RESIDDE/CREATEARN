@@ -80,17 +80,18 @@ export function App() {
     if (!ok && !error) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     if (error) return void toast(error, "err");
-    const login = q.get("tt_login"); // from the log-in or sign-up page: TikTok signs you in
-    const isNew = q.get("tt_new") === "1";
+    // No Createarn account uses that TikTok yet: accounts start with an email.
+    if (ok === "none") return go("creator-signup", { fromTikTok: true });
+    const login = q.get("tt_login"); // from the log-in page: TikTok signs you in
     (async () => {
       if (login) await tiktokLogIn(login);
       else await linkTikTokToAccount(); // from the Profile: link TikTok to the account you're in
       // Open the account straight away; the TikTok profile and videos (a few seconds) load behind it.
-      if (login && !isNew) goAfterAuth(go, db, "gigs");
-      else goAfterAuth(go, db, "profile", isNew ? { onboarding: true } : {});
+      if (login) goAfterAuth(go, db, "gigs");
+      else goAfterAuth(go, db, "profile", { onboarding: !me?.bank });
       const acc = toTikTokAccount(await fetchTikTok());
       linkTikTok(acc);
-      toast(login ? (isNew ? `Welcome! You're in with TikTok as ${acc.handle}` : `Logged in with TikTok as ${acc.handle}`) : `TikTok connected as ${acc.handle}`);
+      toast(login ? `Logged in with TikTok as ${acc.handle}` : `TikTok connected as ${acc.handle}`);
     })().catch((e) => toast(e.message, "err"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

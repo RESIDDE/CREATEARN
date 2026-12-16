@@ -14,12 +14,13 @@ import { goAfterAuth, wantedGig } from "../lib/wantedGig";
 import { startTikTok } from "../lib/tiktok";
 
 /*
- * Full-screen creator log-in and sign-up. Email and password, or TikTok / Instagram.
+ * Full-screen creator log-in and sign-up. Accounts are made with an email, so we can always reach
+ * the creator (TikTok never shares one). Logging in also works with a connected TikTok.
  * Beside the form, real verified posts from the sample data turn past as a 3D deck.
  *
  * Accounts are Supabase Auth users; the database makes the creator row at sign-up.
- * "Continue with TikTok" uses TikTok's own log-in: api/tiktok/callback opens (or makes) the
- * Createarn account for that TikTok account. Instagram's log-in isn't set up yet.
+ * "Continue with TikTok" uses TikTok's own log-in: api/tiktok/callback opens the
+ * Createarn account it's connected to, or sends them to sign up. Instagram's log-in isn't set up yet.
  */
 const PLATFORM_ICON = { TikTok: TikTokIcon, Instagram: InstagramIcon };
 
@@ -33,7 +34,7 @@ export function CreatorLogin(props) {
 }
 CreatorLogin.bare = true;
 
-function CreatorAuth({ go, mode }) {
+function CreatorAuth({ go, mode, params = {} }) {
   const { db, registerCreator, logInCreator, socialSignIn, confirmCode } = useStore();
   const gig = wantedGig(db); // tapped on the landing page before having an account
   const signup = mode === "signup";
@@ -71,7 +72,7 @@ function CreatorAuth({ go, mode }) {
       try {
         const r = await registerCreator({ name: f.name.trim(), email: f.email.trim(), password: f.password, state: place });
         if (r?.needsCode) return setCodeFor(r.needsCode);
-        goAfterAuth(go, db, "profile", { onboarding: true });
+        go("profile", { onboarding: true, connect: true });
       } catch (e) {
         setErr(e.message);
       } finally {
@@ -89,8 +90,8 @@ function CreatorAuth({ go, mode }) {
     setBusy(true);
     setErr("");
     try {
-      const r = await socialSignIn(social, handle);
-      goAfterAuth(go, db, r.created ? "profile" : "gigs", r.created ? { onboarding: true } : {});
+      await socialSignIn(social, handle);
+      goAfterAuth(go, db, "gigs");
     } catch (e2) {
       setErr(e2.message);
       setBusy(false);
@@ -124,12 +125,18 @@ function CreatorAuth({ go, mode }) {
             </div>
           )}
 
+          {signup && params.fromTikTok && !codeFor && (
+            <p className="au-note" role="status">
+              No Createarn account is connected to that TikTok yet. Sign up with your email first, then connect it in one tap.
+            </p>
+          )}
+
           {codeFor ? (
             <CodeStep
               email={codeFor}
               onCode={async (code) => {
                 await confirmCode(codeFor, code, "creator");
-                if (signup) goAfterAuth(go, db, "profile", { onboarding: true });
+                if (signup) go("profile", { onboarding: true, connect: true });
                 else goAfterAuth(go, db, "gigs");
               }}
               onBack={() => setCodeFor("")}
@@ -166,8 +173,8 @@ function CreatorAuth({ go, mode }) {
             </form>
           ) : (
             <>
-              {/* One button that opens into the two platforms */}
-              <div className="au-socials">
+              {/* Log-in only. One button that opens into the two platforms */}
+              {!signup && <div className="au-socials">
                 {!socialOpen ? (
                   <button type="button" className="au-social" onClick={() => setSocialOpen(true)} aria-expanded="false">
                     <span className="au-icons" aria-hidden="true">
@@ -189,28 +196,28 @@ function CreatorAuth({ go, mode }) {
                           autoFocus={i === 0}
                           onClick={() => {
                             // TikTok is real: off to TikTok's own log-in page, which signs you in to Createarn.
-                            if (p === "TikTok") return startTikTok(mode === "signup" ? "creator-signup" : "creator-login");
+                            if (p === "TikTok") return startTikTok("creator-login");
                             // Instagram's own log-in isn't set up yet.
                             setErr("Instagram log-in is coming soon. Continue with TikTok or your email for now.");
                           }}
                         >
                           <Icon size={20} />
-                          {signup ? `Join with ${p}` : `Continue with ${p}`}
+                          Continue with {p}
                         </button>
                       );
                     })}
                     <button type="button" className="au-link au-center" onClick={() => setSocialOpen(false)}>
-                      {signup ? "Sign up with email instead" : "Log in with email instead"}
+                      Log in with email instead
                     </button>
                   </>
                 )}
                 {err && socialOpen && <p className="au-err" role="alert">{err}</p>}
-              </div>
+              </div>}
 
               {!socialOpen && (
                 <>
                   <div className="au-or">
-                    <span>or {signup ? "sign up" : "log in"} with email</span>
+                    <span>{signup ? "Sign up with your email" : "or log in with email"}</span>
                   </div>
                   {locating ? (
                     <div className="au-form au-in">

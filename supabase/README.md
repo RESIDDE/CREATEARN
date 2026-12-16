@@ -37,10 +37,11 @@ The two email accounts share a test password, kept in `supabase/TEST_ACCOUNTS.lo
 
 ## Log in with TikTok
 
-`api/tiktok/callback.js` gets TikTok's confirmation, then `tiktokSignIn` (in `api/tiktok/_lib.js`)
-finds the account linked to that TikTok in `tiktok_links`, or makes a creator account the first time,
-and sends the browser a one-time code that the app swaps for a session. From the Profile, a creator
-who is already logged in links TikTok through `api/tiktok/link.js` instead.
+`api/tiktok/callback.js` gets TikTok's confirmation, then `linkedUser` (in `api/tiktok/_lib.js`)
+looks in `tiktok_links` for the account linked to that TikTok and sends the browser a one-time code
+that the app swaps for a session. With no linked account it saves nothing and sends them to sign up:
+accounts are made with an email, because TikTok never shares one. After signing up (or from the
+Profile) the creator links TikTok through `api/tiktok/link.js`.
 
 These functions need two more environment variables in Vercel (Settings → Environment Variables):
 `SUPABASE_URL` (or the existing `VITE_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`, the project's
@@ -62,7 +63,7 @@ Business app ("createarn" in the TikTok for Business portal) instead of Login Ki
   in the app can change them, and `decide_video` never pays for more views than TikTok counted.
 - TikTok fills in viewer countries and watch time 24–48 hours after posting.
 - The Business app gives a different TikTok ID from Login Kit, so a creator who connected through Login
-  Kit gets a new account the first time. Only test accounts exist so far.
+  Kit has to connect again from the Profile. Only test accounts exist so far.
 
 ## Emails
 
@@ -78,7 +79,7 @@ Sent with Resend from two edge functions. The key is a Supabase secret, kept loc
   site has the code screen. The hook is set there and not in `config.jsonc`, because its secret would
   have to be set for every CLI command.
 - `node supabase/scripts/test-emails.mjs` checks the wording without sending anything.
-- Creators who join with TikTok have no real address, so they get no emails.
+- A few old test accounts were made by TikTok log-in and have a made-up address. They get no emails.
 
 ## Before going live
 

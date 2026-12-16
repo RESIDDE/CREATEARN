@@ -1,10 +1,10 @@
-import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie, supabaseAdmin, tiktokSignIn, tiktokUser } from "./_lib.js";
-import { bizExchange, bizProfile, saveTokens } from "./_biz.js";
+import { REDIRECT_URI, cookie, fail, readCookies, redirect, sessionCookie, signInCode, linkedUser, supabaseAdmin } from "./_lib.js";
+import { bizExchange, saveTokens } from "./_biz.js";
 
 const BACKS = ["creator-login", "creator-signup", "profile"];
 
 // TikTok sends the creator here (via the /auth/tiktok/callback rewrite) after they approve.
-// From the log-in and sign-up pages it also signs them in to Createarn (see tiktokSignIn).
+// From the log-in and sign-up pages it also signs them in to Createarn, if this TikTok is linked to an account.
 // Swaps the one-time code for an access token. This needs the client secret, which is why it
 // runs on the server and never in the browser.
 export default async function handler(req, res) {
@@ -48,23 +48,27 @@ export default async function handler(req, res) {
   // From the Profile, a signed-in creator is linking TikTok: the app finishes that (api/tiktok/link).
   if (back === "profile") return redirect(res, `/?tiktok=ok#${back}`, cookies);
 
-  // From log-in or sign-up: sign in to the Createarn account this TikTok account uses, made the first time.
-  await signInAndReturn(res, () => tiktokUser(t.access_token), back, cookies);
+  // From log-in or sign-up: sign in to the Createarn account this TikTok account is linked to.
+  await signInAndReturn(res, t.open_id, back, cookies);
 }
 
-/** Sign in to the Createarn account this TikTok account uses (made the first time) and go back to the app. */
-async function signInAndReturn(res, who, back, cookies, alongside) {
-  let login;
+/**
+ * Sign in to the Createarn account this TikTok is linked to and go back to the app. With no account
+ * yet, nothing is kept and the app asks them to sign up with email first.
+ */
+async function signInAndReturn(res, openId, back, cookies, save) {
+  let code;
   try {
-    // Anything passed as `alongside` (saving the tokens) runs at the same time and must finish
-    // before replying: Vercel can stop a function once it has answered.
-    [login] = await Promise.all([who().then(tiktokSignIn), alongside]);
+    const userId = await linkedUser(openId);
+    if (!userId) return redirect(res, "/?tiktok=none#creator-signup", [cookie("tt_state", "", 0), cookie("tt_session", "", 0)]);
+    // Saving the tokens runs at the same time and must finish before replying: Vercel can stop a
+    // function once it has answered.
+    [code] = await Promise.all([signInCode(userId), save?.()]);
   } catch (e) {
     console.error("TikTok sign-in to Createarn failed", e);
     return fail(res, "TikTok confirmed it's you, but we couldn't open your Createarn account. Please try again.", back);
   }
-  const q2 = new URLSearchParams({ tiktok: "ok", tt_login: login.tokenHash, ...(login.created ? { tt_new: "1" } : {}) });
-  redirect(res, `/?${q2}#${back}`, cookies);
+  redirect(res, `/?${new URLSearchParams({ tiktok: "ok", tt_login: code })}#${back}`, cookies);
 }
 
 /**
@@ -79,16 +83,13 @@ async function bizCallback(res, code, back) {
     console.error("TikTok Business token exchange failed", e.tiktok || e);
     return fail(res, "TikTok turned down the log-in. Please try again.", back);
   }
-  // Saved alongside signing in, not before it.
-  const saved = saveTokens(supabaseAdmin(), t).catch((e) => console.error("Saving TikTok tokens failed", e));
+  const save = () => saveTokens(supabaseAdmin(), t).catch((e) => console.error("Saving TikTok tokens failed", e));
   const maxAge = Math.max(60, Math.round((t.exp - Date.now()) / 1000));
   const session = { app: "biz", token: t.token, openId: t.openId, scope: t.scope, exp: t.exp };
   const cookies = [cookie("tt_state", "", 0), sessionCookie(session, maxAge)];
   if (back === "profile") {
-    await saved;
+    await save();
     return redirect(res, `/?tiktok=ok#${back}`, cookies);
   }
-  // The TikTok profile (for the name) is only read when a new Createarn account is made.
-  const who = { open_id: t.openId, profile: () => bizProfile(t.token, t.openId).catch(() => ({})) };
-  await signInAndReturn(res, async () => who, back, cookies, saved);
+  await signInAndReturn(res, t.openId, back, cookies, save);
 }
