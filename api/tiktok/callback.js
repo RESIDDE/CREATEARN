@@ -54,13 +54,18 @@ export default async function handler(req, res) {
 
 /**
  * Sign in to the Createarn account this TikTok is linked to and go back to the app. With no account
- * yet, nothing is kept and the app asks them to sign up with email first.
+ * yet, the app asks for an email to make the account and then links this TikTok to it.
  */
 async function signInAndReturn(res, openId, back, cookies, save) {
   let code;
   try {
     const userId = await linkedUser(openId);
-    if (!userId) return redirect(res, "/?tiktok=none#creator-signup", [cookie("tt_state", "", 0), cookie("tt_session", "", 0)]);
+    // No account yet: keep the TikTok approval (tt_session) so email sign-up can link it straight
+    // after (api/tiktok/link), without a second trip to TikTok.
+    if (!userId) {
+      await save?.();
+      return redirect(res, "/?tiktok=none#creator-signup", cookies);
+    }
     // Saving the tokens runs at the same time and must finish before replying: Vercel can stop a
     // function once it has answered.
     [code] = await Promise.all([signInCode(userId), save?.()]);

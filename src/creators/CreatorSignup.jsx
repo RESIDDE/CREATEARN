@@ -12,7 +12,7 @@ import { LocationStep } from "./LocationStep";
 import "./auth.css";
 import { Logo } from "../components/Logo";
 import { goAfterAuth, wantedGig } from "../lib/wantedGig";
-import { startTikTok } from "../lib/tiktok";
+import { fetchTikTok, startTikTok, toTikTokAccount } from "../lib/tiktok";
 
 /*
  * Full-screen creator log-in and sign-up. Accounts are made with an email, so we can always reach
@@ -35,7 +35,7 @@ export function CreatorLogin(props) {
 CreatorLogin.bare = true;
 
 function CreatorAuth({ go, mode, params = {} }) {
-  const { db, registerCreator, logInCreator, socialSignIn, confirmCode } = useStore();
+  const { db, registerCreator, logInCreator, socialSignIn, confirmCode, linkTikTokToAccount, linkTikTok, toast } = useStore();
   const gig = wantedGig(db); // tapped on the landing page before having an account
   const signup = mode === "signup";
   const [f, setF] = useState({ name: "", email: "", password: "" });
@@ -47,7 +47,38 @@ function CreatorAuth({ go, mode, params = {} }) {
   const [place, setPlace] = useState(""); // state found from the device's location
   const [locating, setLocating] = useState(false); // email sign-up's last step
   const [codeFor, setCodeFor] = useState(""); // the email we sent a code to
+  const [tt, setTt] = useState(null); // the TikTok they approved before having an account
   useDarkPage();
+
+  // Back from TikTok with no account yet: the approval is kept, so show whose TikTok it is and
+  // connect it as soon as the email account exists.
+  const fromTikTok = signup && params.fromTikTok;
+  useEffect(() => {
+    if (!fromTikTok) return;
+    let live = true;
+    fetchTikTok()
+      .then((d) => live && setTt(toTikTokAccount(d)))
+      .catch(() => live && setTt(null));
+    return () => {
+      live = false;
+    };
+  }, [fromTikTok]);
+
+  /** The account now exists: connect the TikTok from before, then on to the Profile. */
+  const afterSignup = async () => {
+    let linked = false;
+    if (tt) {
+      try {
+        await linkTikTokToAccount();
+        linkTikTok(tt);
+        linked = true;
+        toast(`TikTok connected as ${tt.handle}`);
+      } catch (e) {
+        toast(`${e.message} You can connect it from your Profile.`, "err");
+      }
+    }
+    go("profile", { onboarding: true, connect: !linked });
+  };
 
   useEffect(() => {
     setCodeFor("");
@@ -72,7 +103,7 @@ function CreatorAuth({ go, mode, params = {} }) {
       try {
         const r = await registerCreator({ name: f.name.trim(), email: f.email.trim(), password: f.password, state: place });
         if (r?.needsCode) return setCodeFor(r.needsCode);
-        go("profile", { onboarding: true, connect: true });
+        await afterSignup();
       } catch (e) {
         setErr(e.message);
       } finally {
@@ -125,9 +156,11 @@ function CreatorAuth({ go, mode, params = {} }) {
             </div>
           )}
 
-          {signup && params.fromTikTok && !codeFor && (
+          {fromTikTok && !codeFor && (
             <p className="au-note" role="status">
-              No Createarn account is connected to that TikTok yet. Sign up with your email first, then connect it in one tap.
+              {tt
+                ? <>TikTok {tt.handle} approved. Add your email to finish making your account, and we'll connect {tt.handle} to it.</>
+                : "No Createarn account uses that TikTok yet. Add your email to make one, and we'll connect your TikTok to it."}
             </p>
           )}
 
@@ -136,7 +169,7 @@ function CreatorAuth({ go, mode, params = {} }) {
               email={codeFor}
               onCode={async (code) => {
                 await confirmCode(codeFor, code, "creator");
-                if (signup) go("profile", { onboarding: true, connect: true });
+                if (signup) await afterSignup();
                 else goAfterAuth(go, db, "gigs");
               }}
               onBack={() => setCodeFor("")}
