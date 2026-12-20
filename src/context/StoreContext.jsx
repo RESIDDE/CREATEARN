@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { uid } from "../lib/format";
 import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, settingsOf, walletFor } from "../lib/payouts";
 import { buildSample } from "../data/sample";
-import { checkout, resolveAccount, transfer } from "../lib/paystack";
+import { checkWithdrawals, confirmPayment, payWithPaystack, requestWithdrawal, saveBankAccount, startPayment } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, withAdmin } from "../lib/approvals";
 import { can, isMain, pageLabel, pagesText } from "../lib/adminRoles";
@@ -228,6 +228,34 @@ export function StoreProvider({ children, admin = false }) {
       return data.role === "business" ? d.businesses.find((b) => b.id === d.session.id) : d.creators.find((c) => c.id === d.session.id);
     };
 
+    /** The signed-in user's Supabase access token, which the /api functions check. */
+    const accessToken = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Log in again to continue.");
+      return session.access_token;
+    };
+
+    /**
+     * Pay with Paystack: the server notes the payment, Paystack's window takes it, then the server asks
+     * Paystack whether it really went through before recording it. Returns { reference }.
+     */
+    const payIn = async ({ kind, amount, campaign }) => {
+      const token = await accessToken();
+      const checkoutInfo = await startPayment(token, { kind, amount, campaign });
+      await payWithPaystack(checkoutInfo);
+      const r = await confirmPayment(token, checkoutInfo.reference);
+      await refresh();
+      if (r.status !== "paid")
+        throw new Error(
+          r.status === "failed"
+            ? "Paystack says the payment didn't go through. You haven't been charged."
+            : `Paystack hasn't confirmed the payment yet. If you were charged, it will show here in a few minutes. Ref ${checkoutInfo.reference}`,
+        );
+      return { reference: checkoutInfo.reference };
+    };
+
     const actions = {
       refresh,
       /* ---------- session ---------- */
@@ -271,21 +299,15 @@ export function StoreProvider({ children, admin = false }) {
         update((d) => ({ ...d, campaigns: [c, ...d.campaigns] }));
         return c;
       },
-      /** Paystack checkout (simulated) → campaign pool. Used for first funding and every top-up. */
-      fundCampaign: async (campaignId, amount) => {
-        const d0 = ref.current;
-        const b = d0.businesses.find((x) => x.id === d0.session.id);
-        const res = await checkout({ email: b?.email, amount });
-        await enqueue(async () => must(await supabase.rpc("fund_campaign", { p_campaign: campaignId, p_amount: amount, p_source: "paystack", p_reference: res.reference })), silent);
-        return res;
-      },
-      /** Paystack checkout (simulated) → the business's own wallet. Campaigns are then funded from it. */
-      topUpWallet: async (amount) => {
-        const d0 = ref.current;
-        const b = d0.businesses.find((x) => x.id === d0.session.id);
-        const res = await checkout({ email: b?.email, amount });
-        await enqueue(async () => must(await supabase.rpc("top_up_wallet", { p_amount: amount, p_reference: res.reference })), silent);
-        return res;
+      /** Pay with Paystack straight into a campaign's pool. Used for first funding and every top-up. */
+      fundCampaign: (campaignId, amount) => payIn({ kind: "campaign", amount, campaign: campaignId }),
+      /** Pay with Paystack into the business's own wallet. Campaigns are then funded from it. */
+      topUpWallet: (amount) => payIn({ kind: "wallet", amount }),
+      /** Back from Paystack's checkout page (?reference=…): confirm the payment and show it. */
+      confirmPaystackReturn: async (reference) => {
+        const r = await confirmPayment(await accessToken(), reference);
+        await refresh();
+        return r;
       },
       /** Move money from the business wallet into a campaign's pool (the server checks the balance). */
       fundFromWallet: async (campaignId, amount) => {
@@ -438,12 +460,12 @@ export function StoreProvider({ children, admin = false }) {
           }),
         }));
       },
-      saveBank: async ({ bank, accountNumber }) => {
-        const d0 = ref.current;
-        const me = d0.creators.find((c) => c.id === d0.session.id);
-        const { accountName } = await resolveAccount({ bank, accountNumber, nameHint: me.name });
-        await update((d) => ({ ...d, creators: d.creators.map((c) => (c.id === me.id ? { ...c, bank: { bank, accountNumber, accountName } } : c)) }), silent);
-        return accountName;
+      /** Paystack confirms the account's name and the server saves it (the app can't write bank details). */
+      saveBank: async ({ bankCode, bankName, accountNumber }) => {
+        const id = ref.current.session.id;
+        const { bank } = await saveBankAccount(await accessToken(), { bankCode, bankName, accountNumber });
+        local((d) => ({ ...d, creators: d.creators.map((c) => (c.id === id ? { ...c, bank } : c)) }));
+        return bank.accountName;
       },
       /** Creator picks one of their posts → we check hashtag + duplicates → pull stats → it waits for the business to approve it. */
       submitVideo: async (campaignId, post, { adsOk = false } = {}) => {
@@ -487,8 +509,16 @@ export function StoreProvider({ children, admin = false }) {
         const me = d0.creators.find((c) => c.id === d0.session.id);
         if (me.standing === "restricted") throw new Error("Withdrawals are paused while we review your account. We'll email you when it's done.");
         const w = walletFor(me.id, d0.subs, d0.withdrawals);
-        const res = await transfer({ amount: Math.floor(w.available), bankAccount: me.bank });
-        return enqueue(async () => must(await supabase.rpc("withdraw", { p_reference: res.reference })), silent);
+        if (Math.floor(w.available) < 100) throw new Error("Minimum withdrawal is ₦100");
+        // The server works out the amount, sends the Paystack transfer and records it.
+        const r = await requestWithdrawal(await accessToken());
+        await refresh();
+        return r;
+      },
+      /** Ask Paystack about this creator's withdrawals that are still on their way. */
+      checkWithdrawals: async () => {
+        await checkWithdrawals(await accessToken());
+        await refresh();
       },
       /* ---------- complaints ---------- */
       /** A creator or business writes to the team. The database checks and saves it; returns its id. */

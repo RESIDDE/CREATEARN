@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BANKS } from "../lib/paystack";
+import { useEffect, useState } from "react";
+import { loadBanks } from "../lib/paystack";
 import { Field } from "../components/Field";
 import { useMe, useStore } from "../context/StoreContext";
 
@@ -8,17 +8,25 @@ export function BankDetails() {
   const me = useMe();
   const [editing, setEditing] = useState(!me.bank);
   const [f, setF] = useState({
-    bank: me.bank?.bank || "",
+    bankCode: me.bank?.bankCode || "",
     accountNumber: me.bank?.accountNumber || "",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [banks, setBanks] = useState(null); // Paystack's list of Nigerian banks
+  useEffect(() => {
+    if (!editing || banks) return;
+    loadBanks()
+      .then(setBanks)
+      .catch((e) => setErr(e.message));
+  }, [editing, banks]);
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr("");
     try {
-      const name = await saveBank(f);
+      const bankName = banks?.find((b) => b.code === f.bankCode)?.name || "";
+      const name = await saveBank({ bankCode: f.bankCode, bankName, accountNumber: f.accountNumber });
       toast(`Bank account confirmed: ${name}`);
       setEditing(false);
     } catch (e2) {
@@ -53,17 +61,20 @@ export function BankDetails() {
         label="Bank"
         as="select"
         required
-        value={f.bank}
+        value={f.bankCode}
+        disabled={!banks}
         onChange={(e) =>
           setF({
             ...f,
-            bank: e.target.value,
+            bankCode: e.target.value,
           })
         }
       >
-        <option value="">Choose bank</option>
-        {BANKS.map((b) => (
-          <option key={b}>{b}</option>
+        <option value="">{banks ? "Choose bank" : "Loading banks…"}</option>
+        {(banks || []).map((b) => (
+          <option key={b.code} value={b.code}>
+            {b.name}
+          </option>
         ))}
       </Field>
       <Field
@@ -81,7 +92,7 @@ export function BankDetails() {
       />
       {err && <p className="err">{err}</p>}
       <div className="row tight">
-        <button className="btn pri" disabled={busy}>
+        <button className="btn pri" disabled={busy || !banks}>
           {busy ? "Checking with Paystack…" : "Verify and save"}
         </button>
         {me.bank && (

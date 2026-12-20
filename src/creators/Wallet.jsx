@@ -19,7 +19,7 @@ export function useDarkPage() {
 }
 
 export function Wallet({ go }) {
-  const { db, withdraw, toast } = useStore();
+  const { db, withdraw, checkWithdrawals, toast } = useStore();
   const me = useMe();
   const w = walletFor(me.id, db.subs, db.withdrawals);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,12 @@ export function Wallet({ go }) {
   const readyAt = (s) => (s.status === "paid" ? s.releaseAt : countEnds(s));
   const holds = [...w.counting].sort((a, b) => readyAt(a) - readyAt(b));
   const outs = db.withdrawals.filter((x) => x.creatorId === me.id).sort((a, b) => b.at - a.at);
+  // A withdrawal still on its way: ask Paystack how it's going when the wallet opens.
+  const onTheWay = outs.some((x) => x.status === "pending");
+  useEffect(() => {
+    if (onTheWay) checkWithdrawals().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onTheWay]);
   const masked = me.bank ? `•••• ${me.bank.accountNumber.slice(-4)}` : "";
 
   // One card per part of the wallet.
@@ -102,15 +108,17 @@ export function Wallet({ go }) {
       kind: "out",
       text: `Withdrawal to ${me.bank?.bank || "bank"}`,
       amount: -x.amount,
-      note: x.reference,
+      note: x.status === "pending" ? "On its way" : x.status === "failed" ? "Didn't go through, so the money is back in your wallet" : x.reference,
     })),
   ].sort((a, b) => b.at - a.at);
 
   const doWithdraw = async () => {
     setBusy(true);
     try {
-      const amt = await withdraw();
-      toast(`${naira(amt)} sent to ${me.bank.bank}.`);
+      const r = await withdraw();
+      if (r.status === "failed") toast(`The transfer didn't go through, so ${naira(r.amount)} is back in your wallet. Check your bank details in Profile.`, "err");
+      else if (r.status === "pending") toast(`${naira(r.amount)} is on its way to ${me.bank.bank}. It usually arrives within minutes.`);
+      else toast(`${naira(r.amount)} sent to ${me.bank.bank}.`);
     } catch (e) {
       toast(e.message, "err");
     } finally {

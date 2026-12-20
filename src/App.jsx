@@ -73,9 +73,27 @@ const ROUTES = {
 };
 
 export function App() {
-  const { db, linkTikTok, tiktokLogIn, linkTikTokToAccount, toast } = useStore();
+  const { db, linkTikTok, tiktokLogIn, linkTikTokToAccount, confirmPaystackReturn, toast } = useStore();
   const me = useMe();
   const { route, go } = useRoute("home");
+  // Back from Paystack's checkout page (Paystack adds ?trxref=…&reference=…): confirm the payment.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const reference = q.get("reference") || q.get("trxref");
+    if (!reference) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    confirmPaystackReturn(reference)
+      .then((r) => {
+        if (r.status === "paid") {
+          toast(`Payment received: ₦${Number(r.amount).toLocaleString("en-NG")} ${r.kind === "campaign" ? "added to your campaign" : "added to your wallet"}.`);
+          if (r.kind === "campaign" && r.campaign) go("campaign", { id: r.campaign });
+          else go("wallet");
+        } else if (r.status === "failed") toast("Paystack says the payment didn't go through. You haven't been charged.", "err");
+        else toast("Paystack hasn't confirmed the payment yet. If you were charged, it will show in a few minutes.");
+      })
+      .catch((e) => toast(e.message, "err"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Coming back from TikTok's log-in page (api/tiktok/callback adds ?tiktok=ok or ?tiktok_error=…).
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
