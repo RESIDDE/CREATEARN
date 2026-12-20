@@ -193,6 +193,28 @@ export function notificationEmail(kind, d = {}) {
         facts: [["Campaign", line(d.campaign)], ["Added", naira(d.amount)], ...(d.reference ? [["Reference", line(d.reference)]] : [])],
         button: to("Open your campaigns", "campaigns"),
       });
+    case "wallet_funded":
+      return mail(`${naira(d.amount)} added to your wallet`, {
+        bright: naira(d.amount),
+        art: "business",
+        paras: [
+          "Your Paystack payment went through. The money is in your Createarn wallet, ready to move into any campaign.",
+          ...(d.note ? [`${line(d.note)}, so it went to your wallet instead.`] : []),
+        ],
+        facts: [["Added", naira(d.amount)], ...(d.reference ? [["Reference", line(d.reference)]] : [])],
+        button: to("Open your wallet", "wallet"),
+      });
+    case "wallet_refund":
+      return mail(`${naira(d.amount)} returned to your wallet`, {
+        bright: naira(d.amount),
+        art: "business",
+        paras: [
+          d.campaign ? `${gig} has ended, so the money it didn't spend is back in your wallet.` : "Money from a campaign is back in your wallet.",
+          "You can move it into another campaign whenever you like.",
+        ],
+        facts: [["Returned", naira(d.amount)], ...(d.campaign ? [["Campaign", line(d.campaign)]] : [])],
+        button: to("Open your wallet", "wallet"),
+      });
     case "campaign_finished":
       return mail("Your campaign has finished", {
         art: "business",
