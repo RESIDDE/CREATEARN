@@ -261,7 +261,10 @@ export function StoreProvider({ children, admin = false }) {
           rate: clampRate(form.rate ?? s.rate),
           fee: s.fee,
           capPct: s.capPct,
-          maxPerVideo: Math.max(0, Math.round(+form.maxPerVideo || 0)), // 0: no limit per video
+          // The most one video can earn, as a share of the money for creators (0: no limit). Above the
+          // per-creator cap it would add nothing.
+          videoPct: +form.videoPct > 0 && +form.videoPct < s.capPct ? +form.videoPct : 0,
+          maxPerVideo: 0,
           adRights: !!form.adRights,
         };
         if (!c.hashtag.startsWith("#")) c.hashtag = "#" + c.hashtag;
@@ -298,6 +301,31 @@ export function StoreProvider({ children, admin = false }) {
         const id = ref.current.session.id;
         update((d) => ({ ...d, businesses: d.businesses.map((b) => (b.id === id ? { ...b, category } : b)) }));
       },
+      /**
+       * The business changes its own campaign. Money, the fee, the creator cap and the per-video limit
+       * stay as they were; once it's funded the platforms stay too and the pay rate can only go up.
+       * The main hashtag can change: the old one is kept in pastHashtags, so videos already posted with
+       * it can still be sent. The server holds the same rules (guard_campaign).
+       */
+      updateCampaign: (campaignId, patch) => {
+        const d0 = ref.current;
+        const c = d0.campaigns.find((x) => x.id === campaignId);
+        if (d0.session.role !== "business" || !c || c.businessId !== d0.session.id) throw new Error("That isn't your campaign.");
+        if (c.status === "finished" && c.endedBy) throw new Error("This campaign has ended, so it can't be changed.");
+        const live = c.funded > 0;
+        const { funded, fee, capPct, videoPct, maxPerVideo, spent, refunded, refundedFee, status, businessId, id, createdAt, pastHashtags, ...rest } = patch; // eslint-disable-line no-unused-vars
+        const next = { ...c, ...rest, editedAt: Date.now() };
+        next.rate = clampRate(rest.rate ?? c.rate);
+        if (live) {
+          if (next.rate < c.rate) throw new Error(`Creators already film for ${"₦" + c.rate} per 1,000 views, so the rate can only go up.`);
+          next.platforms = c.platforms;
+          const past = c.pastHashtags || [];
+          if (next.hashtag.toLowerCase() !== c.hashtag.toLowerCase() && !past.some((t) => t.toLowerCase() === c.hashtag.toLowerCase()))
+            next.pastHashtags = [...past, c.hashtag];
+        }
+        update((d) => ({ ...d, campaigns: d.campaigns.map((x) => (x.id === campaignId ? next : x)) }));
+        return next;
+      },
       setCampaignStatus: (campaignId, status) =>
         update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status, pausedAt: status === "paused" ? Date.now() : null } : c)) })),
       /**
@@ -320,6 +348,21 @@ export function StoreProvider({ children, admin = false }) {
         return next;
       },
       /* ---------- creator ---------- */
+      /** Save a gig to come back to, or take it off the list. Only this creator can see the list. */
+      toggleSavedGig: (campaignId) => {
+        const id = ref.current.session.id;
+        let saved = false;
+        update((d) => ({
+          ...d,
+          creators: d.creators.map((c) => {
+            if (c.id !== id) return c;
+            const list = c.savedGigs || [];
+            saved = !list.includes(campaignId);
+            return { ...c, savedGigs: saved ? [campaignId, ...list] : list.filter((x) => x !== campaignId) };
+          }),
+        }));
+        return saved;
+      },
       registerCreator: ({ password, email, ...form }) => signUp(email, password, { role: "creator", name: form.name, state: form.state }),
       logInCreator: (email, password) => passwordLogIn(email, password, "creator"),
       // Instagram's own log-in isn't set up yet, and a handle alone proves nothing.

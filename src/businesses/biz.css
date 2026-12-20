@@ -919,3 +919,91 @@
     flex-basis: calc(100% - 50px);
   }
 }
+
+/* Decline reasons, in groups, with a note box under them */
+.bz-why {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bz-why legend {
+  padding: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.bz-why .chips-row,
+.bz-q-decline > .chips-row {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.bz-why .bz-amt,
+.bz-q-decline > .chips-row .bz-amt {
+  white-space: normal;
+}
+.bz-why-note {
+  display: grid;
+  gap: 6px;
+}
+.bz-why-note textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+.bz-why-note textarea:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-why-note small {
+  color: var(--mute);
+}
+
+/* Per-video limit, set as a share and shown in naira, under the budget */
+.bz-video-limit {
+  margin-top: 22px;
+  display: grid;
+  gap: 4px;
+}
+.bz-video-limit .chips-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bz-video-limit .bz-amt small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.bz-limit-sum {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.bz-limit-sum.warn {
+  color: #ffb4a6;
+}
+
+/* Edit campaign: things that can't change once creators are filming */
+.bz-locked {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+.bz-locked b {
+  color: #fff;
+  font-weight: 600;
+}
+.plat-opt:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.bz-q-facts .warn {
+  color: #ffd27a;
+}

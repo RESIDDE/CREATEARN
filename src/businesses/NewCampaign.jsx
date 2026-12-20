@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BudgetBreakdown } from "./components/BudgetBreakdown";
-import { MAX_RATE, MIN_FUNDING, MIN_RATE, REACH, budgetMoney, clampRate, reachFor, settingsOf, tiktokPayFor } from "../lib/payouts";
+import { MAX_RATE, MIN_FUNDING, MIN_RATE, REACH, VIDEO_PCTS, budgetMoney, videoLimit, clampRate, reachFor, settingsOf, splitBudget, tiktokPayFor } from "../lib/payouts";
 import { Field } from "../components/Field";
 import { FundModal } from "./components/FundModal";
 import { UploadField } from "./components/UploadField";
@@ -43,13 +43,43 @@ function Group({ n, title, sub, children }) {
   );
 }
 
-export function NewCampaign({ go }) {
-  const { db, createCampaign, setBusinessCategory } = useStore();
+/** Editing a campaign: the same form, filled in, with what can't change locked. */
+export function EditCampaign({ go, params }) {
+  return <NewCampaign go={go} params={params} edit />;
+}
+
+export function NewCampaign({ go, params = {}, edit = false }) {
+  const { db, createCampaign, updateCampaign, setBusinessCategory, toast } = useStore();
+  const old = edit ? db.campaigns.find((x) => x.id === params.id && x.businessId === db.session.id) : null;
+  const live = !!old && old.funded > 0; // creators may already be filming: hashtag and platforms stay, rate only goes up
   // The business picks what creators earn (₦200–₦1,500 per 1,000 views). The fee and the limit per creator are set by Createarn.
   const { rate: DEFAULT, fee: FEE, capPct: CAP } = settingsOf(db);
   const me = useMe();
   const base = (me?.name || "Brand").replace(/[^a-z0-9]/gi, "");
-  const [f, setF] = useState({
+  const [f, setF] = useState(() =>
+    old
+      ? {
+          title: old.title || "",
+          category: old.category || me?.category || "",
+          brief: old.brief || "",
+          points: old.points || [],
+          platforms: old.platforms?.length ? old.platforms : [...PLATFORMS],
+          tagHandles: { ...Object.fromEntries(PLATFORMS.map((p) => [p, ""])), ...(old.tagHandles || {}) },
+          collab: !!old.collab,
+          hashtags: old.hashtags?.length ? old.hashtags : [old.hashtag],
+          assets: old.assets || [],
+          address: old.address || "",
+          links: old.links || [],
+          whatsapp: old.whatsapp || "",
+          states: old.states || [],
+          length: old.length || "15-30",
+          endDate: old.endDate || "",
+          budget: old.funded,
+          rate: old.rate,
+          videoPct: old.videoPct || 0,
+          adRights: !!old.adRights,
+        }
+      : {
     title: "",
     category: me?.category || "",
     brief: "",
@@ -67,17 +97,34 @@ export function NewCampaign({ go }) {
     endDate: "",
     budget: 5e5,
     rate: clampRate(DEFAULT),
-    maxPerVideo: 0, // 0: no limit per video
+    videoPct: 0, // the most one video can earn, as a % of the money for creators. 0: no limit
     adRights: false,
-  });
+  },
+  );
   const RATE = clampRate(f.rate);
+  // What the budget leaves for creators, and what the per-video share works out to in naira.
+  const forCreators = splitBudget(f.budget, FEE).creators;
+  const perVideo = (forCreators * f.videoPct) / 100;
+  const tooSmall = f.videoPct > 0 && perVideo < RATE;
   const reach = reachFor(RATE);
   const [created, setCreated] = useState(null);
   const [err, setErr] = useState("");
+  if (edit && !old)
+    return (
+      <div className="cd-page">
+        <CreatorHead label="Campaigns" title="Campaign not found" className="soft">
+          It may have been deleted.
+        </CreatorHead>
+        <button type="button" className="cd-btn" onClick={() => go("campaigns")}>
+          Back to campaigns
+        </button>
+      </div>
+    );
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const put = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
   const togglePlat = (p) => {
+    if (live) return; // creators already post where the gig said
     const has = f.platforms.includes(p);
     if (has && f.platforms.length === 1) return; // at least one platform
     const platforms = has ? f.platforms.filter((x) => x !== p) : PLATFORMS.filter((x) => x === p || f.platforms.includes(x));
@@ -90,8 +137,9 @@ export function NewCampaign({ go }) {
     if (missing.length) return setErr(`Add your ${missing.join(" and ")} handle – creators have to tag you.`);
     if (!f.category) return setErr("Pick a category so creators can find this gig.");
     if (!f.hashtags.length) return setErr("Add at least one hashtag.");
-    if (f.budget < MIN_FUNDING) return setErr(`The smallest budget is ${naira(MIN_FUNDING)}.`);
-    if (f.maxPerVideo && f.maxPerVideo < RATE) return setErr(`The most one video can earn must be at least ${naira(RATE)}, the pay for 1,000 views.`);
+    if (!edit && f.budget < MIN_FUNDING) return setErr(`The smallest budget is ${naira(MIN_FUNDING)}.`);
+    if (live && RATE < old.rate) return setErr(`Creators already film for ${naira(old.rate)} per 1,000 views, so the rate can only go up.`);
+    if (!edit && tooSmall) return setErr(`${f.videoPct}% of this budget is ${naira(perVideo)}, less than the pay for 1,000 views (${naira(RATE)}). Pick a bigger share or a bigger budget.`);
     setErr("");
     if (!me?.category) setBusinessCategory(f.category); // first campaign sets the business's category
     const { budget, ...rest } = f;
@@ -101,18 +149,26 @@ export function NewCampaign({ go }) {
       f.assets.some((a) => a.kind === "pricelist") && "price list",
       f.address && "address",
     ].filter(Boolean);
-    {
-      setCreated(
-        createCampaign({
-          ...rest,
-          hashtag: f.hashtags[0],
-          tagHandles: Object.fromEntries(f.platforms.map((p) => [p, asHandle(f.tagHandles[p])])),
-          materials: kit.length ? kit.join(", ").replace(/^./, (s) => s.toUpperCase()) : "",
-          endDate: f.endDate || null,
-          rate: RATE,
-        }),
-      );
+    const fields = {
+      ...rest,
+      hashtag: f.hashtags[0],
+      tagHandles: Object.fromEntries(f.platforms.map((p) => [p, asHandle(f.tagHandles[p])])),
+      materials: kit.length ? kit.join(", ").replace(/^./, (s) => s.toUpperCase()) : "",
+      endDate: f.endDate || null,
+      rate: RATE,
+    };
+    if (edit) {
+      try {
+        const { videoPct, ...changes } = fields; // eslint-disable-line no-unused-vars
+        updateCampaign(old.id, changes);
+        toast(live ? "Saved. Creators see the updated gig straight away." : "Saved.");
+        go("campaign", { id: old.id });
+      } catch (e2) {
+        setErr(e2.message);
+      }
+      return;
     }
+    setCreated(createCampaign(fields));
   };
 
   const preview = {
@@ -128,9 +184,17 @@ export function NewCampaign({ go }) {
   return (
     <form className="split bz-new" onSubmit={submit} noValidate={false}>
       <div className="bz-form">
-        <CreatorHead label="Campaigns · new" title="New campaign" className="soft">
-          Tell creators what to film. We handle the pay, the checks and the creators.
-        </CreatorHead>
+        {edit ? (
+          <CreatorHead label="Campaigns · edit" title="Edit campaign" className="soft">
+            {live
+              ? "Creators see your changes straight away. Videos sent before you save are still checked against the brief they were made for."
+              : "Change anything you like before you fund it."}
+          </CreatorHead>
+        ) : (
+          <CreatorHead label="Campaigns · new" title="New campaign" className="soft">
+            Tell creators what to film. We handle the pay, the checks and the creators.
+          </CreatorHead>
+        )}
 
         <Group n="1" title="The video" sub="What creators should make">
           <Field label="Campaign title" required value={f.title} onChange={set("title")} placeholder="e.g. Jollof Friday lunch rush" maxLength={70} />
@@ -190,7 +254,14 @@ export function NewCampaign({ go }) {
             <span>Platforms</span>
             <div className="row tight">
               {PLATFORMS.map((p) => (
-                <button type="button" key={p} aria-pressed={f.platforms.includes(p)} className={"plat-opt" + (f.platforms.includes(p) ? " on" : "")} onClick={() => togglePlat(p)}>
+                <button
+                  type="button"
+                  key={p}
+                  aria-pressed={f.platforms.includes(p)}
+                  disabled={live}
+                  className={"plat-opt" + (f.platforms.includes(p) ? " on" : "")}
+                  onClick={() => togglePlat(p)}
+                >
                   <PlatformMark platforms={[p]} size={20} />
                 </button>
               ))}
@@ -254,7 +325,14 @@ export function NewCampaign({ go }) {
           <div className="field">
             <span>Campaign hashtags</span>
             <TagInput values={f.hashtags} onChange={(v) => put("hashtags", v)} clean={asTag} placeholder="#YourBrand" label="Campaign hashtags" max={6} first="main" words />
-            <small className="mute">The first one is how we match each video to this campaign. Add up to 5 more.</small>
+            <small className="mute">
+              Creators must put the main hashtag in their caption, so we know the video is for this campaign. Tap "Make main" on another hashtag to choose it instead. Add up to 5 more.
+            </small>
+            {live && f.hashtags[0] && f.hashtags[0].toLowerCase() !== old.hashtag.toLowerCase() && (
+              <p className="bz-locked" role="status">
+                Your main hashtag will change from <b>{old.hashtag}</b> to <b>{f.hashtags[0]}</b>. Creators who already posted with {old.hashtag} can still send those videos.
+              </p>
+            )}
           </div>
         </Group>
 
@@ -313,15 +391,15 @@ export function NewCampaign({ go }) {
             <input
               id="bz-rate"
               type="range"
-              min={MIN_RATE}
+              min={live ? old.rate : MIN_RATE}
               max={MAX_RATE}
               step={10}
               value={RATE}
-              onChange={(e) => put("rate", +e.target.value)}
-              style={{ "--p": `${((RATE - MIN_RATE) / (MAX_RATE - MIN_RATE)) * 100}%` }}
+              onChange={(e) => put("rate", Math.max(live ? old.rate : MIN_RATE, +e.target.value))}
+              style={{ "--p": `${((RATE - (live ? old.rate : MIN_RATE)) / (MAX_RATE - (live ? old.rate : MIN_RATE) || 1)) * 100}%` }}
             />
             <div className="row chips-row">
-              {[200, 500, 1000, 1500].map((v) => (
+              {[200, 500, 1000, 1500].filter((v) => !live || v >= old.rate).map((v) => (
                 <button type="button" className={"bz-amt" + (RATE === v ? " on" : "")} onClick={() => put("rate", v)} key={v}>
                   {naira(v)}
                 </button>
@@ -347,22 +425,14 @@ export function NewCampaign({ go }) {
             </small>
           </div>
 
-          <div className="field">
-            <label htmlFor="bz-max">Most one video can earn (optional)</label>
-            <MoneyInput id="bz-max" value={f.maxPerVideo} onChange={(v) => put("maxPerVideo", v)} placeholder="No limit" />
-            <div className="row chips-row">
-              {[0, 1e4, 25e3, 5e4, 1e5].map((v) => (
-                <button type="button" className={"bz-amt" + (f.maxPerVideo === v ? " on" : "")} onClick={() => put("maxPerVideo", v)} key={v}>
-                  {v ? naira(v) : "No limit"}
-                </button>
-              ))}
-            </div>
-            <small className="mute">
-              Stops one viral video using up too much of your budget. Its extra views still count for you, free. All of a creator's videos together can already earn at most {CAP}% of
-              the money for creators.
-            </small>
-          </div>
-
+          {edit ? (
+            <p className="bz-locked">
+              {live ? `You can raise the pay rate, but not lower it: creators are already filming for ${naira(old.rate)}. ` : ""}
+              To add money, use <b>Top up</b> on the campaign page.
+              {videoLimit(old) > 0 ? ` One video can earn at most ${naira(videoLimit(old))}; that limit stays as you set it.` : ""}
+            </p>
+          ) : (
+            <>
           <label className="field" htmlFor="bz-budget">
             <span>Budget</span>
           </label>
@@ -375,6 +445,30 @@ export function NewCampaign({ go }) {
             ))}
           </div>
           <small className="mute">Next you move it in from your wallet, or pay with Paystack. You approve each video before it can earn, and creators are only paid for verified views.</small>
+
+          <div className="field bz-video-limit" role="group" aria-labelledby="bz-max-l">
+            <span id="bz-max-l">Most one video can earn (optional)</span>
+            <div className="row chips-row">
+              {VIDEO_PCTS.filter((p) => p < CAP).map((p) => (
+                <button type="button" aria-pressed={f.videoPct === p} className={"bz-amt" + (f.videoPct === p ? " on" : "")} onClick={() => put("videoPct", p)} key={p}>
+                  {p ? `${p}%` : "No limit"}
+                  {p > 0 && <small> · {naira((forCreators * p) / 100)}</small>}
+                </button>
+              ))}
+            </div>
+            <p className={"bz-limit-sum" + (tooSmall ? " warn" : "")} aria-live="polite">
+              {f.videoPct
+                ? tooSmall
+                  ? `${f.videoPct}% is only ${naira(perVideo)}, less than the pay for 1,000 views (${naira(RATE)}). Pick a bigger share or a bigger budget.`
+                  : `One video can earn up to ${naira(perVideo)}: ${f.videoPct}% of the ${naira(forCreators)} for creators. If you add money later, this goes up with it.`
+                : `No limit per video. A creator's videos together can still earn at most ${CAP}% of the money for creators (${naira((forCreators * CAP) / 100)}).`}
+            </p>
+            <small className="mute">
+              A limit spreads your budget across more creators, so more people see your product. A video that reaches it keeps getting views, and those still count for you, free.
+            </small>
+          </div>
+            </>
+          )}
         </Group>
 
         {err && (
@@ -383,7 +477,12 @@ export function NewCampaign({ go }) {
           </p>
         )}
         <div className="cd-btns">
-          <button className="cd-btn">Save and fund</button>
+          <button className="cd-btn">{edit ? "Save changes" : "Save and fund"}</button>
+          {edit && (
+            <button type="button" className="cd-btn ghost" onClick={() => go("campaign", { id: old.id })}>
+              Cancel
+            </button>
+          )}
         </div>
       </div>
 

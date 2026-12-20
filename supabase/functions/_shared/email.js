@@ -156,7 +156,12 @@ export function notificationEmail(kind, d = {}) {
     case "video_declined":
       return mail("Your video was declined", {
         art: "creator",
-        paras: [`Your video for ${gig} was declined, so it won't be paid.`, ...(d.reason ? [`The reason given: ${String(d.reason).slice(0, 600)}`] : []), d.can_ask ? "Think that's unfair? You can ask our team to watch it, once, within 7 days. If it follows the brief, it gets approved." : "Our team made this decision, so it's final."],
+        paras: [
+          `Your video for ${gig} was declined, so it won't be paid.`,
+          ...(d.reason ? [`What needs fixing: ${String(d.reason).slice(0, 600)}`] : []),
+          "While the gig is still open, you can fix this and send a new video. It gets checked the same way.",
+          d.can_ask ? "Think that's unfair? You can ask our team to watch it, once, within 7 days. If it follows the brief, it gets approved." : "Our team made this decision, so it's final.",
+        ],
         button: to("See your videos", "my-videos"),
       });
     case "video_not_paid":

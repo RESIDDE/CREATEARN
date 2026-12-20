@@ -51,6 +51,28 @@ export function stateAt(lat, lng) {
   return best;
 }
 
+/**
+ * Why the device said no, and what to do about it. A website can't get past a block: only the person
+ * can lift it.
+ */
+async function blockedWhy() {
+  const p = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+  if (p?.state === "prompt") return "Your location wasn't shared. Press “Use my location” again and choose Allow.";
+  if (p?.state === "granted") return "Your device isn't letting this browser see your location. Turn on Location for it in your device's settings, then try again.";
+  return "Location is blocked for Createarn in this browser. To allow it, press the icon beside the web address, turn on Location, then try again.";
+}
+
+/** A guess at the state from the internet connection, or null. Often wrong on mobile data, so always ask. */
+export async function guessState() {
+  try {
+    const r = await fetch("/api/where", { signal: AbortSignal.timeout(5000) });
+    const { state } = await r.json();
+    return STATE_NAMES.includes(state) ? state : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Ask the device where it is, and resolve to a Nigerian state. */
 export function detectState() {
   return new Promise((resolve, reject) => {
@@ -61,14 +83,7 @@ export function detectState() {
         if (s) resolve(s);
         else reject(new Error("Your location looks like it's outside Nigeria. If you live in Nigeria, choose your state below."));
       },
-      (e) =>
-        reject(
-          new Error(
-            e.code === 1
-              ? "Location is blocked on this device. Choose your state below."
-              : "We couldn't get your location. Choose your state below.",
-          ),
-        ),
+      async (e) => reject(new Error(e.code === 1 ? await blockedWhy() : "We couldn't get your location. Try again, or choose your state below.")),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
     );
   });

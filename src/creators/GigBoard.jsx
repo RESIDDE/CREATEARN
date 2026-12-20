@@ -6,7 +6,7 @@ import { byPay, campaignMoney, isOpenGig } from "../lib/payouts";
 import { compact, naira, rateBoth, usd } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
-import { PLATFORMS, campaignPlatforms } from "../lib/social";
+import { PLATFORMS, campaignPlatforms, onLiveApp } from "../lib/social";
 import { CATEGORIES, categoryLabel, categoryOf } from "../lib/categories";
 import { endDateLabel } from "../lib/format";
 import { gigIsFor, statesText } from "../lib/nigeria";
@@ -86,6 +86,89 @@ export function gigFace(db, campaignId) {
   return FACES[i % FACES.length];
 }
 
+const BookmarkIcon = ({ on }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 3.5h12v17l-6-4.2-6 4.2z" />
+  </svg>
+);
+
+/** Save a gig to come back to later. `icon`: just the bookmark, for tight rows. */
+export function SaveGig({ id, title, icon = false, className = "" }) {
+  const { toggleSavedGig, toast } = useStore();
+  const me = useMe();
+  const on = !!me?.savedGigs?.includes(id);
+  const click = () => {
+    try {
+      toast(toggleSavedGig(id) ? "Saved. You'll find it under Saved gigs." : "Removed from your saved gigs.");
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  };
+  return (
+    <button
+      type="button"
+      className={"cd-save" + (icon ? " icon" : "") + (on ? " on" : "") + (className ? " " + className : "")}
+      aria-pressed={on}
+      aria-label={icon ? (on ? `Saved: ${title}. Tap to remove` : `Save ${title} for later`) : undefined}
+      title={icon ? (on ? "Saved" : "Save for later") : undefined}
+      onClick={click}
+    >
+      <BookmarkIcon on={on} />
+      {!icon && <span>{on ? "Saved" : "Save for later"}</span>}
+    </button>
+  );
+}
+
+/** Why a saved gig can't take videos right now, or null when it can. */
+function closedReason(c, db, me) {
+  if (db.businesses.find((b) => b.id === c.businessId)?.suspended) return "Not available right now";
+  if (c.status === "paused") return "Paused for now";
+  if (c.status === "finished") return "Closed: the money ran out";
+  if (!onLiveApp(c)) return `${campaignPlatforms(c).join(" and ")} is coming soon`;
+  if (!gigIsFor(c, me)) return "Not open to your state";
+  return null;
+}
+
+/** Gigs this creator saved to come back to, open ones first. */
+function SavedGigs({ db, me, open }) {
+  const list = (me.savedGigs || [])
+    .map((id) => db.campaigns.find((c) => c.id === id))
+    .filter((c) => c && c.status !== "draft")
+    .map((c) => ({ c, b: db.businesses.find((x) => x.id === c.businessId), m: campaignMoney(c, db.subs), why: closedReason(c, db, me) }))
+    .sort((a, b) => !!a.why - !!b.why);
+  if (!list.length) return null;
+  return (
+    <section className="cd-below cd-saved" id="saved-gigs" aria-labelledby="saved-h">
+      <div className="gf-head">
+        <h2 className="cd-h2" id="saved-h">
+          Saved gigs <small>{list.length}</small>
+        </h2>
+      </div>
+      <ul className="cd-list">
+        {list.map((g) => (
+          <li key={g.c.id} className="cd-row">
+            <button className={"cd-opt" + (g.why ? " off" : "")} onClick={() => open(g)}>
+              <span className="cd-opt-logo">
+                <PlatformMark platforms={campaignPlatforms(g.c)} named={false} size={24} />
+              </span>
+              <span className="cd-opt-text">
+                <span className="cd-opt-label">
+                  <b>{g.c.title}</b> <small>({g.b?.name})</small>
+                </span>
+                <span className="cd-opt-desc">
+                  {g.why ? g.why : `${rateBoth(g.c.rate)} per 1,000 views · ${naira(g.m.left)} left`}
+                  {!g.why && g.c.endDate ? ` · ${endDateLabel(g.c.endDate)}` : ""}
+                </span>
+              </span>
+            </button>
+            <SaveGig id={g.c.id} title={g.c.title} icon />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * Open gigs as a turning deck of tall cards, like the creator log-in screen.
  * The front card's details sit beside it; tap a card (or "Open gig") to open it.
@@ -131,6 +214,7 @@ export function GigBoard({ go }) {
             New campaigns show up here as soon as a business funds them.
           </EmptyState>
         )}
+        <SavedGigs db={db} me={me} open={open} />
       </div>
     );
 
@@ -197,7 +281,7 @@ export function GigBoard({ go }) {
                   <i style={{ width: `${100 - cur.m.usedPct}%` }} />
                 </div>
                 <span className="cd-opt-desc">
-                  {naira(cur.m.left)} left in the pool · you {naira(cur.earned)} of {naira(cur.cap)} max
+                  {naira(cur.m.pool)} for creators · your share {naira(cur.cap)}{cur.earned > 0 ? ` (${naira(cur.earned)} earned)` : ""}
                 </span>
               </div>
               <div className="cd-btns">
@@ -207,6 +291,7 @@ export function GigBoard({ go }) {
                 <button className="cd-btn sm ghost" onClick={() => deck.current?.next()}>
                   Next gig
                 </button>
+                <SaveGig id={cur.c.id} title={cur.c.title} />
               </div>
             </div>
           </div>
@@ -245,6 +330,7 @@ export function GigBoard({ go }) {
         </div>
       </section>
 
+      <SavedGigs db={db} me={me} open={open} />
       <AllGigs gigs={gigs} db={db} cur={cur} open={open} />
     </div>
   );
@@ -466,7 +552,7 @@ function AllGigs({ gigs, db, cur, open }) {
           {list.map((g) => {
             const on = cur.c.id === g.c.id;
             return (
-              <li key={g.c.id}>
+              <li key={g.c.id} className="cd-row">
                 <button className={"cd-opt" + (on ? " on" : "")} onClick={() => open(g)}>
                   <span className="cd-opt-logo">
                     <PlatformMark platforms={campaignPlatforms(g.c)} named={false} size={24} />
@@ -483,6 +569,7 @@ function AllGigs({ gigs, db, cur, open }) {
                   </span>
                   <span className="cd-opt-radio" aria-hidden="true" />
                 </button>
+                <SaveGig id={g.c.id} title={g.c.title} icon />
               </li>
             );
           })}

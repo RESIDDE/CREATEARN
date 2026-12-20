@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { naira } from "../lib/format";
+import { naira, realEmail } from "../lib/format";
 import { ledger } from "./adminData";
 import { can } from "../lib/adminRoles";
 
@@ -49,7 +49,7 @@ export function AdminSearch({ open, onClose, go }) {
       "Creators",
       db.creators
         .filter((c) => has(c.name, c.email, c.state, ...Object.values(c.accounts || {}), c.tiktok?.name))
-        .map((c) => ({ key: "c" + c.id, label: c.name, sub: [Object.values(c.accounts || {}).filter(Boolean).join(" · "), c.email, c.suspended ? "suspended" : c.standing].filter(Boolean).join(" · "), page: "creators", params: { q: c.name, open: c.id } })),
+        .map((c) => ({ key: "c" + c.id, label: c.name, sub: [Object.values(c.accounts || {}).filter(Boolean).join(" · "), realEmail(c.email), c.suspended ? "suspended" : c.standing].filter(Boolean).join(" · "), page: "creators", params: { q: c.name, open: c.id } })),
     );
     push(
       "Businesses",

@@ -1,5 +1,5 @@
 import { countEnds, needsTeam, APPROVAL_HOURS, teamSince } from "../lib/approvals";
-import { COMPLAINTS } from "../lib/complaints";
+import { COMPLAINTS, stateOf } from "../lib/complaints";
 import { DAY, naira } from "../lib/format";
 
 /*
@@ -222,7 +222,8 @@ export function complaintIssues(db, side) {
         id: c.id,
         kind: c.kind,
         at: c.askedAt,
-        doneAt: c.answeredAt,
+        doneAt: c.closedAt || c.answeredAt,
+        done: stateOf(c) === "resolved" ? "Resolved" : "Replied",
         title: c.topic,
         text: last === c.topic ? campaignOf(db, c.campaignId)?.title || "" : last.length > 140 ? last.slice(0, 140) + "…" : last,
         who: x?.name || "Account",

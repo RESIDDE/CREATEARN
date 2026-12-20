@@ -1,22 +1,25 @@
 import { useState } from "react";
-import { STATE_NAMES, detectState } from "../lib/nigeria";
+import { STATE_NAMES, detectState, guessState } from "../lib/nigeria";
 
 /**
  * The creator's state: found from the device's location, or picked from the list when they can't
- * or don't want to share it.
+ * or don't want to share it. If the device says no, we offer a guess from their internet connection.
  */
 export function LocationStep({ value, onFound, compact = false }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [found, setFound] = useState(false); // this state came from the device just now
+  const [guess, setGuess] = useState(null);
   const find = async () => {
     setBusy(true);
     setErr("");
+    setGuess(null);
     try {
       onFound(await detectState());
       setFound(true);
     } catch (e) {
       setErr(e.message);
+      setGuess(await guessState());
     } finally {
       setBusy(false);
     }
@@ -52,6 +55,23 @@ export function LocationStep({ value, onFound, compact = false }) {
           {err}
         </p>
       )}
+      {guess && (
+        <div className="loc-guess">
+          <span>Your internet connection looks like it's in {guess}. Is that your state?</span>
+          <button
+            type="button"
+            className="loc-btn"
+            onClick={() => {
+              setErr("");
+              setGuess(null);
+              setFound(false);
+              onFound(guess);
+            }}
+          >
+            Yes, use {guess}
+          </button>
+        </div>
+      )}
       <label className="loc-pick">
         <span>Or choose your state</span>
         <select
@@ -59,6 +79,7 @@ export function LocationStep({ value, onFound, compact = false }) {
           disabled={busy}
           onChange={(e) => {
             setErr("");
+            setGuess(null);
             setFound(false);
             onFound(e.target.value);
           }}

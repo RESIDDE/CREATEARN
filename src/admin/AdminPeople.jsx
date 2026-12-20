@@ -3,7 +3,7 @@ import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
 import { MoneyInput } from "../components/MoneyInput";
 import { categoryLabel } from "../lib/categories";
-import { compact, naira, shortDate } from "../lib/format";
+import { compact, naira, realEmail, shortDate } from "../lib/format";
 import { campaignMoney } from "../lib/payouts";
 import { businessRow, creatorRow } from "./adminData";
 import { businessIssues, creatorIssues } from "./dayIssues";
@@ -253,7 +253,7 @@ function CreatorFacts({ r }) {
     <dl className="ad-kv">
       <div>
         <dt>Email</dt>
-        <dd>{r.cr.email || "–"}</dd>
+        <dd>{realEmail(r.cr.email) || (r.cr.email ? "None, logs in with TikTok" : "–")}</dd>
       </div>
       <div>
         <dt>Location</dt>

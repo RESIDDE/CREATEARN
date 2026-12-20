@@ -171,7 +171,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
       {mode === "pick" && posts && (
         <div className="posts" role="radiogroup" aria-label="Your recent posts">
           {posts.map((p) => {
-            const tagged = p.caption.toLowerCase().includes(campaign.hashtag.toLowerCase());
+            const tagged = [campaign.hashtag, ...(campaign.pastHashtags || [])].some((t) => p.caption.toLowerCase().includes(t.toLowerCase()));
             const done = used.has(p.id);
             return (
               <button

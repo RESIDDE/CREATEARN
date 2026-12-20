@@ -7,7 +7,7 @@ import { Thread } from "./Thread";
 import "../creators/dash.css";
 import "./help.css";
 
-const STATE = { waiting: "Waiting for us", answered: "We replied", closed: "Closed" };
+const STATE = { waiting: "Waiting for us", answered: "We replied", resolved: "Resolved" };
 const MAX = 2000;
 
 /** The creator's and the business's line to the team: pick a problem or write your own, then talk it through. */
@@ -197,14 +197,14 @@ function Conversation({ c, onBack }) {
         }}
       >
         <label>
-          {state === "closed" ? "Still not sorted? Write to us again" : "Add a message"}
+          {state === "resolved" ? "Still not sorted? Write to us again" : "Add a message"}
           <textarea rows={3} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} required />
         </label>
         <div className="cd-btns">
           <button className="cd-btn" disabled={busy || !text.trim()}>
             Send
           </button>
-          {state !== "closed" && (
+          {state !== "resolved" && (
             <button
               type="button"
               className="cd-btn ghost"
@@ -212,11 +212,11 @@ function Conversation({ c, onBack }) {
               onClick={() =>
                 run(
                   () => settleComplaint(c.id),
-                  () => toast("Closed. Glad it's sorted."),
+                  () => toast("Marked as resolved. Glad it's sorted."),
                 )
               }
             >
-              It's sorted, close it
+              Mark as resolved
             </button>
           )}
         </div>

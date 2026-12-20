@@ -1465,6 +1465,25 @@ h3,
   outline: 2px solid #e7fbb8;
   outline-offset: 2px;
 }
+.loc-guess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #e7fbb814;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.loc-guess span {
+  flex: 1 1 200px;
+}
+.loc-guess .loc-btn {
+  margin-left: 0;
+}
 .loc-err {
   margin: 8px 2px 0;
   font-size: 13px;
@@ -1545,4 +1564,13 @@ span.fee-note {
 }
 .sv-sticky .err {
   margin: 0 0 8px;
+}
+.tag-chip button.tag-make {
+  width: auto;
+  height: auto;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  color: var(--mute);
+  border: 1px solid var(--line);
 }

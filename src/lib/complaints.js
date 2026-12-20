@@ -35,4 +35,4 @@ export const COMPLAINTS = {
 /** Everything kept in one complaint, ready to show. `messages` oldest first. */
 export const unread = (c) => c.messages.some((m) => m.fromTeam && m.at > c.seenAt);
 export const unreadCount = (db) => db.complaints.filter(unread).length;
-export const stateOf = (c) => (c.closedAt ? "closed" : c.answeredAt ? "answered" : "waiting");
+export const stateOf = (c) => (c.closedAt ? "resolved" : c.answeredAt ? "answered" : "waiting");

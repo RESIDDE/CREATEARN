@@ -6,10 +6,10 @@ import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
 import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
-import { campaignMoney } from "../lib/payouts";
-import { compact, naira, rateBoth } from "../lib/format";
+import { campaignMoney, videoLimit } from "../lib/payouts";
+import { compact, naira, rateBoth, shortDate } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
-import { CreatorHead, GigFront, gigFace } from "./GigBoard";
+import { CreatorHead, GigFront, SaveGig, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms, onLiveApp } from "../lib/social";
 import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
@@ -39,6 +39,9 @@ export function GigDetail({ go, params }) {
   const cap = (m.pool * c.capPct) / 100;
   // what this creator can still be paid here: their own limit, or what's left, whichever is smaller
   const canEarn = Math.max(0, Math.min(cap - earned, m.left));
+  const perVideo = videoLimit(c);
+  const videoCaps = perVideo > 0 && perVideo < cap; // one video can't reach the gig total on its own
+  const poolShort = m.left < cap - earned; // the gig's money runs out before this creator's limit
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
   const open = c.status === "active" && onLiveApp(c) && gigIsFor(c, me); // taking videos, from this creator's state
@@ -65,31 +68,40 @@ export function GigDetail({ go, params }) {
             <span className="cd-chip ok">{rateBoth(c.rate)} per 1,000 views</span>
             <span className="cd-chip">{categoryLabel(categoryOf(c, db))}</span>
             {lengthOf(c.length) && <span className="cd-chip">{lengthOf(c.length).label} video</span>}
+            {c.editedAt && c.funded > 0 && <span className="cd-chip">Brief updated {shortDate(c.editedAt)}</span>}
             <button className="cd-chip mono cd-copy" onClick={copy} aria-label={`Copy hashtag ${c.hashtag}`}>
               {c.hashtag} · {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          {open && (
-            <div className="cd-btns">
+          <div className="cd-btns">
+            {open && (
               <button className="cd-btn" onClick={() => setSubmitting(true)}>
                 Submit your video
               </button>
-            </div>
-          )}
-          <div className="gd-earn" aria-label="Your earnings on this gig">
+            )}
+            <SaveGig id={c.id} title={c.title} />
+          </div>
+          <div className="gd-earn" aria-label="What you can earn on this gig">
             <div>
-              <small>You've earned</small>
-              <b>{naira(earned)}</b>
-              <small>of {naira(cap)} max</small>
+              <small>Total for creators</small>
+              <b>{naira(m.pool)}</b>
+              <small>{naira(m.left)} not yet paid out</small>
             </div>
             <div>
-              <small>Left in the pool</small>
-              <b>{naira(m.left)}</b>
-              <small>{Math.round(100 - m.usedPct)}% still to earn</small>
+              <small>Your share</small>
+              <b>{naira(cap)}</b>
+              <small>{earned > 0 ? `You've earned ${naira(earned)}. ${naira(canEarn)} to go.` : `${c.capPct}% of the total. The most you can earn here.`}</small>
             </div>
             <span className="gd-earn-bar" aria-hidden="true">
               <i style={{ width: `${100 - m.usedPct}%` }} />
             </span>
+            <p className="gd-earn-note">
+              {videoCaps
+                ? `One video can earn up to ${naira(perVideo)}. Post more videos to earn faster, up to your ${naira(cap)} share.`
+                : poolShort
+                  ? `Only ${naira(m.left)} is left for creators, so post soon.`
+                  : `Your share is the most you can earn here, however many videos you post.`}
+            </p>
           </div>
         </div>
         <div className="cd-gig-hero-card" aria-hidden="true">
@@ -113,21 +125,24 @@ export function GigDetail({ go, params }) {
 
           <KitFiles c={c} />
 
-          <Drop title="How you get paid" sub={`${rateBoth(c.rate)} per 1,000 views · up to ${naira(canEarn)} for you`}>
+          <Drop title="How you get paid" sub={`${rateBoth(c.rate)} per 1,000 views · your share ${naira(cap)}`}>
             <ul className="gd-list">
               <li>Only viewers in Nigeria count, when the platform tells us the country.</li>
               <li>
-                Your limit on this gig is <b>{naira(cap)}</b> ({c.capPct}% of its money for creators), shared across all the videos you submit here.
+                {b?.name || "The business"} has set aside <b>{naira(m.pool)}</b> for creators on this gig. Your share is <b>{naira(cap)}</b> ({c.capPct}% of it): the most you can
+                earn here, however many videos you post. Capping each share means many creators get paid, not just one.
               </li>
-              <li>
-                {"You're paid until your limit or the gig's money runs out. Right now you can still earn up to "}
-                <b>{naira(canEarn)}</b> (about {compact((canEarn / c.rate) * 1e3)} views).
-              </li>
-              {c.maxPerVideo > 0 && (
+              {videoCaps && (
                 <li>
-                  One video can earn at most <b>{naira(c.maxPerVideo)}</b>.
+                  One video can earn up to <b>{naira(perVideo)}</b>. Post more videos to earn faster, up to your {naira(cap)} share.
                 </li>
               )}
+              <li>
+                {earned > 0 ? `You've earned ${naira(earned)} here, so you can still earn up to ` : "Right now you can earn up to "}
+                <b>{naira(canEarn)}</b> (about {compact((canEarn / c.rate) * 1e3)} views)
+                {poolShort ? ", because that's all the money left in the gig." : "."}
+              </li>
+              <li>Views after you reach your limit aren't paid, but they still grow your account.</li>
               <li>
                 {b?.name || "The business"} has {APPROVAL_HOURS} hours to approve your video. If they don't answer in time, our team decides.
               </li>

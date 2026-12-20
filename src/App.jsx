@@ -7,7 +7,7 @@ import { CreatorLogin, CreatorSignup } from "./creators/CreatorSignup";
 import { GigBoard } from "./creators/GigBoard";
 import { GigDetail } from "./creators/GigDetail";
 import { MyVideos } from "./creators/MyVideos";
-import { NewCampaign } from "./businesses/NewCampaign";
+import { EditCampaign, NewCampaign } from "./businesses/NewCampaign";
 import { Profile } from "./creators/Profile";
 import { Help } from "./support/Help";
 import { Suspended } from "./admin/Suspended";
@@ -55,6 +55,7 @@ const ROUTES = {
   business: {
     campaigns: CampaignList,
     "new-campaign": NewCampaign,
+    "edit-campaign": EditCampaign,
     campaign: CampaignDashboard,
     wallet: BizWallet,
     help: Help,

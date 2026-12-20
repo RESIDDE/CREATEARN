@@ -10,6 +10,7 @@ import { Logo } from "../components/Logo";
 import { goAfterAuth } from "../lib/wantedGig";
 import { startTikTok } from "../lib/tiktok";
 import { PLATFORMS } from "../lib/social";
+import { realEmail } from "../lib/format";
 
 export function Profile({ go, params }) {
   const { db, signOut, setMyState } = useStore();
@@ -48,7 +49,7 @@ export function Profile({ go, params }) {
         <CreatorHead label={params.onboarding ? "Welcome" : "Profile"} title={params.onboarding ? `Hi, ${first}` : me.name}>
           {params.onboarding
             ? "Three quick steps: confirm your state, connect an account so we can read your views, then add your bank so you can withdraw."
-            : [me.email, me.state || me.city].filter(Boolean).join(" · ") || "Your accounts and payout details."}
+            : [realEmail(me.email), me.state || me.city].filter(Boolean).join(" · ") || "Your accounts and payout details."}
         </CreatorHead>
 
         {/* Who you are, as a glow card */}

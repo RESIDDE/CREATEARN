@@ -79,6 +79,19 @@ export const splitBudget = (amount, fee) => ({ fee: ((amount || 0) * (fee || 0))
 /** What a budget buys, with the fee already taken out. */
 export const viewsFor = (amount, { rate, fee }) => ((amount * (1 - fee / 100)) / Math.max(rate, 1)) * 1e3;
 
+/** The per-video limits a business can pick: a share of the campaign's money for creators. 0: no limit. */
+export const VIDEO_PCTS = [0, 2, 5, 10];
+
+/**
+ * The most one video can earn on this campaign, in naira, or 0 for no limit. New campaigns set a
+ * share (videoPct) that grows when the budget is topped up; older ones may have a fixed amount
+ * (maxPerVideo). With both, the smaller wins. `pool` defaults to the campaign's money for creators.
+ */
+export function videoLimit(c, pool = c.funded * (1 - c.fee / 100)) {
+  const limits = [c.videoPct > 0 && (pool * c.videoPct) / 100, c.maxPerVideo > 0 && c.maxPerVideo].filter((x) => x > 0);
+  return limits.length ? Math.min(...limits) : 0;
+}
+
 export function payFor(c, subs, creatorId, payableViews, excludeSubId) {
   const others = subs.filter((s) => s.id !== excludeSubId);
   const { pool, left } = campaignMoney(c, others);
@@ -87,7 +100,7 @@ export function payFor(c, subs, creatorId, payableViews, excludeSubId) {
     .reduce((a, s) => a + (s.pay || 0), 0);
   const capLeft = Math.max(0, (pool * c.capPct) / 100 - earnedByCreator);
   const due = (payableViews / 1e3) * c.rate;
-  return Math.max(0, Math.min(due, left, capLeft, c.maxPerVideo || Infinity));
+  return Math.max(0, Math.min(due, left, capLeft, videoLimit(c, pool) || Infinity));
 }
 
 export function walletFor(creatorId, subs, withdrawals, now = Date.now()) {

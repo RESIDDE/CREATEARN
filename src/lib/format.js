@@ -11,6 +11,9 @@ export const usd = (n) => {
 /** A pay rate in both currencies: "₦1,500 · $1.00". */
 export const rateBoth = (n) => `${naira(n)} · ${usd(n)}`;
 
+/** Accounts made by TikTok log-in have a made-up address, because TikTok doesn't share theirs. Nobody reads it. */
+export const realEmail = (e) => (e && !e.endsWith("@tiktok.createarn.com") ? e : "");
+
 export const compact = (n) =>
   new Intl.NumberFormat("en", {
     notation: "compact",

@@ -97,6 +97,7 @@ export function MyVideos({ go }) {
                     {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views
                   </small>
                   {s.status === "declined" && <small className="cd-dim">Declined: {s.declineReason}</small>}
+                  {s.status === "declined" && c?.status === "active" && <small className="cd-dim">This gig is still open. Fix it and send a new video.</small>}
                   {s.status === "approved" && <small className="cd-dim">{countEnds(s) > Date.now() ? `Paid after ${shortDate(countEnds(s))}` : "We're checking its views now"}</small>}
                   {withAdmin(s) && <small className="cd-dim">Our team is deciding. We'll email you.</small>}
                 </span>

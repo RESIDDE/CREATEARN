@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { stateOf } from "../lib/complaints";
+import { realEmail } from "../lib/format";
 import { Thread } from "../support/Thread";
 import { DayBoard } from "./DayBoard";
 import { EmailPreview } from "./EmailPreview";
-import { complaintIssues, complaintKinds } from "./dayIssues";
+import { complaintIssues, complaintKinds, isTodo } from "./dayIssues";
 import { AdminHead, AdminVideoTable, Tabs, useAdmin } from "./parts";
 
+/** How far along a complaint is, to filter by. */
+const STATES = [
+  ["todo", "Waiting for us", isTodo],
+  ["replied", "Replied", (x) => stateOf(x.row) === "answered"],
+  ["resolved", "Resolved", (x) => stateOf(x.row) === "resolved"],
+];
 const waiting = (list) => list.filter((c) => stateOf(c) === "waiting").length;
 
 /** Complaints from creators and from businesses, each in their own tab, a day at a time. */
@@ -44,6 +51,7 @@ export function AdminComplaints({ go, params }) {
         page="complaints"
         file={side === "creator" ? "creator-complaints" : "business-complaints"}
         kinds={complaintKinds(side)}
+        states={STATES}
         noun={side === "creator" ? "Creator" : "Business"}
         issues={issues}
         search="Search by name or complaint"
@@ -65,13 +73,13 @@ function Answer({ c, go }) {
   const video = db.subs.find((s) => s.id === c.submissionId);
   const page = c.creatorId ? "creators" : "businesses";
   const said = text.trim();
-  const closed = stateOf(c) === "closed";
-  const send = async (close) => {
+  const resolved = stateOf(c) === "resolved";
+  const send = async (resolve) => {
     setBusy(true);
     try {
-      await answerComplaint(c.id, said, close);
+      await answerComplaint(c.id, said, resolve);
       setText("");
-      toast(said ? (close ? "Reply sent, and closed." : "Reply sent.") : "Closed.");
+      toast(said ? (resolve ? "Reply sent, and marked as resolved." : "Reply sent.") : "Marked as resolved.");
     } catch {
       /* the store has already said why */
     }
@@ -96,9 +104,9 @@ function Answer({ c, go }) {
           <button type="button" className="cd-btn ghost sm" disabled={!said} onClick={() => setPreview(true)}>
             Preview email
           </button>
-          {(!closed || said) && (
-            <button type="button" className="cd-btn ghost sm" disabled={busy} onClick={() => send(true)}>
-              {said ? "Send and close" : "Close without replying"}
+          {(!resolved || said) && (
+            <button type="button" className="cd-btn ghost sm ad-resolve" disabled={busy} onClick={() => send(true)}>
+              {said ? "Send and mark as resolved" : "Mark as resolved"}
             </button>
           )}
           {x && can(page) && (
@@ -111,13 +119,13 @@ function Answer({ c, go }) {
               Open campaign
             </button>
           )}
-          {closed && <span className="ad-note">Closed. Replying opens it again.</span>}
+          {resolved && <span className="ad-note">Resolved. If you send a reply, or they write again, it opens again.</span>}
         </div>
       </form>
       {preview && (
         <EmailPreview kind="complaint_reply" data={{ topic: c.topic, text: said, side: c.creatorId ? "creator" : "business" }} to={x?.name || "they"} onClose={() => setPreview(false)}>
           <button type="button" className="cd-btn ghost sm" disabled={busy} onClick={() => send(true)}>
-            Send and close complaint
+            Send and mark as resolved
           </button>
           <button type="button" className="cd-btn sm" disabled={busy} onClick={() => send(false)}>
             {busy ? "Sending…" : "Send reply"}
@@ -130,7 +138,7 @@ function Answer({ c, go }) {
           <AdminVideoTable subs={[video]} />
         </div>
       )}
-      {(x?.email || x?.phone) && <p className="ad-note">{[x.email, x.phone].filter(Boolean).join(" · ")}</p>}
+      {(realEmail(x?.email) || x?.phone) && <p className="ad-note">{[realEmail(x.email), x.phone].filter(Boolean).join(" · ")}</p>}
     </>
   );
 }

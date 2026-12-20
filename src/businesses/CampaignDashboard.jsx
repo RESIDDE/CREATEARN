@@ -11,7 +11,7 @@ import { CampaignKit, CampaignPoints, CampaignRules } from "../components/Campai
 import { compact, naira, shortDate } from "../lib/format";
 import { campaignPlatforms } from "../lib/social";
 import { awaitingApproval } from "../lib/approvals";
-import { splitBudget } from "../lib/payouts";
+import { splitBudget, videoLimit } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
 import { CampaignFront, STATUS, campaignView } from "./CampaignCard";
 import "../creators/dash.css";
@@ -81,6 +81,11 @@ export function CampaignDashboard({ go, params }) {
             <button className="cd-btn" onClick={() => setFunding(true)}>
               {c.funded ? "Top up from wallet" : "Fund campaign"}
             </button>
+            {!(c.status === "finished" && c.endedBy) && (
+              <button className="cd-btn ghost" onClick={() => go("edit-campaign", { id: c.id })}>
+                Edit
+              </button>
+            )}
             {c.status === "active" && (
               <button className="cd-btn ghost" onClick={() => setCampaignStatus(c.id, "paused")}>
                 Pause
@@ -183,7 +188,7 @@ export function CampaignDashboard({ go, params }) {
             <p className="cd-pc-note">
               About {compact(m.estViews)} verified views for your {naira(c.funded)}.
               {c.funded > 0 && ` ${naira(split.creators)} is for creators and ${naira(split.fee)} is Createarn's ${c.fee}% fee.`}
-              {c.maxPerVideo > 0 && ` One video can earn at most ${naira(c.maxPerVideo)}.`}
+              {videoLimit(c) > 0 && ` One video can earn at most ${naira(videoLimit(c))}${c.videoPct > 0 ? ` (${c.videoPct}% of the money for creators, so it grows when you add money)` : ""}.`}
             </p>
             <button className="cd-pc-link" onClick={() => setFunding(true)}>
               <span className="cd-pc-go">

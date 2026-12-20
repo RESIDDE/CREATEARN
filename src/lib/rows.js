@@ -22,11 +22,11 @@ export const TABLES = {
     private: {
       table: "creator_private",
       key: "creator_id",
-      cols: ["email", "phone", "bank", "standing", "moderation", "risk_cleared_at", "risk_cleared_score"],
+      cols: ["email", "phone", "bank", "standing", "moderation", "risk_cleared_at", "risk_cleared_score", "saved_gigs"],
     },
   },
   campaigns: {
-    cols: ["id", "business_id", "title", "brief", "materials", "hashtag", "platforms", "category", "rate", "fee", "cap_pct", "max_per_video", "ad_rights", "funded", "refunded", "refunded_fee", "spent", "status", "ended_by", "created_at"],
+    cols: ["id", "business_id", "title", "brief", "materials", "hashtag", "platforms", "category", "rate", "fee", "cap_pct", "max_per_video", "video_pct", "past_hashtags", "ad_rights", "funded", "refunded", "refunded_fee", "spent", "status", "ended_by", "created_at"],
     extra: true,
   },
   submissions: {

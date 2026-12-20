@@ -108,7 +108,8 @@ export async function loadAll({ admin = false } = {}) {
     topups: topups.map((r) => fromRow(r)).sort(byTime("at")),
     withdrawals: withdrawals.map((r) => fromRow(r)).sort(byTime("at")),
     team: team.map((r) => fromRow(r)),
-    audit: audit.map((r) => fromRow(r)),
+    // The database writes "closed"; everywhere people read it, it's "resolved".
+    audit: audit.map((r) => fromRow({ ...r, action: r.action.replace("Closed complaint", "Resolved complaint").replace("closed complaint", "resolved complaint") })),
     done: done.map((r) => fromRow(r)),
     complaints: complaints.map((r) => {
       const said = messages.filter((m) => m.complaint_id === r.id).map((m) => fromRow(m));

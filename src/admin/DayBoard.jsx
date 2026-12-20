@@ -5,6 +5,10 @@ import { DayPicker, useDays } from "./DayPicker";
 import { KINDS, byUrgency, dayKey, isTodo } from "./dayIssues";
 import { AdminVideoTable, ExportBtn, Search, Tabs, useAdmin, usePages } from "./parts";
 
+const STATES = [
+  ["todo", "To do", isTodo],
+  ["done", "Done", (x) => !!x.doneAt],
+];
 const time = (t) => new Date(t).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
@@ -29,12 +33,13 @@ export function ViewTabs({ view, setView, all }) {
  * Today also lists anything left open from earlier days, so nothing is forgotten.
  *   page       which page this is (its KINDS, and the permission to mark things as done)
  *   kinds      the kinds to filter by, if not the page's own; `file` names its CSV
+ *   states     what to filter by besides "Everything": [key, name, test], "todo" first
  *   noun       heading of the first column: what each issue is about
  *   issues     from dayIssues.js
  *   detail(x)  draws an opened issue, below its video if it has one
  *   sum(list)  an extra line on the days picked
  */
-export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues: all, search, detail, sum }) {
+export function DayBoard({ page, kinds = KINDS[page], file = page, states = STATES, noun, issues: all, search, detail, sum }) {
   const days = useDays();
   const { today, from, to, one } = days;
   const [q, setQ] = useState("");
@@ -64,14 +69,17 @@ export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues:
   const inRange = issues.filter((x) => x.day >= from && x.day <= to && match(x));
   const todo = inRange.filter(isTodo).length;
   const done = inRange.filter((x) => x.doneAt).length;
-  const list = inRange.filter((x) => state === "all" || (state === "todo" ? isTodo(x) : x.doneAt)).sort(byUrgency);
-  const older = to === today && state !== "done" ? issues.filter((x) => isTodo(x) && x.day < from && match(x)).sort(byUrgency) : [];
+  const test = states.find(([k]) => k === state)?.[2];
+  const list = inRange.filter((x) => !test || test(x)).sort(byUrgency);
+  const open = to === today ? issues.filter((x) => isTodo(x) && x.day < from && match(x)) : [];
+  // On today's page: what's still open from before, or the earlier ones in the state they picked.
+  const older = (!test || state === "todo" ? open : to === today && states !== STATES ? issues.filter((x) => test(x) && x.day < from && match(x)) : []).sort(byUrgency);
 
   return (
     <>
       <DayPicker days={days} badge={badge}>
         <p aria-live="polite">
-          {todo ? `${todo} to do` : "Nothing to do"} · {done} done{older.length > 0 && ` · ${older.length} still open from earlier`}
+          {todo ? `${todo} to do` : "Nothing to do"} · {done} done{open.length > 0 && ` · ${open.length} still open from earlier`}
         </p>
         {sum && <p>{sum(inRange)}</p>}
       </DayPicker>
@@ -84,8 +92,7 @@ export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues:
           onChange={setState}
           tabs={[
             ["all", "Everything", inRange.length],
-            ["todo", "To do", todo],
-            ["done", "Done", done],
+            ...states.map(([k, label, is]) => [k, label, inRange.filter(is).length]),
           ]}
         />
         <select className="ad-select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of issue">
@@ -98,14 +105,14 @@ export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues:
         </select>
         <ExportBtn
           filename={`createarn-${file}-${days.file}.csv`}
-          rows={list}
+          rows={test && state !== "todo" ? [...list, ...older] : list}
           cols={[
             ["When", (x) => new Date(x.at).toISOString()],
             [noun, (x) => x.who],
             ["Issue", (x) => x.title],
             ["Details", (x) => x.text],
             ...(page === "money" ? [["Amount (NGN)", (x) => Math.round(x.amount)]] : []),
-            ["Status", (x) => (x.info ? "" : x.doneAt ? "Done" : "To do")],
+            ["Status", (x) => (x.info ? "" : x.doneAt ? x.done || "Done" : "To do")],
             ["Done on", (x) => (x.doneAt ? new Date(x.doneAt).toISOString() : "")],
           ]}
         />
@@ -120,9 +127,9 @@ export function DayBoard({ page, kinds = KINDS[page], file = page, noun, issues:
       {older.length > 0 && (
         <section className="ad-older">
           <h2>
-            Still open from earlier days <small>{older.length}</small>
+            {!test || state === "todo" ? "Still open" : states.find(([k]) => k === state)[1]} from earlier days <small>{older.length}</small>
           </h2>
-          <IssueTable key={"o" + kind} list={older} detail={detail} noun={noun} page={page} />
+          <IssueTable key={"o" + state + kind} list={older} detail={detail} noun={noun} page={page} />
         </section>
       )}
     </>
@@ -190,7 +197,7 @@ function IssueTable({ list, detail, noun, page }) {
                       <div className="mute small">{time(x.at)}</div>
                     </td>
                     <td className="ad-nowrap">
-                      {x.info ? <span className="mute">For information</span> : x.doneAt ? <span className="ad-pill ok">Done {shortDate(x.doneAt)}</span> : <span className={"ad-pill " + (days ? "bad" : "warn")}>To do{days ? ` · ${plural(days, "day")} old` : ""}</span>}
+                      {x.info ? <span className="mute">For information</span> : x.doneAt ? <span className={"ad-pill " + (x.done === "Replied" ? "" : "ok")}>{x.done || "Done"} {shortDate(x.doneAt)}</span> : <span className={"ad-pill " + (days ? "bad" : "warn")}>To do{days ? ` · ${plural(days, "day")} old` : ""}</span>}
                     </td>
                   </tr>
                   {on && (

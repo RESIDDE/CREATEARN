@@ -60,6 +60,7 @@ export function Privacy({ go }) {
             ["Businesses", "Business name, area, contact name, email, phone, campaign briefs and materials, campaign hashtags", "You, when you sign up and create campaigns"],
             ["Businesses", "Payment amount, date, Paystack reference, payment channel (card, transfer, USSD)", "Paystack. We never see or store full card numbers"],
             ["Creators", "Full name, phone, city, email", "You, when you sign up"],
+            ["Creators", "The state you're in. We don't keep your exact location", "Your device's location if you allow it, a guess from your internet connection that you confirm, or your own choice"],
             ["Creators", "Bank name, account number, account name confirmed by Paystack", "You and Paystack, for payouts"],
             ["Creators", "Social handle, profile name and picture, list of recent videos (link, caption, date, length)", "TikTok or Instagram, after you connect and approve"],
             ["Creators", "Video stats: views, likes, comments, shares and how they grow over time; plus average watch time and audience country where the platform provides them", "TikTok or Instagram, for videos you submit to a campaign"],

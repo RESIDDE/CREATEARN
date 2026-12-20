@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PlatformMark } from "../components/SocialIcons";
-import { DECLINE_REASONS, countEnds, timeLeft } from "../lib/approvals";
+import { DECLINE_REASONS, NOTE_MIN, OTHER_REASON, countEnds, declineProblem, declineText, timeLeft } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
@@ -33,16 +33,19 @@ function QueueItem({ s }) {
     if (s.platform === "TikTok" && (!s.statsCheckedAt || Date.now() - s.statsCheckedAt > 6 * 3600e3)) refreshVideoStats(s.id).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.id]);
-  const [reason, setReason] = useState("");
+  const [picked, setPicked] = useState([]);
   const [note, setNote] = useState("");
+  const other = picked.includes(OTHER_REASON);
+  const problem = declineProblem(picked, note);
+  const toggle = (r) => setPicked((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
   const cr = db.creators.find((c) => c.id === s.creatorId);
   const c = db.campaigns.find((x) => x.id === s.campaignId);
   const most = payFor(c, db.subs, s.creatorId, s.stats.views, s.id);
 
   const decide = (approve) => {
     try {
-      const r = decideVideo(s.id, approve, [reason, note.trim()].filter(Boolean).join(". "));
-      if (!approve) return toast("Video declined. The creator can see your reason.");
+      const r = decideVideo(s.id, approve, approve ? "" : declineText(picked, note));
+      if (!approve) return toast("Video declined. We've emailed the creator your reasons.");
       toast(`Approved. We count its views until ${shortDate(countEnds(r))}, then pay only for the real ones.`);
     } catch (e) {
       toast(e.message, "err");
@@ -63,6 +66,7 @@ function QueueItem({ s }) {
             <span>Worth {naira(most)} so far</span>
             <span>{timeLeft(s)}</span>
             {c.adRights && <span>{s.adsOk ? "You can use it in your ads" : "Creator didn't agree to ads"}</span>}
+            {c.editedAt > s.submittedAt && <span className="warn">Sent before you edited the brief, so judge it by the brief it was made for</span>}
           </div>
         </div>
         <a className="cd-btn ghost sm" href={s.url} target="_blank" rel="noreferrer">
@@ -71,17 +75,37 @@ function QueueItem({ s }) {
       </div>
       {declining ? (
         <div className="bz-q-decline">
-          <span id={"why-" + s.id}>Why are you declining it? The creator will see this.</span>
-          <div className="row chips-row" role="radiogroup" aria-labelledby={"why-" + s.id}>
-            {DECLINE_REASONS.map((r) => (
-              <button type="button" role="radio" aria-checked={reason === r} className={"bz-amt" + (reason === r ? " on" : "")} onClick={() => setReason(r)} key={r}>
-                {r}
-              </button>
-            ))}
+          <span>What's wrong with it? Pick every reason that applies. The creator gets these by email, so they can fix it next time.</span>
+          {DECLINE_REASONS.map(([group, reasons]) => (
+            <fieldset className="bz-why" key={group}>
+              <legend>{group}</legend>
+              <div className="row chips-row">
+                {reasons.map((r) => (
+                  <button type="button" aria-pressed={picked.includes(r)} className={"bz-amt" + (picked.includes(r) ? " on" : "")} onClick={() => toggle(r)} key={r}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <div className="row chips-row">
+            <button type="button" aria-pressed={other} className={"bz-amt" + (other ? " on" : "")} onClick={() => toggle(OTHER_REASON)}>
+              {OTHER_REASON}
+            </button>
           </div>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={160} placeholder="Add a detail (optional)" aria-label="Add a detail" />
+          <label className="bz-why-note">
+            <span>{other ? "Tell the creator what's wrong (needed)" : "Add a detail (optional)"}</span>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              rows={2}
+              placeholder={other ? "For example: the video shows our old packaging, please use the new blue pack" : "For example: the hashtag is in the comments, not the caption"}
+            />
+            {other && note.trim().length < NOTE_MIN && <small>At least {NOTE_MIN} characters, so the creator knows what to change.</small>}
+          </label>
           <div className="cd-btns">
-            <button type="button" className="cd-btn sm" disabled={!reason} onClick={() => decide(false)}>
+            <button type="button" className="cd-btn sm" disabled={!!problem} title={problem || undefined} onClick={() => decide(false)}>
               Decline video
             </button>
             <button type="button" className="cd-btn ghost sm" onClick={() => setDeclining(false)}>

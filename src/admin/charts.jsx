@@ -201,27 +201,30 @@ function DayChart({ title, series, rows: build, summary, ranges = [7, 14, 30], s
           </div>
         )}
       </div>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th>Day</th>
-            {series.map(([k, l]) => (
-              <th key={k}>{l}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.t}>
-              <td>{label(r.t, true)}</td>
-              {keys.map((k) => (
-                <td key={k}>{naira(r[k])}</td>
+      {/* In a box of its own: a table ignores the 1px width and would widen the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th>Day</th>
+              {series.map(([k, l]) => (
+                <th key={k}>{l}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.t}>
+                <td>{label(r.t, true)}</td>
+                {keys.map((k) => (
+                  <td key={k}>{naira(r[k])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

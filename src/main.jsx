@@ -4,11 +4,20 @@ import "./styles.css";
 import { App } from "./App";
 import { StoreProvider } from "./context/StoreContext";
 
+import { TikTokAccountsDemo } from "./demo/TikTokAccountsDemo";
+
+// #tiktok-demo: prototype for TikTok's scope review. Local dev only, never in the production build.
+const demo = import.meta.env.DEV && window.location.hash === "#tiktok-demo";
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <StoreProvider>
-      <App />
-    </StoreProvider>
+    {demo ? (
+      <TikTokAccountsDemo />
+    ) : (
+      <StoreProvider>
+        <App />
+      </StoreProvider>
+    )}
   </StrictMode>,
 );
 

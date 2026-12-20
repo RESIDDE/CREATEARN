@@ -1,0 +1,47 @@
+.dm { min-height: 100vh; background: #121316; color: #f1f0ee; font-family: inherit; padding: 24px 32px 48px; }
+.dm-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.dm-tag { font-size: 13px; color: #a5a8af; border: 1px solid #2b2d32; border-radius: 99px; padding: 6px 12px; }
+.dm-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 auto 24px; max-width: 900px; }
+.dm-steps li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #a5a8af; background: #1b1d21; border-radius: 99px; padding: 6px 12px 6px 6px; }
+.dm-steps li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #2b2d32; font-size: 12px; }
+.dm-steps li.on { color: #111; background: #e7fbb8; }
+.dm-steps li.on span { background: #111; color: #e7fbb8; }
+.dm-steps li.done span { background: #4cc78b; color: #111; }
+.dm-card { max-width: 900px; margin: 0 auto; background: #1b1d21; border: 1px solid #2b2d32; border-radius: 20px; padding: 32px; }
+.dm-card h1 { font-size: 28px; margin: 0 0 8px; }
+.dm-card h2 { font-size: 17px; margin: 24px 0 6px; }
+.dm-who { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: #e7fbb8; margin: 0 0 8px; }
+.dm-dim { color: #a5a8af; font-size: 14px; display: block; }
+.dm-btn { margin-top: 24px; background: #e7fbb8; color: #111; border: 0; border-radius: 99px; padding: 12px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+.dm-btn:disabled { opacity: .4; cursor: default; }
+.dm-btn.ghost { background: transparent; color: #f1f0ee; border: 1px solid #3a3d44; }
+.dm-btns { display: flex; gap: 12px; }
+.dm-perms { margin: 20px 0 0; padding-left: 18px; color: #d6d5d2; font-size: 14px; line-height: 1.8; }
+.dm-auth { margin-top: 24px; border: 1px dashed #3a3d44; border-radius: 14px; padding: 20px; }
+.dm-auth p { margin: 0 0 6px; }
+.dm-profile { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.dm-profile b { display: block; font-size: 18px; }
+.dm-avatar { width: 56px; height: 56px; border-radius: 50%; background: #f4a259; color: #111; display: grid; place-items: center; font-weight: 700; }
+.dm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 0; }
+.dm-stats.four { grid-template-columns: repeat(4, 1fr); }
+.dm-stats div { background: #121316; border-radius: 12px; padding: 14px; }
+.dm-stats dt { font-size: 13px; color: #a5a8af; }
+.dm-stats dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+.dm-bars { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.dm-bars li { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 12px; font-size: 14px; }
+.dm-bars i { height: 10px; background: #2b2d32; border-radius: 99px; overflow: hidden; }
+.dm-bars i b { display: block; height: 100%; background: #e7fbb8; border-radius: 99px; }
+.dm-bars em { font-style: normal; text-align: right; color: #a5a8af; }
+.dm-bars.small li { grid-template-columns: 110px 1fr 40px; font-size: 13px; }
+.dm-videos { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dm-videos button { width: 100%; text-align: left; background: #121316; color: inherit; border: 2px solid transparent; border-radius: 14px; padding: 10px; font: inherit; cursor: pointer; display: grid; gap: 8px; }
+.dm-videos button.on { border-color: #e7fbb8; }
+.dm-thumb { display: grid; place-items: center; aspect-ratio: 9 / 12; border-radius: 10px; color: #fff; font-size: 26px; }
+.dm-thumb.big { width: 72px; flex: none; }
+.dm-vt { font-size: 14px; font-weight: 600; }
+.dm-sub { display: flex; gap: 16px; align-items: center; margin-top: 16px; }
+.dm-sub b { display: block; font-size: 16px; margin-bottom: 4px; }
+.dm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.dm-checks { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; font-size: 14px; }
+.dm-checks .ok, .dm-ok { color: #4cc78b; }
+.dm-ok { font-size: 14px; font-weight: 600; margin: 12px 0 0; }

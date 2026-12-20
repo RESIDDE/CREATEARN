@@ -3,6 +3,7 @@ import { useState } from "react";
 /**
  * Type, then press Enter or comma to add. Each entry shows as a removable chip.
  * `clean` turns raw text into the stored value (or "" to reject it).
+ * `first` labels the first entry (e.g. "main"); every other entry then gets a button to make it first.
  */
 export function TagInput({ values, onChange, placeholder, clean = (s) => s.trim(), max = 20, label, first, words = false }) {
   const [text, setText] = useState("");
@@ -20,6 +21,11 @@ export function TagInput({ values, onChange, placeholder, clean = (s) => s.trim(
         <span className={"tag-chip" + (i === 0 && first ? " first" : "")} key={v}>
           {v}
           {i === 0 && first && <small>{first}</small>}
+          {i > 0 && first && (
+            <button type="button" className="tag-make" aria-label={`Make ${v} the ${first} one`} onClick={() => onChange([v, ...values.filter((x) => x !== v)])}>
+              Make {first}
+            </button>
+          )}
           <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))}>
             ×
           </button>

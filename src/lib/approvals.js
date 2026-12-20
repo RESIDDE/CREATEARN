@@ -44,12 +44,54 @@ export function timeLeft(s, now = Date.now()) {
 /** The creator can ask the team, once and within 7 days, to look at a video the business declined. */
 export const canAskReview = (s, now = Date.now()) => s.status === "declined" && s.decidedBy === "business" && !s.appealedAt && now - (s.decidedAt || now) < 7 * DAY;
 
-/** Why a business can turn a video down. Not liking the view count isn't a reason. */
+/**
+ * Why a business can turn a video down, grouped. Each one names something the creator can see and
+ * fix, so there's no vague "not for us". Not liking the view count isn't a reason. Anything else
+ * goes under "Something else", which needs a written note.
+ */
 export const DECLINE_REASONS = [
-  "Doesn't follow the brief",
-  "Missing something it must say or show",
-  "Didn't tag our account",
-  "Wrong details about our business",
-  "Poor video or sound quality",
-  "Not suitable for our brand",
+  [
+    "The brief",
+    [
+      "Doesn't show the product clearly",
+      "Leaves out a point the brief says to mention",
+      "Leaves out something the brief says to show",
+      "Shows the wrong product or version",
+      "Longer or shorter than the brief asks",
+    ],
+  ],
+  [
+    "Tags and caption",
+    ["Missing the campaign hashtag", "Doesn't tag our account", "Caption leaves out words the brief asks for"],
+  ],
+  [
+    "Facts and safety",
+    [
+      "Gets our price, address or other details wrong",
+      "Makes claims about the product we can't make",
+      "Shows or names a competitor",
+      "Has swearing, nudity or unsafe content",
+    ],
+  ],
+  [
+    "Quality",
+    ["Product is hard to see (too dark or blurry)", "Speech is hard to hear over noise or music", "Reposted or copied from someone else"],
+  ],
 ];
+/** Picked when none of the reasons fit. It needs a written note. */
+export const OTHER_REASON = "Something else";
+export const NOTE_MIN = 15;
+
+/** The reason the creator sees: the picked reasons, then the business's own words. */
+export function declineText(picked, note) {
+  const n = note.trim().replace(/[.\s]+$/, "");
+  const list = picked.filter((r) => r !== OTHER_REASON);
+  return [list.join("; "), n].filter(Boolean).join(". ");
+}
+
+/** What's still missing before a decline can be sent, or "" when it's ready. */
+export function declineProblem(picked, note) {
+  if (!picked.length) return "Pick at least one reason.";
+  if (picked.includes(OTHER_REASON) && note.trim().length < NOTE_MIN) return `Tell the creator what's wrong in at least ${NOTE_MIN} characters.`;
+  return "";
+}

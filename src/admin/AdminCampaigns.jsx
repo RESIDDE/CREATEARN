@@ -7,7 +7,7 @@ import { CategoryPicker } from "../components/CategoryPicker";
 import { Field } from "../components/Field";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
-import { budgetMoney, campaignMoney } from "../lib/payouts";
+import { budgetMoney, campaignMoney, videoLimit } from "../lib/payouts";
 import { AdminHead, AdminVideoTable, ConfirmBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 import { campaignIssues } from "./dayIssues";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
@@ -216,7 +216,7 @@ export function AdminCampaign({ go, params }) {
   const c = db.campaigns.find((x) => x.id === params.id);
   const [form, setForm] = useState(null);
   useEffect(() => {
-    if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, maxPerVideo: c.maxPerVideo || 0, category: categoryOf(c, db) });
+    if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, maxPerVideo: c.maxPerVideo || 0, videoPct: c.videoPct || 0, category: categoryOf(c, db) });
   }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c)
     return (
@@ -234,11 +234,12 @@ export function AdminCampaign({ go, params }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value === "" ? "" : +e.target.value });
   const save = (e) => {
     e.preventDefault();
-    const { rate, capPct, fee, maxPerVideo, category } = form;
+    const { rate, capPct, fee, maxPerVideo, videoPct, category } = form;
     if (!(rate > 0)) return toast("The pay rate must be more than ₦0.", "err");
     if (!(capPct > 0 && capPct <= 100)) return toast("The creator cap must be between 1% and 100%.", "err");
     if (!(fee >= 0 && fee < 100)) return toast("The fee must be between 0% and 99%.", "err");
-    adminCampaign(c.id, { rate, capPct, fee, maxPerVideo: +maxPerVideo || 0, category });
+    if (!(+videoPct >= 0 && +videoPct <= capPct)) return toast(`The per-video limit must be between 0% and the creator cap (${capPct}%).`, "err");
+    adminCampaign(c.id, { rate, capPct, fee, maxPerVideo: +maxPerVideo || 0, videoPct: +videoPct || 0, category });
     toast("Campaign updated.");
   };
 
@@ -257,7 +258,7 @@ export function AdminCampaign({ go, params }) {
         <Kpi label="Funded" value={naira(c.funded)} note={`${naira(m.fee)} fee (${c.fee}%)`} />
         <Kpi label="Paid or set aside" value={naira(m.spent)} note={`${compact(views)} verified views`} />
         <Kpi label="Left in the pool" value={naira(m.left)} note={c.refunded ? `${naira(c.refunded)} refunded` : `About ${compact(m.viewsLeft)} more views`} />
-        <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`Max ${c.capPct}% of the pool per creator`} />
+        <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`Max ${c.capPct}% of the pool per creator${videoLimit(c) > 0 ? `, ${naira(videoLimit(c))} per video` : ""}`} />
       </div>
       <div className="ad-two">
         <section className="ad-panel">
@@ -275,7 +276,10 @@ export function AdminCampaign({ go, params }) {
             <div className="ad-form">
               <Field label="Pay per 1,000 views (₦)" type="number" min={1} value={form.rate} onChange={set("rate")} />
               <Field label="Max per creator (% of pool)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />
-              <Field label="Max per video (₦, 0 for no limit)" type="number" min={0} value={form.maxPerVideo} onChange={set("maxPerVideo")} />
+              <Field label="Max per video (% of pool, 0 for no limit)" type="number" min={0} max={100} step="0.5" value={form.videoPct} onChange={set("videoPct")} />
+              {(c.maxPerVideo > 0 || form.maxPerVideo > 0) && (
+                <Field label="Older fixed max per video (₦, 0 to remove)" type="number" min={0} value={form.maxPerVideo} onChange={set("maxPerVideo")} />
+              )}
               <Field label="Service fee (%)" type="number" min={0} max={99} value={form.fee} onChange={set("fee")} />
             </div>
             <CategoryPicker value={form.category} onChange={(category) => setForm({ ...form, category })} label="Category" />

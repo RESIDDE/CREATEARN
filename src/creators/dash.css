@@ -2413,3 +2413,82 @@ html:root .cd-pc .sv-link .btn:disabled {
 .cd-ask input {
   width: 100%;
 }
+
+/* ---- Saved gigs: a bookmark button, and rows that carry one beside the gig ---- */
+.cd-save {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid #ffffff33;
+  font-size: 14px;
+  color: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.cd-save:hover {
+  border-color: #ffffff80;
+}
+.cd-save.on {
+  background: #ffffff14;
+  border-color: #ffffff8c;
+}
+.cd-save:focus-visible {
+  outline: 2px solid #fff8;
+  outline-offset: 2px;
+}
+.cd-save.icon {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-color: transparent;
+}
+.cd-save.icon.on {
+  background: none;
+  border-color: transparent;
+}
+.cd-save.icon:hover {
+  background: #ffffff10;
+}
+.cd-row {
+  position: relative;
+}
+.cd-row .cd-opt {
+  padding-right: 64px;
+}
+.cd-row > .cd-save.icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+}
+.cd-opt.off .cd-opt-label b,
+.cd-opt.off .cd-opt-logo {
+  opacity: 0.55;
+}
+.cd-saved {
+  padding-bottom: 0;
+}
+@media (hover: none) {
+  .cd-save:hover {
+    border-color: #ffffff33;
+  }
+  .cd-save.on:hover {
+    border-color: #ffffff8c;
+  }
+  .cd-save.icon:hover {
+    background: none;
+  }
+}
+.gd-earn-note {
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--cd-dim);
+}
