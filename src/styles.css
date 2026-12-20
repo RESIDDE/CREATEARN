@@ -601,6 +601,23 @@ table.sum td {
 .post.on {
   border-color: var(--red);
 }
+/* The picked video: green when its caption has the gig's hashtag, red when it doesn't. */
+.post.on.tag-ok {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--bg));
+}
+.post.on.tag-no {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--bg));
+}
+.tag-yes {
+  color: var(--ok);
+  font-weight: 600;
+}
+.tag-miss {
+  color: var(--red);
+  font-weight: 600;
+}
 .post:disabled {
   opacity: 0.5;
   cursor: not-allowed;

@@ -976,6 +976,12 @@ html.dark-app .btn.pri {
 .cd-pc .post.on {
   border-color: #111;
 }
+.cd-pc .post.on.tag-ok {
+  border-color: #0d7a42;
+}
+.cd-pc .post.on.tag-no {
+  border-color: #d4211a;
+}
 .cd-pc .result {
   background: #ffffff99;
   border-radius: 14px;
@@ -1930,29 +1936,38 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
   margin-top: 12px;
 }
 /* Submit card: paste a link or pick from recent posts */
+/* Two equal halves, both clearly buttons: the one not chosen keeps readable text and an outline. */
 .sv-modes {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   padding: 4px;
   gap: 4px;
   border-radius: 99px;
-  background: #00000010;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   margin: 4px 0 14px;
 }
 .sv-modes button {
   all: unset;
   cursor: pointer;
-  padding: 8px 14px;
+  text-align: center;
+  padding: 10px 14px;
   border-radius: 99px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #3a3a3e;
+  font-size: 15px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
+  transition: background 0.15s, color 0.15s;
+}
+.sv-modes button:not(.on):hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
 }
 .sv-modes button.on {
-  background: #141416;
-  color: #fff;
+  background: var(--ink);
+  color: var(--bg);
 }
 .sv-modes button:focus-visible {
-  outline: 2px solid #141416;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .sv-link {
@@ -1994,7 +2009,27 @@ html:root .cd-pc .sv-link .btn:disabled {
 .tt-videos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .tt-videos a { display: grid; gap: 6px; color: inherit; text-decoration: none; }
 .tt-videos img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; background: var(--cd-line); }
-.tt-photo { width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; background: var(--cd-line); display: grid; place-content: center; justify-items: center; gap: 6px; opacity: 0.75; }
+/* Photo posts: TikTok won't let other sites load their pictures, so the tile is the caption on colour. */
+.tt-v-link { all: unset; display: grid; gap: 6px; color: inherit; cursor: pointer; min-width: 0; }
+.tt-v-link:focus-visible { outline: 2px solid var(--cd-in); outline-offset: 3px; border-radius: 12px; }
+.tt-photo {
+  width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; box-sizing: border-box; padding: 14px;
+  display: grid; grid-template-rows: auto 1fr auto; gap: 8px; overflow: hidden; color: #fff;
+  transition: transform 0.2s ease;
+}
+.tt-v-link:hover .tt-photo { transform: translateY(-2px); }
+.tt-photo.tone-0 { background: linear-gradient(160deg, #2b5876, #4e4376); }
+.tt-photo.tone-1 { background: linear-gradient(160deg, #8e2de2, #4a00e0); }
+.tt-photo.tone-2 { background: linear-gradient(160deg, #c0392b, #8e44ad); }
+.tt-photo.tone-3 { background: linear-gradient(160deg, #11998e, #1f5f4a); }
+.tt-photo-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; opacity: 0.85; }
+.tt-photo-cap {
+  align-self: center; font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tt-photo-view { justify-self: start; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: #ffffff26; }
+.tt-embed { display: grid; place-items: center; margin: 4px 0 12px; }
+.tt-embed iframe { width: min(325px, 100%); height: min(740px, 70vh); border: 0; border-radius: 12px; background: #000; }
 .tt-v-title { overflow-wrap: anywhere; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tt-v-stats { color: var(--cd-dim); font-variant-numeric: tabular-nums; }
 

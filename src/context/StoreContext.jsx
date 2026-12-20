@@ -453,7 +453,7 @@ export function StoreProvider({ children, admin = false }) {
         if (!c || c.status !== "active") throw new Error("This campaign is not taking videos right now");
         const allowed = campaignPlatforms(c);
         if (post.platform && !allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos`);
-        if (!post.caption.toLowerCase().includes(c.hashtag.toLowerCase())) throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
+        if (![c.hashtag, ...(c.pastHashtags || [])].some((t) => post.caption.toLowerCase().includes(t.toLowerCase()))) throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
         if (d0.subs.some((s) => s.postId === post.id || s.url === post.url)) throw new Error("This video has already been submitted");
         const stats = await fetchStats(post);
         const sub = {

@@ -37,6 +37,8 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
         {art}
       </div>
     );
+  /** The caption has the gig's hashtag (or one it used before the business changed it). */
+  const hasTag = (p) => [campaign.hashtag, ...(campaign.pastHashtags || [])].some((t) => (p.caption || "").toLowerCase().includes(t.toLowerCase()));
   const load2 = async (p = platform) => {
     setBusy("load");
     setErr("");
@@ -171,14 +173,15 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
       {mode === "pick" && posts && (
         <div className="posts" role="radiogroup" aria-label="Your recent posts">
           {posts.map((p) => {
-            const tagged = [campaign.hashtag, ...(campaign.pastHashtags || [])].some((t) => p.caption.toLowerCase().includes(t.toLowerCase()));
+            const tagged = hasTag(p);
             const done = used.has(p.id);
+            const can = !done && !p.photo; // a status colour only on videos that can be picked
             return (
               <button
                 role="radio"
                 aria-checked={pick?.id === p.id}
                 disabled={done || p.photo}
-                className={"post" + (p.cover ? " has-thumb" : "") + (pick?.id === p.id ? " on" : "")}
+                className={"post" + (p.cover ? " has-thumb" : "") + (pick?.id === p.id ? " on" + (tagged ? " tag-ok" : " tag-no") : "")}
                 onClick={() => setPick(p)}
                 key={p.id}
               >
@@ -188,14 +191,15 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
                     {p.caption}
                   </span>
                   <span className="small mute">
-                    {[
-                      shortDate(p.postedAt),
-                      p.length ? `${p.length}s` : null,
-                      p.real ? `${compact(p.real.views)} views` : null,
-                      p.photo ? "photo post – gigs only take videos" : done ? "already submitted" : tagged ? "has the hashtag" : "no hashtag",
-                    ]
+                    {[shortDate(p.postedAt), p.length ? `${p.length}s` : null, p.real ? `${compact(p.real.views)} views` : null, !can && (p.photo ? "photo post – gigs only take videos" : "already submitted")]
                       .filter(Boolean)
                       .join(" · ")}
+                    {can && (
+                      <>
+                        {" · "}
+                        <span className={tagged ? "tag-yes" : "tag-miss"}>{tagged ? `✓ has ${campaign.hashtag}` : `✕ no ${campaign.hashtag}`}</span>
+                      </>
+                    )}
                   </span>
                 </span>
               </button>
@@ -208,7 +212,12 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
       {mode === "pick" && posts?.length > 0 && (
         <div className="sv-sticky">
           {err && <p className="err">{err}</p>}
-          <button className="btn pri wide" disabled={!pick || busy === "submit"} onClick={() => submit(false)}>
+          {pick && !hasTag(pick) && (
+            <p className="err" role="alert">
+              This video's caption doesn't have {campaign.hashtag}. Add it to the caption on TikTok, then tap Refresh posts.
+            </p>
+          )}
+          <button className="btn pri wide" disabled={!pick || !hasTag(pick) || busy === "submit"} onClick={() => submit(false)}>
             {busy === "submit" ? "Sending the video…" : pick ? "Submit this video" : "Tap a video above to pick it"}
           </button>
         </div>
@@ -232,7 +241,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
       {mode === "pick" && posts && posts.length === 0 && <p className="mute small">No public videos on your TikTok yet.</p>}
       <p className="note">
         {realTikTok && platform === "TikTok"
-          ? "Your videos and their views, likes, comments and shares come straight from TikTok. TikTok doesn't share viewer country or watch time, so the check uses engagement."
+          ? "Your videos and their views, likes, comments and shares come straight from TikTok."
           : `Prototype: posts and stats are simulated, and about 1 in 3 videos come back with bought views so you can see the checker work. Any TikTok link from your connected account works, e.g. tiktok.com/${me.accounts.TikTok || "@you"}/video/123.`}
       </p>
       {art}
