@@ -79,9 +79,11 @@ export async function bodyOf(req) {
   }
 }
 
+/**
+ * The exact bytes sent, for checking a signature. Reads the stream itself: touching `req.body` first
+ * would make Vercel parse the body and use the stream up, so call this before anything reads `req.body`.
+ */
 export async function rawBody(req) {
-  if (Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === "string") return Buffer.from(req.body);
   const chunks = [];
   for await (const c of req) chunks.push(c);
   return Buffer.concat(chunks);
