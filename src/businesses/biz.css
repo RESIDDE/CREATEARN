@@ -217,6 +217,43 @@
   outline: 2px solid #e7fbb8;
   outline-offset: 2px;
 }
+/* What pausing does, line by line, in the pop-up before it happens */
+.bz-pause {
+  list-style: none;
+  margin: 16px 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.bz-pause li {
+  display: grid;
+  gap: 3px;
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+}
+.bz-pause li.stop {
+  border-color: #f7a823;
+}
+.bz-pause li.go {
+  border-color: #4cc78b;
+}
+.bz-pause b {
+  font-weight: 600;
+}
+.bz-pause span {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.bz-pause-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bz-pause-acts .btn {
+  flex: 1 1 130px;
+  padding: 0 12px;
+}
 .bz-amt {
   all: unset;
   white-space: nowrap;

@@ -3,6 +3,7 @@ import { ApprovalQueue } from "./ApprovalQueue";
 import { CreatorsTable } from "./CreatorsTable";
 import { EmptyState } from "../components/EmptyState";
 import { FundModal } from "./components/FundModal";
+import { PauseModal } from "./components/PauseModal";
 import { PlatformMark } from "../components/SocialIcons";
 import { VideosTable } from "../components/VideosTable";
 import { CreatorHead } from "../creators/GigBoard";
@@ -22,6 +23,7 @@ import "./biz.css";
 export function CampaignDashboard({ go, params }) {
   const { db, setCampaignStatus } = useStore();
   const [funding, setFunding] = useState(false);
+  const [pausing, setPausing] = useState(false);
   const mine = db.campaigns.filter((c2) => c2.businessId === db.session.id).sort((a, b) => b.createdAt - a.createdAt);
   const c = mine.find((x) => x.id === params.id) || mine[0];
   if (!c)
@@ -87,7 +89,7 @@ export function CampaignDashboard({ go, params }) {
               </button>
             )}
             {c.status === "active" && (
-              <button className="cd-btn ghost" onClick={() => setCampaignStatus(c.id, "paused")}>
+              <button className="cd-btn ghost" onClick={() => setPausing(true)}>
                 Pause
               </button>
             )}
@@ -215,6 +217,7 @@ export function CampaignDashboard({ go, params }) {
         </section>
       )}
       {funding && <FundModal campaign={c} go={go} onClose={() => setFunding(false)} />}
+      {pausing && <PauseModal campaign={c} onClose={() => setPausing(false)} />}
     </div>
   );
 }
