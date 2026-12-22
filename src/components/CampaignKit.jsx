@@ -85,27 +85,50 @@ export function KitFiles({ c }) {
   );
 }
 
-/** Length, address, WhatsApp, the states it's open to, end date and links, as quiet rows. */
-export function KitDetails({ c }) {
-  const rows = [
+/** What a campaign says about itself, as [label, value] rows. */
+const detailRows = (c) =>
+  [
     lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
     c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
     c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
     ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
     c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
-    ...(c.links || []).map((l, i) => [i ? "" : "Links", <a {...ext({ href: /^https?:/i.test(l) ? l : "https://" + l })}>{l.replace(/^https?:\/\//i, "")} ↗</a>]),
   ].filter(Boolean);
+const linkRows = (c) =>
+  (c.links || []).map((l, i) => [i ? "" : "Links", <a {...ext({ href: /^https?:/i.test(l) ? l : "https://" + l })}>{l.replace(/^https?:\/\//i, "")} ↗</a>]);
+/** The same, led by what creators must tag: for the business, looking back at its own brief. */
+export function briefRows(c) {
+  const { handles, tags } = campaignRules(c);
+  return [
+    [tags.length > 1 ? "Hashtags" : "Hashtag", tags.join(" ")],
+    ...handles.map(([p, h]) => [`Tag on ${p}`, h]),
+    c.collab && ["Instagram Collab", "Creators send an invite when they post"],
+    ...detailRows(c),
+    ...linkRows(c),
+  ].filter(Boolean);
+}
+
+/** Quiet label and value rows. */
+export function KitRows({ rows }) {
+  return (
+    <dl className="gd-rows">
+      {rows.map(([k, v], i) => (
+        <div key={i}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Length, address, WhatsApp, the states it's open to, end date and links, as quiet rows. */
+export function KitDetails({ c }) {
+  const rows = [...detailRows(c), ...linkRows(c)];
   return (
     <section className="gd-sec" aria-labelledby="gd-details">
       <h2 id="gd-details">Details</h2>
-      <dl className="gd-rows">
-        {rows.map(([k, v], i) => (
-          <div key={i}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <KitRows rows={rows} />
     </section>
   );
 }
@@ -113,13 +136,7 @@ export function KitDetails({ c }) {
 /** The brand kit as a pastel card's body: files to download, then length, address, WhatsApp, links. */
 export function CampaignKit({ c }) {
   const files = c.assets || [];
-  const rows = [
-    lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
-    c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
-    c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
-    ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
-    c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
-  ].filter(Boolean);
+  const rows = detailRows(c);
   if (!files.length && !rows.length && !c.links?.length) return <p className="kit-empty">The business hasn't added files or details.</p>;
   return (
     <div className="kit">

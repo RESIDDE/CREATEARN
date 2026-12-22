@@ -12,6 +12,7 @@ import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, SaveGig, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms, onLiveApp } from "../lib/social";
+import { Drop } from "../components/Drop";
 import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
 
@@ -220,25 +221,3 @@ export function GigDetail({ go, params }) {
     </div>
   );
 }
-
-/** A section that opens and closes: the title and one line, with the rest behind a tap. */
-function Drop({ title, sub, children }) {
-  return (
-    <details className="gd-sec gd-drop">
-      <summary>
-        <span>
-          <h2>{title}</h2>
-          {sub && <small>{sub}</small>}
-        </span>
-        <Chevron />
-      </summary>
-      <div className="gd-drop-body">{children}</div>
-    </details>
-  );
-}
-
-const Chevron = () => (
-  <svg className="gd-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-);

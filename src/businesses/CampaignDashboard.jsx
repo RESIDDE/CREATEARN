@@ -8,8 +8,10 @@ import { PlatformMark } from "../components/SocialIcons";
 import { VideosTable } from "../components/VideosTable";
 import { CreatorHead } from "../creators/GigBoard";
 import { StatCard } from "../creators/StatCard";
-import { CampaignKit, CampaignPoints, CampaignRules } from "../components/CampaignKit";
+import { CampaignPoints, KitFiles, KitRows, briefRows } from "../components/CampaignKit";
+import { Drop } from "../components/Drop";
 import { compact, naira, shortDate } from "../lib/format";
+import { lengthOf, placesOf } from "../lib/nigeria";
 import { campaignPlatforms } from "../lib/social";
 import { awaitingApproval } from "../lib/approvals";
 import { splitBudget, videoLimit } from "../lib/payouts";
@@ -19,7 +21,7 @@ import "../creators/dash.css";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import "./biz.css";
 
-/** One campaign: its money in a bold card, the shop card beside it, then pastel cards and the tables. */
+/** One campaign: its money in a bold card, the shop card beside it, then its views and money in plain rows, and the tables. */
 export function CampaignDashboard({ go, params }) {
   const { db, setCampaignStatus } = useStore();
   const [funding, setFunding] = useState(false);
@@ -111,95 +113,53 @@ export function CampaignDashboard({ go, params }) {
 
       {waiting.length > 0 && <ApprovalQueue subs={waiting} />}
 
-      <div className="split cd-pcs">
-        <div className="cd-pc-col">
-          <div className="cd-pc lilac">
-            <span className="cd-pc-badge">Results so far</span>
-            <h3>How it's going</h3>
-            <dl className="bz-results">
-              <div>
-                <dt>{compact(v.views)}</dt>
-                <dd>verified views</dd>
-              </div>
-              <div className="bz-bonus">
-                <dt>+{compact(v.bonus)}</dt>
-                <dd>bonus views, free</dd>
-              </div>
-              <div>
-                <dt>{v.creators}</dt>
-                <dd>creators joined</dd>
-              </div>
-              <div>
-                <dt>{subs.length}</dt>
-                <dd>videos submitted</dd>
-              </div>
-              <div>
-                <dt>{compact(likes)}</dt>
-                <dd>likes and comments</dd>
-              </div>
-              <div>
-                <dt className={v.flagged ? "bad" : ""}>{v.flagged}</dt>
-                <dd>flagged as fake, not paid</dd>
-              </div>
-            </dl>
-            <p className="cd-pc-note">
-              Bonus views are verified views you didn't pay for: views after a creator reached their limit, or after the budget ran out. They keep counting for you.
-            </p>
-            <ViewSplit subs={subs} verified={v.views} />
-            <span className="cd-pc-art coin" aria-hidden="true">
-              <i>₦</i>
-            </span>
+      <div className="cp">
+        <Views subs={subs} v={v} likes={likes} />
+        <section className="cp-col" aria-labelledby="cp-money">
+          <h2 id="cp-money">Money</h2>
+          <p className="cp-big">
+            <b>{naira(c.funded)}</b>
+            <span>{c.funded ? "put into this campaign" : "put in so far. Fund it to go live."}</span>
+          </p>
+          {c.funded > 0 && (
+            <KitRows
+              rows={[
+                ["For creators", naira(split.creators)],
+                [`Createarn's fee (${c.fee}%)`, naira(split.fee)],
+                ["Pays for", `about ${compact(m.estViews)} views`],
+                videoLimit(c) > 0 && ["Most for one video", naira(videoLimit(c)) + (c.videoPct > 0 ? ` (${c.videoPct}% of the creators' money)` : "")],
+              ].filter(Boolean)}
+            />
+          )}
+        </section>
+      </div>
+
+      <div className="cp-more">
+        {fundings.length > 0 && (
+          <Drop title="Payments" sub={fundings.length > 1 ? `${fundings.length} payments, the last on ${shortDate(fundings[0].at)}` : `1 payment, on ${shortDate(fundings[0].at)}`}>
+            <KitRows
+              rows={fundings.map((f) => [
+                shortDate(f.at),
+                <span className="cp-pay">
+                  <span>
+                    {f.source === "wallet" ? "From your wallet" : "Paystack"} <small>{f.reference}</small>
+                  </span>
+                  <b>{naira(f.amount)}</b>
+                </span>,
+              ])}
+            />
+          </Drop>
+        )}
+        <Drop title="Your brief" sub={[c.hashtag, lengthOf(c.length)?.label, placesOf(c)?.join(", ") || "All of Nigeria"].filter(Boolean).join(" · ")}>
+          <div className="cp-brief">
+            <div>
+              <p className="gd-brief">{c.brief}</p>
+              <CampaignPoints c={c} />
+            </div>
+            <KitRows rows={briefRows(c)} />
           </div>
-          <div className="cd-pc peach">
-            <span className="cd-pc-badge">The brief</span>
-            <h3>What creators film</h3>
-            <p>{c.brief}</p>
-            <CampaignPoints c={c} />
-            <CampaignRules c={c} />
-            <span className="cd-pc-art hash" aria-hidden="true">
-              #
-            </span>
-          </div>
-          <div className="cd-pc sky">
-            <span className="cd-pc-badge">Brand kit</span>
-            <h3>What creators get</h3>
-            <CampaignKit c={c} />
-          </div>
-        </div>
-        <div className="sticky-col">
-          <div className="cd-pc mint">
-            <span className="cd-pc-badge">Funded {naira(c.funded)}</span>
-            <h3>Payments</h3>
-            {fundings.length ? (
-              <ul className="bz-pays">
-                {fundings.map((f) => (
-                  <li key={f.id}>
-                    <span>
-                      <b>{f.source === "wallet" ? "From your wallet" : "Paystack"}</b>
-                      <small>
-                        {shortDate(f.at)} · {f.reference}
-                      </small>
-                    </span>
-                    <b>{naira(f.amount)}</b>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Nothing yet. Fund the campaign from your wallet to go live.</p>
-            )}
-            <p className="cd-pc-note">
-              About {compact(m.estViews)} verified views for your {naira(c.funded)}.
-              {c.funded > 0 && ` ${naira(split.creators)} is for creators and ${naira(split.fee)} is Createarn's ${c.fee}% fee.`}
-              {videoLimit(c) > 0 && ` One video can earn at most ${naira(videoLimit(c))}${c.videoPct > 0 ? ` (${c.videoPct}% of the money for creators, so it grows when you add money)` : ""}.`}
-            </p>
-            <button className="cd-pc-link" onClick={() => setFunding(true)}>
-              <span className="cd-pc-go">
-                Add money <span aria-hidden="true">→</span>
-              </span>
-            </button>
-            <span className="cd-pc-art play" aria-hidden="true" />
-          </div>
-        </div>
+          <KitFiles c={c} />
+        </Drop>
       </div>
 
       <section className="bz-sec">
@@ -223,33 +183,54 @@ export function CampaignDashboard({ go, params }) {
 }
 
 /**
- * Where the campaign's views stand: verified and paid, still being counted or checked (or waiting for approval),
- * and flagged as fake. Unverified views are never paid.
+ * The campaign's views: one number, a bar when they're split between verified (paid for), still
+ * being counted (or waiting for approval) and flagged as fake (never paid), then who made them.
  */
-function ViewSplit({ subs, verified }) {
+function Views({ subs, v, likes }) {
   const sum = (f) => subs.filter(f).reduce((a, s) => a + (s.stats?.views || 0), 0);
-  const flagged = sum((s) => s.status === "flagged" || s.status === "rejected");
-  const checking = sum((s) => ["review", "awaiting", "approved"].includes(s.status));
-  const total = verified + checking + flagged;
-  if (!total) return null;
   const parts = [
-    ["ok", "Verified", verified, "paid for"],
-    ["wait", "Being counted", checking, "not paid yet"],
-    ["bad", "Flagged", flagged, "never paid"],
-  ];
+    ["ok", "verified", v.views],
+    ["wait", "being counted", sum((s) => ["review", "awaiting", "approved"].includes(s.status))],
+    ["bad", "flagged as fake, never paid", sum((s) => s.status === "flagged" || s.status === "rejected")],
+  ].filter(([, , n]) => n > 0);
+  const counting = parts.find(([k]) => k === "wait")?.[2] || 0;
+  const early = !v.views && counting > 0; // nothing verified yet, but views are coming in
+  const many = (n, one) => [compact(n), n === 1 ? one : one + "s"];
   return (
-    <div className="bz-split">
-      <div className="bz-split-bar" role="img" aria-label={parts.map(([, l, n]) => `${l} ${compact(n)}`).join(", ")}>
-        {parts.map(([k, , n]) => n > 0 && <span key={k} className={k} style={{ flexGrow: n }} />)}
-      </div>
-      <ul>
-        {parts.map(([k, l, n, note]) => (
-          <li key={k}>
-            <i className={k} aria-hidden="true" />
-            <b>{compact(n)}</b> {l.toLowerCase()} <small>· {note}</small>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <section className="cp-col" aria-labelledby="cp-views">
+      <h2 id="cp-views">Views</h2>
+      <p className="cp-big">
+        <b>{compact(early ? counting : v.views)}</b>
+        <span>{early ? "being counted. You only pay for the ones that pass our checks." : "verified views"}</span>
+      </p>
+      {parts.length > 1 && (
+        <div className="cp-split">
+          <div aria-hidden="true">
+            {parts.map(([k, , n]) => (
+              <span key={k} className={k} style={{ flexGrow: n }} />
+            ))}
+          </div>
+          <ul>
+            {parts.map(([k, label, n]) => (
+              <li key={k}>
+                <i className={k} aria-hidden="true" />
+                <b>{compact(n)}</b> {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {subs.length > 0 && (
+        <dl className="cp-nums">
+          {[many(v.creators, "creator"), many(subs.length, "video"), [compact(likes), "likes and comments"]].map(([n, label]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{n}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {v.bonus >= 1 && <p className="cp-note">You weren't charged for {compact(v.bonus)} of the verified views. They came after a creator reached their limit, or after the budget ran out.</p>}
+    </section>
   );
 }
