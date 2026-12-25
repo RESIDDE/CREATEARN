@@ -1112,19 +1112,60 @@
   color: var(--mute);
 }
 
-/* Per-video limit, set as a share and shown in naira, under the budget */
-.bz-video-limit {
+/* How creators share the money: two choices, each with its good side and its catch */
+.bz-share {
   margin-top: 22px;
   display: grid;
-  gap: 4px;
+  gap: 10px;
 }
-.bz-video-limit .chips-row {
-  flex-wrap: wrap;
+.bz-share-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+.bz-share-opt {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
   gap: 8px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
 }
-.bz-video-limit .bz-amt small {
-  color: var(--mute);
+.bz-share-opt:hover {
+  background: #ffffff08;
+}
+.bz-share-opt.on {
+  border-color: #e7fbb8;
+  background: #e7fbb814;
+}
+.bz-share-opt:focus-visible {
+  outline: 2px solid #e7fbb8;
+  outline-offset: 2px;
+}
+.bz-share-opt:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.bz-share-opt b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 16px;
+}
+.bz-share-opt small {
   font-size: 12px;
+  font-weight: 500;
+  color: #e7fbb8;
+}
+.bz-share-opt i {
+  font-style: normal;
+  color: var(--mute);
 }
 .bz-limit-sum {
   margin: 0;

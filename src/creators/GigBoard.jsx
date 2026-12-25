@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
-import { byPay, campaignMoney, isOpenGig } from "../lib/payouts";
+import { byPay, campaignMoney, isOpenGig, isNoLimit } from "../lib/payouts";
 import { compact, naira, rateBoth, usd } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
@@ -281,7 +281,7 @@ export function GigBoard({ go }) {
                   <i style={{ width: `${100 - cur.m.usedPct}%` }} />
                 </div>
                 <span className="cd-opt-desc">
-                  {naira(cur.m.pool)} for creators · your share {naira(cur.cap)}{cur.earned > 0 ? ` (${naira(cur.earned)} earned)` : ""}
+                  {naira(cur.m.pool)} for creators · {isNoLimit(cur.c) ? "no limit per creator" : `your share ${naira(cur.cap)}`}{cur.earned > 0 ? ` (${naira(cur.earned)} earned)` : ""}
                 </span>
               </div>
               <div className="cd-btns">

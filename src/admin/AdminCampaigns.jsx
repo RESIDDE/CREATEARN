@@ -9,7 +9,7 @@ import { CategoryPicker } from "../components/CategoryPicker";
 import { Field } from "../components/Field";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
-import { budgetMoney, campaignMoney, videoLimit } from "../lib/payouts";
+import { budgetMoney, campaignMoney, isNoLimit, videoLimit } from "../lib/payouts";
 import { AdminHead, AdminVideoTable, ConfirmBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 import { campaignIssues } from "./dayIssues";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
@@ -261,7 +261,7 @@ export function AdminCampaign({ go, params }) {
         <Kpi label="Funded" value={naira(c.funded)} note={`${naira(m.fee)} fee (${c.fee}%)`} />
         <Kpi label="Paid or set aside" value={naira(m.spent)} note={`${compact(views)} verified views`} />
         <Kpi label="Left in the pool" value={naira(m.left)} note={c.refunded ? `${naira(c.refunded)} refunded` : `About ${compact(m.viewsLeft)} more views`} />
-        <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`Max ${c.capPct}% of the pool per creator${videoLimit(c) > 0 ? `, ${naira(videoLimit(c))} per video` : ""}`} />
+        <Kpi label="Pay rate" value={`₦${c.rate}/1k`} note={`${isNoLimit(c) ? "No limit per creator" : `Max ${c.capPct}% of the pool per creator`}${videoLimit(c) > 0 ? `, ${naira(videoLimit(c))} per video` : ""}`} />
       </div>
       <div className="ad-two">
         <section className="ad-panel">
@@ -278,7 +278,7 @@ export function AdminCampaign({ go, params }) {
             <p>Changes apply to videos approved from now on. Payments already made stay as they are.</p>
             <div className="ad-form">
               <Field label="Pay per 1,000 views (₦)" type="number" min={1} value={form.rate} onChange={set("rate")} />
-              <Field label="Max per creator (% of pool)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />
+              <Field label="Max per creator (% of pool, 100 for no limit)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />
               <Field label="Max per video (% of pool, 0 for no limit)" type="number" min={0} max={100} step="0.5" value={form.videoPct} onChange={set("videoPct")} />
               {(c.maxPerVideo > 0 || form.maxPerVideo > 0) && (
                 <Field label="Older fixed max per video (₦, 0 to remove)" type="number" min={0} value={form.maxPerVideo} onChange={set("maxPerVideo")} />

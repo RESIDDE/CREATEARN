@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { uid } from "../lib/format";
-import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, settingsOf, walletFor } from "../lib/payouts";
+import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, settingsOf, walletFor, isNoLimit } from "../lib/payouts";
 import { buildSample } from "../data/sample";
 import { checkWithdrawals, confirmPayment, payWithPaystack, requestWithdrawal, saveBankAccount, startPayment } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
@@ -276,7 +276,7 @@ export function StoreProvider({ children, admin = false }) {
       logInBusiness: (email, password) => passwordLogIn(email, password, "business"),
       registerBusiness: ({ password, email, ...form }) =>
         signUp(email, password, { role: "business", name: form.name, area: form.area, category: form.category }),
-      createCampaign: (form) => {
+      createCampaign: ({ noLimit, ...form }) => {
         const s = settingsOf(ref.current);
         const c = {
           id: uid("c"),
@@ -286,13 +286,11 @@ export function StoreProvider({ children, admin = false }) {
           spent: 0,
           createdAt: Date.now(),
           ...form,
-          // The business picks the pay rate (₦200–₦1,500 per 1,000 views). Fee and cap come from the platform settings.
+          // The business picks the pay rate (₦200–₦1,500 per 1,000 views). The fee and the usual cap come from the platform settings.
           rate: clampRate(form.rate ?? s.rate),
           fee: s.fee,
-          capPct: s.capPct,
-          // The most one video can earn, as a share of the money for creators (0: no limit). Above the
-          // per-creator cap it would add nothing.
-          videoPct: +form.videoPct > 0 && +form.videoPct < s.capPct ? +form.videoPct : 0,
+          capPct: noLimit ? 100 : s.capPct, // share it out, or one creator can earn it all
+          videoPct: 0,
           maxPerVideo: 0,
           adRights: !!form.adRights,
         };
@@ -325,8 +323,9 @@ export function StoreProvider({ children, admin = false }) {
         update((d) => ({ ...d, businesses: d.businesses.map((b) => (b.id === id ? { ...b, category } : b)) }));
       },
       /**
-       * The business changes its own campaign. Money, the fee, the creator cap and the per-video limit
-       * stay as they were; once it's funded the platforms stay too and the pay rate can only go up.
+       * The business changes its own campaign. Money and the fee stay as they were; once it's
+       * funded the platforms stay too, the pay rate can only go up, and "share it out" can become
+       * "no limit" but not go back.
        * The main hashtag can change: the old one is kept in pastHashtags, so videos already posted with
        * it can still be sent. The server holds the same rules (guard_campaign).
        */
@@ -336,9 +335,14 @@ export function StoreProvider({ children, admin = false }) {
         if (d0.session.role !== "business" || !c || c.businessId !== d0.session.id) throw new Error("That isn't your campaign.");
         if (c.status === "finished" && c.endedBy) throw new Error("This campaign has ended, so it can't be changed.");
         const live = c.funded > 0;
-        const { funded, fee, capPct, videoPct, maxPerVideo, spent, refunded, refundedFee, status, businessId, id, createdAt, pastHashtags, ...rest } = patch; // eslint-disable-line no-unused-vars
+        const { funded, fee, capPct, videoPct, maxPerVideo, spent, refunded, refundedFee, status, businessId, id, createdAt, pastHashtags, noLimit, ...rest } = patch; // eslint-disable-line no-unused-vars
         const next = { ...c, ...rest, editedAt: Date.now() };
         next.rate = clampRate(rest.rate ?? c.rate);
+        if (noLimit && !isNoLimit(c)) Object.assign(next, { capPct: 100, videoPct: 0, maxPerVideo: 0 });
+        if (noLimit === false && isNoLimit(c)) {
+          if (live) throw new Error("Creators may already be filming for this gig, so you can't bring back a limit.");
+          next.capPct = settingsOf(d0).capPct;
+        }
         if (live) {
           if (next.rate < c.rate) throw new Error(`Creators already film for ${"₦" + c.rate} per 1,000 views, so the rate can only go up.`);
           next.platforms = c.platforms;

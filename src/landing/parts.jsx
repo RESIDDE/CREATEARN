@@ -258,7 +258,7 @@ export function MoneyBreakdown({ compactView, amount = EXAMPLE_BUDGET, rate = EX
     [`≈ ${compact(views)}`, "Verified views", "Real people in Nigeria watching"],
     // higher pay buys fewer paid views but draws more creators, so show both sides
     ...(compactView ? [] : [[reach.label, "Visibility to creators", reach.note]]),
-    [`${DEFAULT_CAP}%`, "Max per creator", "So your budget reaches more people"],
+    [`${DEFAULT_CAP}%`, "Max per creator", "So your budget reaches more people. Or choose no limit"],
   ];
   return (
     <div className={"mk-moneybox" + (compactView ? " is-compact" : "")}>
@@ -301,7 +301,7 @@ export function SharePanel() {
             {[
               ["Paid per view", `Each creator earns ${naira(EXAMPLE_RATE)} for every 1,000 views that pass our checks. Ten times the views means ten times the pay.`],
               ["First come, first paid", "Videos are paid as soon as they're verified, in the order they come in, until the budget is used up."],
-              [`No one takes more than ${cap}%`, `One creator can earn at most ${cap}% of what a campaign pays out, so the money always reaches at least ${Math.ceil(100 / cap)} creators, and usually many more.`],
+              [`Usually ${cap}% each at most`, `One creator can earn at most ${cap}% of what a campaign pays out, so more creators get paid. A business can choose no limit instead, and the gig says so.`],
               ["Nobody posts for nothing", "Creators see how much is left before they film. When the budget runs out, the gig closes."],
             ].map(([t, d], i) => (
               <li className="mk-up" style={{ "--d": i + 3 }} key={t}>

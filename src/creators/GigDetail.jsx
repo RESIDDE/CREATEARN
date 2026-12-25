@@ -6,7 +6,7 @@ import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
 import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
-import { campaignMoney, videoLimit } from "../lib/payouts";
+import { campaignMoney, isNoLimit, videoLimit } from "../lib/payouts";
 import { compact, naira, rateBoth, shortDate } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, SaveGig, gigFace } from "./GigBoard";
@@ -42,6 +42,7 @@ export function GigDetail({ go, params }) {
   const canEarn = Math.max(0, Math.min(cap - earned, m.left));
   const perVideo = videoLimit(c);
   const videoCaps = perVideo > 0 && perVideo < cap; // one video can't reach the gig total on its own
+  const noLimit = isNoLimit(c); // one creator can earn all the money
   const poolShort = m.left < cap - earned; // the gig's money runs out before this creator's limit
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
@@ -89,15 +90,17 @@ export function GigDetail({ go, params }) {
               <small>{naira(m.left)} not yet paid out</small>
             </div>
             <div>
-              <small>Your share</small>
-              <b>{naira(cap)}</b>
-              <small>{earned > 0 ? `You've earned ${naira(earned)}. ${naira(canEarn)} to go.` : `${c.capPct}% of the total. The most you can earn here.`}</small>
+              <small>{noLimit ? "You can still earn up to" : "Your share"}</small>
+              <b>{naira(noLimit ? canEarn : cap)}</b>
+              <small>{earned > 0 ? noLimit ? `You've earned ${naira(earned)} so far.` : `You've earned ${naira(earned)}. ${naira(canEarn)} to go.` : noLimit ? "All the money left. No limit per creator." : `${c.capPct}% of the total. The most you can earn here.`}</small>
             </div>
             <span className="gd-earn-bar" aria-hidden="true">
               <i style={{ width: `${100 - m.usedPct}%` }} />
             </span>
             <p className="gd-earn-note">
-              {videoCaps
+              {noLimit && !videoCaps
+                ? "No limit per creator. The money can run out quickly, so post soon."
+                : videoCaps
                 ? `One video can earn up to ${naira(perVideo)}. Post more videos to earn faster, up to your ${naira(cap)} share.`
                 : poolShort
                   ? `Only ${naira(m.left)} is left for creators, so post soon.`
@@ -126,13 +129,20 @@ export function GigDetail({ go, params }) {
 
           <KitFiles c={c} />
 
-          <Drop title="How you get paid" sub={`${rateBoth(c.rate)} per 1,000 views · your share ${naira(cap)}`}>
+          <Drop title="How you get paid" sub={`${rateBoth(c.rate)} per 1,000 views · ${noLimit ? "no limit per creator" : `your share ${naira(cap)}`}`}>
             <ul className="gd-list">
               <li>Only viewers in Nigeria count, when the platform tells us the country.</li>
               <li>
-                {b?.name || "The business"} has set aside <b>{naira(m.pool)}</b> for creators on this gig. Your share is <b>{naira(cap)}</b> ({c.capPct}% of it): the most you can
-                earn here, however many videos you post. Capping each share means many creators get paid, not just one.
+                {b?.name || "The business"} has set aside <b>{naira(m.pool)}</b> for creators on this gig.{" "}
+                {noLimit ? (
+                  <>There's no limit per creator, so one great video can earn all of it. The money can run out quickly, and once it's gone, later views aren't paid.</>
+                ) : (
+                  <>
+                    Your share is <b>{naira(cap)}</b> ({c.capPct}% of it): the most you can earn here, however many videos you post. Capping each share means many creators get paid, not just one.
+                  </>
+                )}
               </li>
+              {noLimit && <li>Our team checks big payouts on this gig before they're paid, so yours may take a little longer.</li>}
               {videoCaps && (
                 <li>
                   One video can earn up to <b>{naira(perVideo)}</b>. Post more videos to earn faster, up to your {naira(cap)} share.
@@ -143,7 +153,7 @@ export function GigDetail({ go, params }) {
                 <b>{naira(canEarn)}</b> (about {compact((canEarn / c.rate) * 1e3)} views)
                 {poolShort ? ", because that's all the money left in the gig." : "."}
               </li>
-              <li>Views after you reach your limit aren't paid, but they still grow your account.</li>
+              <li>Views after {noLimit ? "the money runs out" : "you reach your limit"} aren't paid, but they still grow your account.</li>
               <li>
                 {b?.name || "The business"} has {APPROVAL_HOURS} hours to approve your video. If they don't answer in time, our team decides.
               </li>

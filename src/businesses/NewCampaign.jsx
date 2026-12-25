@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BudgetBreakdown } from "./components/BudgetBreakdown";
-import { MAX_RATE, MIN_FUNDING, MIN_RATE, REACH, VIDEO_PCTS, budgetMoney, videoLimit, clampRate, reachFor, settingsOf, splitBudget, tiktokPayFor } from "../lib/payouts";
+import { MAX_RATE, MIN_FUNDING, MIN_RATE, REACH, budgetMoney, isNoLimit, videoLimit, clampRate, reachFor, settingsOf, splitBudget, tiktokPayFor } from "../lib/payouts";
 import { Field } from "../components/Field";
 import { FundModal } from "./components/FundModal";
 import { UploadField } from "./components/UploadField";
@@ -76,7 +76,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
           endDate: old.endDate || "",
           budget: old.funded,
           rate: old.rate,
-          videoPct: old.videoPct || 0,
+          noLimit: isNoLimit(old),
           adRights: !!old.adRights,
         }
       : {
@@ -97,15 +97,15 @@ export function NewCampaign({ go, params = {}, edit = false }) {
     endDate: "",
     budget: 5e5,
     rate: clampRate(DEFAULT),
-    videoPct: 0, // the most one video can earn, as a % of the money for creators. 0: no limit
+    noLimit: false, // share it out: each creator can earn up to the usual cap
     adRights: false,
   },
   );
   const RATE = clampRate(f.rate);
-  // What the budget leaves for creators, and what the per-video share works out to in naira.
-  const forCreators = splitBudget(f.budget, FEE).creators;
-  const perVideo = (forCreators * f.videoPct) / 100;
-  const tooSmall = f.videoPct > 0 && perVideo < RATE;
+  // What creators share, and the most one can earn when it's shared out.
+  const forCreators = splitBudget(f.budget, old ? old.fee : FEE).creators;
+  const money = edit && !old?.funded ? 0 : forCreators; // a draft's budget isn't known yet
+  const SHARE = old && !isNoLimit(old) ? old.capPct : CAP;
   const reach = reachFor(RATE);
   const [created, setCreated] = useState(null);
   const [err, setErr] = useState("");
@@ -139,7 +139,6 @@ export function NewCampaign({ go, params = {}, edit = false }) {
     if (!f.hashtags.length) return setErr("Add at least one hashtag.");
     if (!edit && f.budget < MIN_FUNDING) return setErr(`The smallest budget is ${naira(MIN_FUNDING)}.`);
     if (live && RATE < old.rate) return setErr(`Creators already film for ${naira(old.rate)} per 1,000 views, so the rate can only go up.`);
-    if (!edit && tooSmall) return setErr(`${f.videoPct}% of this budget is ${naira(perVideo)}, less than the pay for 1,000 views (${naira(RATE)}). Pick a bigger share or a bigger budget.`);
     setErr("");
     if (!me?.category) setBusinessCategory(f.category); // first campaign sets the business's category
     const { budget, ...rest } = f;
@@ -159,8 +158,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
     };
     if (edit) {
       try {
-        const { videoPct, ...changes } = fields; // eslint-disable-line no-unused-vars
-        updateCampaign(old.id, changes);
+        updateCampaign(old.id, fields);
         toast(live ? "Saved. Creators see the updated gig straight away." : "Saved.");
         go("campaign", { id: old.id });
       } catch (e2) {
@@ -446,29 +444,42 @@ export function NewCampaign({ go, params = {}, edit = false }) {
           </div>
           <small className="mute">Next you move it in from your wallet, or pay with Paystack. You approve each video before it can earn, and creators are only paid for verified views.</small>
 
-          <div className="field bz-video-limit" role="group" aria-labelledby="bz-max-l">
-            <span id="bz-max-l">Most one video can earn (optional)</span>
-            <div className="row chips-row">
-              {VIDEO_PCTS.filter((p) => p < CAP).map((p) => (
-                <button type="button" aria-pressed={f.videoPct === p} className={"bz-amt" + (f.videoPct === p ? " on" : "")} onClick={() => put("videoPct", p)} key={p}>
-                  {p ? `${p}%` : "No limit"}
-                  {p > 0 && <small> · {naira((forCreators * p) / 100)}</small>}
-                </button>
-              ))}
-            </div>
-            <p className={"bz-limit-sum" + (tooSmall ? " warn" : "")} aria-live="polite">
-              {f.videoPct
-                ? tooSmall
-                  ? `${f.videoPct}% is only ${naira(perVideo)}, less than the pay for 1,000 views (${naira(RATE)}). Pick a bigger share or a bigger budget.`
-                  : `One video can earn up to ${naira(perVideo)}: ${f.videoPct}% of the ${naira(forCreators)} for creators. If you add money later, this goes up with it.`
-                : `No limit per video. A creator's videos together can still earn at most ${CAP}% of the money for creators (${naira((forCreators * CAP) / 100)}).`}
-            </p>
-            <small className="mute">
-              A limit spreads your budget across more creators, so more people see your product. A video that reaches it keeps getting views, and those still count for you, free.
-            </small>
-          </div>
             </>
           )}
+
+          <div className="field bz-share" role="group" aria-labelledby="bz-share-l">
+            <span id="bz-share-l">How should creators share the money?</span>
+            <div className="bz-share-opts">
+              {[
+                [false, "Share it out", `Each creator can earn up to ${SHARE}%${money ? ` (${naira((money * SHARE) / 100)})` : ""}.`, "More creators get paid, so you get more videos and reach different audiences.", "Bigger creators may skip it, because their pay stops at the limit."],
+                [true, "No limit", `One great video can earn everything${money ? ` (${naira(money)})` : ""}.`, "More attractive to bigger creators, and to anyone whose video takes off.", "The money can run out quickly, so fewer creators may get paid. You could end up with just one or two videos."],
+              ].map(([v, name, what, good, catchy]) => {
+                const on = f.noLimit === v;
+                const stuck = live && isNoLimit(old) && !v; // it can't go back once creators can see the gig
+                return (
+                  <button type="button" aria-pressed={on} className={"bz-share-opt" + (on ? " on" : "")} disabled={stuck} onClick={() => put("noLimit", v)} key={name}>
+                    <b>
+                      {name}
+                      {!v && !edit && <small>Recommended</small>}
+                    </b>
+                    <span>{what}</span>
+                    <span>
+                      <i>Good for you:</i> {good}
+                    </span>
+                    <span>
+                      <i>Keep in mind:</i> {catchy}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {live && !isNoLimit(old) && f.noLimit && (
+              <p className="bz-limit-sum warn" role="status">
+                You can't go back to sharing it out after you save, because creators may already be filming.{videoLimit(old) > 0 ? " This also removes the limit per video." : ""}
+              </p>
+            )}
+            {live && isNoLimit(old) && <small className="mute">This gig has no limit. It can't go back, because creators may already be filming.</small>}
+          </div>
         </Group>
 
         {err && (

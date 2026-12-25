@@ -91,20 +91,20 @@ export const FAQ = [
       [
         `Is there a limit to how much I can earn on one gig?`,
         [
-          `Yes. On any one gig, you can earn at most ${DEFAULT_CAP}% of the money that gig has for creators. This stops one person taking everything, so more creators get paid.`,
+          `On most gigs, yes. You can earn at most ${DEFAULT_CAP}% of the money that gig has for creators, so more creators get paid. Some businesses choose "No limit", where one great video can earn everything. The gig says which one it is.`,
           "Example:",
           [
             `A gig has ${naira(EX_POOL)} for creators.`,
             `${DEFAULT_CAP}% of that is ${naira(EX_CAP)}, so ${naira(EX_CAP)} is the most you can earn on this gig.`,
             `At ${naira(EXAMPLE_RATE)} per 1,000 views, ${naira(EX_CAP)} pays for ${views(EX_CAP)} views.`,
           ],
-          "Each gig shows your limit in naira before you film.",
+          "Each gig shows the most you can earn in naira before you film.",
         ],
       ],
       [
         `What happens if my views go past my ${DEFAULT_CAP}% limit?`,
         [
-          `You're paid up to your limit, and the views after that aren't paid. Your ${DEFAULT_CAP}% limit is the most that gig can ever pay you.`,
+          `You're paid up to your limit, and the views after that aren't paid. Your ${DEFAULT_CAP}% limit is the most that gig can pay you. Gigs with no limit keep paying until their money runs out.`,
           "Example, on the same gig:",
           [
             `Your limit is ${naira(EX_CAP)}, which pays for ${views(EX_CAP)} views.`,
@@ -131,7 +131,7 @@ export const FAQ = [
       [
         "Can I post more than one video for the same gig?",
         [
-          `Yes, as many as you like. But all your videos for that gig share the same ${DEFAULT_CAP}% limit.`,
+          `Yes, as many as you like. If the gig has the ${DEFAULT_CAP}% limit, all your videos for it share that limit.`,
           "Example:",
           [
             `Your first video gets 300,000 verified views and earns ${pay(300000)}.`,
@@ -159,7 +159,7 @@ export const FAQ = [
           "It isn't split evenly. Each creator is paid for the verified views on their own videos, so the most-watched videos earn the most.",
           [
             "Once your video is approved, we set aside what it has earned so far and add to it as your views grow.",
-            `No one can take more than ${DEFAULT_CAP}% of the gig's money, so it always reaches at least ${Math.ceil(100 / DEFAULT_CAP)} creators, and usually many more.`,
+            `On most gigs, no one can take more than ${DEFAULT_CAP}% of the money. On a "No limit" gig, one creator can earn all of it.`,
             "When the money runs out, the gig closes so nobody films for nothing.",
           ],
         ],
@@ -195,8 +195,8 @@ export const FAQ = [
       ["What does it cost?", [`You choose your budget, from ${naira(MIN_FUNDING)}. Our fee is ${DEFAULT_FEE}% of it, and the rest pays creators. From ${naira(EXAMPLE_BUDGET)}, ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).fee)} is our fee and ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).creators)} goes to creators. There's no subscription.`, `The creators' share is spent only on views that pass our checks, about ${Math.round(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }) / 1000)}K verified views for every ${naira(EXAMPLE_BUDGET)}. You see the fee and the estimate before you pay.`]],
       ["Do I approve videos before they earn?", [`Yes. You get ${APPROVAL_HOURS} hours to watch each video and approve or decline it, and we remind you before time runs out. If you don't decide in time, our team does. A creator can also ask our team to look again at a video you declined. Nothing is paid until the video is approved and its views pass our checks.`]],
       ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign, and you'll see who said yes beside each video."]],
-      ["Do I get views I don't pay for?", ["Yes. Each creator can earn at most a set share of your budget. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
-      ["Can one creator use up my whole budget?", [`No. No creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches many different audiences. You can also set the most any single video can earn.`]],
+      ["Do I get views I don't pay for?", ["Yes, when you share the budget out. Each creator can earn at most a set share of it. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
+      ["Can one creator use up my whole budget?", [`Only if you choose "No limit". Normally no creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches different audiences. No limit is more attractive to bigger creators, but the money can go to just one or two videos.`]],
       ["Can I pause or stop a campaign?", ["Yes. Pause it at any time and the money stays in the campaign until you resume. To close a campaign for good and get the unspent budget back in your wallet, contact us."]],
     ],
   },

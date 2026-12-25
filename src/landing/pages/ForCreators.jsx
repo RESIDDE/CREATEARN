@@ -98,7 +98,7 @@ export function ForCreators() {
             ))}
           </ol>
           <p className="mk-note mk-up" style={{ "--d": 6 }}>
-            Each creator can earn up to {DEFAULT_CAP}% of a campaign's pool, so every gig stays open to many people.
+            On most gigs, each creator can earn up to {DEFAULT_CAP}% of the pool, so more people get paid. Some gigs have no limit.
           </p>
         </div>
       </Panel>

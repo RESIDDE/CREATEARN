@@ -176,7 +176,7 @@ export function Home() {
               <MoneyPreview />
             </Framed>
           ),
-          text: "Your budget is paid out per verified view, with a cap so many creators share it. Views past each creator's cap still count for you, free.",
+          text: "Your budget is paid out per verified view, usually with a limit per creator so more of them share it. Views past a creator's limit still count for you, free.",
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />

@@ -16,7 +16,7 @@ import { compact, naira, shortDate } from "../lib/format";
 import { lengthOf, placesOf } from "../lib/nigeria";
 import { campaignPlatforms } from "../lib/social";
 import { awaitingApproval } from "../lib/approvals";
-import { splitBudget, videoLimit } from "../lib/payouts";
+import { isNoLimit, splitBudget, videoLimit } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
 import { CampaignFront, STATUS, campaignView } from "./CampaignCard";
 import "../creators/dash.css";
@@ -130,6 +130,7 @@ export function CampaignDashboard({ go, params }) {
                 ["For creators", naira(split.creators)],
                 [`Createarn's fee (${c.fee}%)`, naira(split.fee)],
                 ["Pays for", `about ${compact(m.estViews)} views`],
+                ["Most for one creator", isNoLimit(c) ? "No limit" : `${naira((split.creators * c.capPct) / 100)} (${c.capPct}% of the creators' money)`],
                 videoLimit(c) > 0 && ["Most for one video", naira(videoLimit(c)) + (c.videoPct > 0 ? ` (${c.videoPct}% of the creators' money)` : "")],
               ].filter(Boolean)}
             />

@@ -54,6 +54,7 @@ function show(k, v) {
   if (k === "length") return lengthOf(v)?.label || String(v);
   if (k === "category") return categoryLabel(v);
   if (k === "rate" || k === "maxPerVideo") return naira(v);
+  if (k === "capPct" && v >= 100) return "No limit";
   if (k === "fee" || k === "capPct" || k === "videoPct") return `${v}%`;
   if (Array.isArray(v)) return v.join(k === "links" ? "\n" : ", ");
   return typeof v === "object" ? JSON.stringify(v) : String(v);
