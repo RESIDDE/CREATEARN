@@ -483,7 +483,119 @@ table.sum td {
   content: "–";
   color: var(--mute);
 }
+/* a video's viewer countries, biggest first; only Nigeria is paid */
+.countries {
+  max-width: 420px;
+  margin: 12px 0;
+}
+.countries ol {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.countries li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 52px;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 0;
+}
+.countries i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.countries s {
+  display: block;
+  height: 100%;
+  background: var(--mute);
+}
+.countries .paid {
+  font-weight: 700;
+}
+.countries .paid s {
+  background: var(--ok);
+}
+.countries em {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--ok);
+}
+.countries p {
+  margin: 0;
+}
+/* a campaign's videos on phones: short rows that open (VideosTable) */
+.vlist {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vlist > li {
+  border-bottom: 1px solid var(--line);
+}
+.vl-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.vl-main {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  flex: 1;
+  min-width: 0;
+}
+.vl-pay {
+  display: grid;
+  text-align: end;
+}
+.vl-arrow {
+  flex: none;
+  color: var(--mute);
+  transition: transform 0.2s;
+}
+.vl-top[aria-expanded="true"] .vl-arrow {
+  transform: rotate(180deg);
+}
+.vl-more {
+  padding-bottom: 18px;
+}
+.vl-more dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.vl-more dt {
+  font-size: 12px;
+  color: var(--mute);
+}
+.vl-more dd {
+  margin: 0;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-arrow {
+    transition: none;
+  }
+}
 @media (max-width: 600px) {
+  .vlist {
+    display: block;
+  }
+  .vtable {
+    display: none;
+  }
   table {
     font-size: 13px;
   }

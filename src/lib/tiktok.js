@@ -1,4 +1,5 @@
 // Real TikTok log-in (Login Kit + Display API). The secret work happens in /api/tiktok/*.
+import { supabase } from "./supabase";
 
 /** Leave the app for TikTok's own approval page. `back` is the screen to return to. */
 export function startTikTok(back) {
@@ -7,9 +8,11 @@ export function startTikTok(back) {
 
 /** The connected creator's TikTok profile, stats and recent videos. */
 export async function fetchTikTok() {
-  const r = await fetch("/api/tiktok/me", { credentials: "same-origin" });
+  // Logged in: the server uses the TikTok connection it keeps for this account, which doesn't run out daily.
+  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  const r = await fetch("/api/tiktok/me", { credentials: "same-origin", headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) throw new Error("Your TikTok connection has expired. Reconnect TikTok on your Profile page, then try again.");
+  if (r.status === 401) throw Object.assign(new Error("Your TikTok connection has expired. Reconnect TikTok on your Profile page, then try again."), { expired: true });
   if (!r.ok) throw new Error(d.error || "Couldn't read your TikTok account.");
   return d;
 }

@@ -184,9 +184,9 @@ export function toVideo(v) {
     duration: v.video_duration ?? 0,
     insights: {
       reach: v.reach ?? null,
-      // Viewers in Nigeria, as a percent. Null until TikTok has the country split (24–48h after posting).
+      // Viewers in Nigeria, as a percent. Null until TikTok has the country split (some time after 100 views).
       ng: (v.audience_countries || []).length ? (ng ? pct(ng.percentage) : 0) : null,
-      countries: (v.audience_countries || []).slice(0, 5).map((c) => ({ country: c.country, pct: pct(c.percentage) })),
+      countries: (v.audience_countries || []).map((c) => ({ country: c.country, pct: pct(c.percentage) })).filter((c) => c.pct > 0).sort((a, b) => b.pct - a.pct),
       watch: v.average_time_watched ?? null, // seconds
       fullWatch: pct(v.full_video_watched_rate),
       sources: (v.impression_sources || []).map((s) => ({ source: s.impression_source, pct: pct(s.percentage) })).filter((s) => s.pct > 0),

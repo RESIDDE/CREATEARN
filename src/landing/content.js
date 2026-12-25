@@ -41,7 +41,7 @@ export const STEPS = [
 
 export const CHECKS = [
   ["Engagement", `Likes, comments and shares should be ${RULES.engagement.low}% of views or more. Bought views barely get any.`],
-  ["Audience in Nigeria", `At least ${RULES.nigeria.low}% of viewers should be in Nigeria. Only views from Nigeria count toward pay.`],
+  ["Audience in Nigeria", "Only views from Nigeria are paid. Viewers in other countries don't lower the score unless something else looks wrong too."],
   ["Watch time", `Real viewers watch at least ${RULES.retention.low}% of the video. Bots usually scroll away.`],
   ["Steady growth", `If more than ${RULES.spike.high}% of views land in a single hour, the video gets a closer look.`],
 ];

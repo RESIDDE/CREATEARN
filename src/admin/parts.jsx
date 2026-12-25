@@ -1,9 +1,11 @@
 import { APPROVAL_HOURS, countEnds, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
 import { Fragment, useEffect, useState } from "react";
+import { Countries } from "../components/Countries";
 import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
 import { compact, naira, round1, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
+import { checkSoFar } from "../lib/fraudCheck";
 import { useStore } from "../context/StoreContext";
 import { can as memberCan } from "../lib/adminRoles";
 import "../creators/dash.css";
@@ -262,6 +264,7 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
               const cr = db.creators.find((c) => c.id === s.creatorId);
               const c = db.campaigns.find((x) => x.id === s.campaignId);
               const on = open === s.id;
+              const check = checkSoFar(s);
               return (
                 <Fragment key={s.id}>
                   <tr className={"click" + (on ? " on" : "")} tabIndex={0} aria-expanded={on} onClick={() => setOpen(on ? null : s.id)} onKeyDown={(e) => e.key === "Enter" && setOpen(on ? null : s.id)}>
@@ -276,7 +279,10 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                     </td>
                     <td className="r">{compact(s.stats.views)}</td>
                     <td className="r">{s.stats.ng == null ? "n/a" : s.stats.ng + "%"}</td>
-                    <td className="r">{s.check?.score ?? "–"}</td>
+                    <td className="r">
+                      {check?.score ?? "–"}
+                      {check?.soFar && <div className="mute small">so far</div>}
+                    </td>
                     <td>
                       <SubChip sub={s} />
                       {teamLate(s) && <span className="ad-pill bad">late · {Math.floor((Date.now() - teamSince(s)) / 36e5)}h</span>}
@@ -288,9 +294,9 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                       <td colSpan={cols}>
                         <div className="ad-detail">
                           <div className="mini-stats">
-                            {s.check && (
+                            {check && (
                               <span>
-                                <b>{round1(s.check.engagement)}%</b> engagement
+                                <b>{round1(check.engagement)}%</b> engagement{check.soFar && " so far"}
                               </span>
                             )}
                             {s.stats.watch != null && (
@@ -317,7 +323,8 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             </p>
                           )}
                           {s.status === "declined" && <p className="small">Declined: {s.declineReason}</p>}
-                          {s.check && <Reasons why={s.check.why} />}
+                          {check && <Reasons why={check.why} />}
+                          <Countries stats={s.stats} />
                           <VideoActions s={s} />
                         </div>
                       </td>

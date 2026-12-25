@@ -1,10 +1,11 @@
 import { EmptyState } from "../components/EmptyState";
 import { SubChip } from "../components/Chips";
 import { InstagramIcon, TikTokIcon } from "../components/SocialIcons";
-import { compact, naira, shortDate } from "../lib/format";
+import { compact, naira, round1, shortDate } from "../lib/format";
 import { useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
 import { tiktokPayFor } from "../lib/payouts";
+import { checkSoFar } from "../lib/fraudCheck";
 import { canAskReview, countEnds, needsTeam, withAdmin } from "../lib/approvals";
 import { Tabs, usePages } from "../admin/parts";
 import { CreatorHead, gigFace } from "./GigBoard";
@@ -85,6 +86,7 @@ export function MyVideos({ go }) {
           const c = db.campaigns.find((x) => x.id === s.campaignId);
           const f = gigFace(db, s.campaignId);
           const Icon = ICON[s.platform] || TikTokIcon;
+          const check = checkSoFar(s);
           return (
             <li key={s.id}>
               <button onClick={() => c && go("gig", { id: c.id })}>
@@ -94,16 +96,16 @@ export function MyVideos({ go }) {
                 <span className="cd-v-main">
                   <b>{c?.title || "Gig"}</b>
                   <small className="cd-mono cd-dim">
-                    {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views
+                    {shortDate(s.submittedAt)} · {s.platform} · {compact(s.stats?.views || 0)} views{check && ` · ${round1(check.engagement)}% engagement`}
                   </small>
                   {s.status === "declined" && <small className="cd-dim">Declined: {s.declineReason}</small>}
                   {s.status === "declined" && c?.status === "active" && <small className="cd-dim">This gig is still open. Fix it and send a new video.</small>}
                   {s.status === "approved" && <small className="cd-dim">{countEnds(s) > Date.now() ? `Paid after ${shortDate(countEnds(s))}` : "We're checking its views now"}</small>}
                   {withAdmin(s) && <small className="cd-dim">Our team is deciding. We'll email you.</small>}
                 </span>
-                <span className="cd-v-score cd-mono" title="Check score out of 100">
-                  {s.check?.score ?? "–"}
-                  <small>/100</small>
+                <span className="cd-v-score cd-mono" title={check?.soFar ? "Score so far, out of 100. The final check can change it." : "Check score out of 100"}>
+                  {check?.score ?? "–"}
+                  <small>/100{check?.soFar && " so far"}</small>
                 </span>
                 <span className="cd-v-status">
                   <SubChip sub={s} />

@@ -124,7 +124,9 @@ export function App() {
     document.documentElement.classList.toggle("dark-app", role === "creator" || role === "business");
   }, [role]);
   const pages = ROUTES[role];
-  const name = pages[route.name] ? route.name : Object.keys(pages)[0];
+  // An old address that doesn't say which gig ("#gig") opens the list of gigs.
+  const lost = route.name === "gig" && !route.params.id;
+  const name = pages[route.name] && !lost ? route.name : Object.keys(pages)[0];
   const Page = pages[name];
   useEffect(() => {
     if (name !== route.name) go(name, route.params);

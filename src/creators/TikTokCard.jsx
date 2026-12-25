@@ -18,9 +18,9 @@ export function TikTokCard() {
     try {
       linkTikTok(toTikTokAccount(await fetchTikTok()));
       toast("TikTok numbers updated");
-    } catch {
-      // The TikTok session lasts a day; after that, log in on TikTok again.
-      startTikTok("profile");
+    } catch (e) {
+      if (e.expired) startTikTok("profile"); // the connection really is over: log in on TikTok again
+      else toast(e.message, "err");
     } finally {
       setBusy(false);
     }

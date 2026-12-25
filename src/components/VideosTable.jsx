@@ -1,9 +1,11 @@
 import { Fragment, useState } from "react";
+import { Countries } from "./Countries";
 import { Reasons } from "./Reasons";
 import { SubChip } from "./Chips";
 import { useStore } from "../context/StoreContext";
 import { compact, naira, round1, shortDate } from "../lib/format";
 import { countEnds, withAdmin } from "../lib/approvals";
+import { checkSoFar } from "../lib/fraudCheck";
 
 /** The parts of a video's story the score doesn't tell: the business's decision, and why pay was cut short. */
 function VideoNotes({ s, c, own }) {
@@ -29,13 +31,96 @@ function VideoNotes({ s, c, own }) {
   );
 }
 
+/** Everything under a video once it's opened. */
+function VideoDetails({ s, c, check, own }) {
+  const { likes = 0, comments = 0, shares = 0 } = s.stats;
+  return (
+    <>
+      <VideoNotes s={s} c={c} own={own} />
+      <p className="small">
+        {compact(likes)} {likes === 1 ? "like" : "likes"} · {compact(comments)} {comments === 1 ? "comment" : "comments"} · {compact(shares)} {shares === 1 ? "share" : "shares"}
+      </p>
+      {check?.soFar && <p className="small mute">The score so far, from the latest numbers. It can change until the final check decides the pay.</p>}
+      {check && <Reasons why={check.why} />}
+      <Countries stats={s.stats} />
+      <a className="small" href={s.url} target="_blank" rel="noreferrer">
+        Open video
+      </a>
+    </>
+  );
+}
+
+/** A video on a phone: one short row that opens to show the rest. */
+function VideoRow({ s, c, check, name, own, open, onToggle }) {
+  const { views, ng } = s.stats;
+  return (
+    <li>
+      <button type="button" className="vl-top" aria-expanded={open} onClick={onToggle}>
+        <span className="vl-main">
+          <b>{name || `${s.platform} · ${shortDate(s.submittedAt)}`}</b>
+          <small className="mute">
+            {name && `${shortDate(s.submittedAt)} · `}
+            {compact(views)} {views === 1 ? "view" : "views"}
+            {check && ` · Score ${check.score}`}
+          </small>
+          <SubChip sub={s} />
+        </span>
+        {["paid", "approved"].includes(s.status) && (
+          <span className="vl-pay">
+            <b>{naira(s.pay)}</b>
+            {s.status === "approved" && <small className="mute">so far</small>}
+          </span>
+        )}
+        <svg className="vl-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+      {open && (
+        <div className="vl-more">
+          <dl>
+            <div>
+              <dt>In Nigeria</dt>
+              <dd>{ng == null ? "n/a" : ng + "%"}</dd>
+            </div>
+            <div>
+              <dt>Engagement</dt>
+              <dd>{check ? round1(check.engagement) + "%" : "–"}</dd>
+            </div>
+            <div>
+              <dt>Score</dt>
+              <dd>{check?.score ?? "–"}</dd>
+            </div>
+          </dl>
+          <VideoDetails s={s} c={c} check={check} own={own} />
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function VideosTable({ subs, creators, showCreator = true }) {
   const { db } = useStore();
   const [open, setOpen] = useState(null);
   const toggle = (id) => setOpen(open === id ? null : id);
+  const sorted = [...subs].sort((a, b) => b.submittedAt - a.submittedAt);
   return (
     <>
-      <table className="stack">
+      {/* Phones get the short rows, wider screens the table (styles.css shows one of them). */}
+      <ul className="vlist">
+        {sorted.map((s) => (
+          <VideoRow
+            key={s.id}
+            s={s}
+            c={db.campaigns.find((x) => x.id === s.campaignId)}
+            check={checkSoFar(s)}
+            name={showCreator && creators.find((x) => x.id === s.creatorId)?.name}
+            own={!showCreator}
+            open={open === s.id}
+            onToggle={() => toggle(s.id)}
+          />
+        ))}
+      </ul>
+      <table className="stack vtable">
         <thead>
           <tr>
             {showCreator && <th>Creator</th>}
@@ -49,10 +134,10 @@ export function VideosTable({ subs, creators, showCreator = true }) {
           </tr>
         </thead>
         <tbody>
-          {[...subs]
-            .sort((a, b) => b.submittedAt - a.submittedAt)
-            .map((s) => {
+          {sorted.map((s) => {
               const cr = creators.find((c) => c.id === s.creatorId);
+              const check = checkSoFar(s);
+              const soFar = check?.soFar && <div className="mute small">so far</div>;
               return (
                 <Fragment key={s.id}>
                   <tr
@@ -72,8 +157,14 @@ export function VideosTable({ subs, creators, showCreator = true }) {
                     </td>
                     <td className="r">{compact(s.stats.views)}</td>
                     <td className="r">{s.stats.ng == null ? "n/a" : s.stats.ng + "%"}</td>
-                    <td className="r">{s.check ? round1(s.check.engagement) + "%" : "–"}</td>
-                    <td className="r">{s.check?.score ?? "–"}</td>
+                    <td className="r">
+                      {check ? round1(check.engagement) + "%" : "–"}
+                      {soFar}
+                    </td>
+                    <td className="r">
+                      {check?.score ?? "–"}
+                      {soFar}
+                    </td>
                     <td>
                       <SubChip sub={s} />
                     </td>
@@ -82,11 +173,7 @@ export function VideosTable({ subs, creators, showCreator = true }) {
                   {open === s.id && (
                     <tr className="detail">
                       <td colSpan={8}>
-                        <VideoNotes s={s} c={db.campaigns.find((x) => x.id === s.campaignId)} own={!showCreator} />
-                        {s.check && <Reasons why={s.check.why} />}
-                        <a className="small" href={s.url} target="_blank" rel="noreferrer">
-                          Open video
-                        </a>
+                        <VideoDetails s={s} check={check} c={db.campaigns.find((x) => x.id === s.campaignId)} own={!showCreator} />
                       </td>
                     </tr>
                   )}

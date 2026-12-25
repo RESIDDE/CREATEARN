@@ -1,7 +1,8 @@
-import { cookie, readSession } from "./_lib.js";
-import { bizProfile, bizVideos, toVideo } from "./_biz.js";
+import { cookie, readSession, supabaseAdmin, supabaseUserFrom } from "./_lib.js";
+import { BIZ_SCOPES, bizOn, bizProfile, bizVideos, toVideo, tokenFor } from "./_biz.js";
 
 // GET /api/tiktok/me    -> the connected creator's TikTok profile, stats and recent videos.
+//   (Authorization: Bearer <Supabase access token> when they're logged in to Createarn)
 // DELETE /api/tiktok/me -> forget the TikTok session.
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
@@ -11,7 +12,14 @@ export default async function handler(req, res) {
     return res.end("{}");
   }
 
-  const s = readSession(req);
+  let s;
+  try {
+    s = await sessionFor(req);
+  } catch (e) {
+    console.error("Renewing the TikTok connection failed", e.tiktok || e);
+    res.statusCode = 502;
+    return res.end(JSON.stringify({ error: "Couldn't reach TikTok just now. Try again in a minute. If it keeps happening, reconnect TikTok on your Profile page." }));
+  }
   if (!s) {
     res.statusCode = 401;
     return res.end(JSON.stringify({ error: "Not connected to TikTok." }));
@@ -47,6 +55,26 @@ export default async function handler(req, res) {
     res.statusCode = 502;
     res.end(JSON.stringify({ error: "Couldn't read your TikTok account. Please connect again." }));
   }
+}
+
+/**
+ * Which TikTok connection to read with. Someone logged in to Createarn uses the tokens we keep for
+ * the TikTok linked to their account: they're renewed when they run out, and work on any device.
+ * The cookie from TikTok's log-in page lasts a day, in that browser only. It's for people without an
+ * account yet, and for links made before the Business app.
+ */
+async function sessionFor(req) {
+  const cookieSession = readSession(req);
+  const user = bizOn() ? await supabaseUserFrom(req) : null;
+  if (!user) return cookieSession;
+  const sb = supabaseAdmin();
+  const { data: link, error } = await sb.from("tiktok_links").select("open_id").eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  if (!link) return cookieSession;
+  const token = await tokenFor(sb, link.open_id);
+  if (token) return { app: "biz", token, openId: link.open_id, scope: BIZ_SCOPES.join(",") };
+  // Never another TikTok account's cookie, left in this browser by someone else.
+  return cookieSession?.openId === link.open_id ? cookieSession : null;
 }
 
 /** The same reply from the Business app, with each video's insights (country, watch time, sources). */

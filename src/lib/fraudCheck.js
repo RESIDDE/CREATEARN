@@ -49,7 +49,7 @@ function scoreSources(sources, views) {
   const unclear = Math.round(100 - (organic / total) * 100);
   const top = [...sources].sort((a, b) => b.pct - a.pct).slice(0, 3).map((x) => `${x.source} ${Math.round(x.pct)}%`).join(", ");
   if (unclear >= RULES.sources.bad)
-    return { cost: 20, line: ["bad", `${unclear}% of views didn't come from For You, Following, Search or the profile (${top}) – typical of bought views`] };
+    return { cost: 20, line: ["bad", `${unclear}% of views didn't come from For You, Following, Search or the profile (${top}), so we can't tell where they came from`] };
   if (unclear >= RULES.sources.warn) return { cost: 10, line: ["warn", `${unclear}% of views came from unclear places (${top})`] };
   return { cost: 0, line: ["ok", `Views came the normal way: ${top}`] };
 }
@@ -91,23 +91,20 @@ export function checkVideo(s) {
     why.push(["warn", `Engagement a bit low at ${round1(eng)}%`]);
   } else if (eng > R3.engagement.tooHigh) {
     score -= 15;
-    why.push(["warn", `Engagement ${round1(eng)}% is unusually high – possible bought likes`]);
+    why.push(["warn", `Engagement ${round1(eng)}% is unusually high`]);
   } else why.push(["ok", `Healthy engagement: ${round1(eng)}%`]);
   if (s.ng == null) {
-    why.push(["info", "Viewer countries not available yet (TikTok shares them 1–2 days after posting) – other checks carry more weight"]);
-  } else if (s.ng < R3.nigeria.bad) {
-    score -= 30;
-    why.push(["bad", `Only ${s.ng}% of viewers in Nigeria – typical of bought views`]);
+    why.push(["info", "TikTok hasn't shared viewer countries yet (it needs at least 100 views) – other checks carry more weight"]);
   } else if (s.ng < R3.nigeria.low) {
-    score -= 10;
-    why.push(["warn", `${s.ng}% of viewers in Nigeria`]);
+    // Costs nothing by itself: see the end of the check.
+    why.push(["info", `${s.ng}% of viewers are in Nigeria. Only those views are paid.`]);
   } else why.push(["ok", `${s.ng}% of viewers in Nigeria`]);
   const ret = (s.watch / Math.max(s.length, 1)) * 100;
   if (s.watch == null) {
     why.push(["info", "Watch time not available from TikTok"]);
   } else if (ret < R3.retention.bad) {
     score -= 25;
-    why.push(["bad", `Viewers watch only ${Math.round(ret)}% of the video – bots barely watch`]);
+    why.push(["bad", `Viewers watch only ${Math.round(ret)}% of the video, which is very low`]);
   } else if (ret < R3.retention.low) {
     score -= 10;
     why.push(["warn", `Average watch time is ${Math.round(ret)}% of the video`]);
@@ -127,10 +124,6 @@ export function checkVideo(s) {
     score -= sources.cost;
     why.push(sources.line);
   }
-  if (i?.countries?.length && s.ng != null && s.ng < R3.nigeria.low) {
-    const top = i.countries.filter((c) => !/^(NG|NGA)$/i.test(c.country)).slice(0, 3).map((c) => `${c.country} ${Math.round(c.pct)}%`);
-    if (top.length) why.push(["info", `Other viewer countries: ${top.join(", ")}`]);
-  }
   if (i?.fullWatch != null) why.push(["info", `${Math.round(i.fullWatch)}% of viewers watched to the end`]);
   // Fast or unusually big is only suspicious when something else looks off too: a big creator's
   // real hit has healthy engagement, watch time and For You views.
@@ -139,9 +132,16 @@ export function checkVideo(s) {
     const doubts = why.filter(([k]) => k === "bad" || k === "warn").length;
     if (doubts) {
       score -= R3.surge.cost;
-      why.push(["bad", `${surge.text}, and other signs above look off – typical of bought views`]);
+      why.push(["bad", `${surge.text}, and other signs above look unusual too`]);
     } else why.push(["info", `${surge.text}, but engagement, watch time and where views came from all look real – likely a genuine hit`]);
   } else if (s.usual?.videos) why.push(["ok", `Views are in line with this creator's usual videos`]);
+  // Real videos travel, and views abroad aren't paid anyway. So few viewers in Nigeria only costs
+  // points next to a serious warning sign, never alone.
+  if (s.ng != null && s.ng < R3.nigeria.low && why.some(([k]) => k === "bad")) {
+    const far = s.ng < R3.nigeria.bad;
+    score -= far ? 30 : 10;
+    why.push([far ? "bad" : "warn", "Few viewers in Nigeria, together with the warning signs above, lowered the score"]);
+  }
   if (s.source === "tiktok_business") why.push(["info", "Numbers read by Createarn straight from TikTok"]);
   // Gigs only take videos. A photo post that got through is never paid.
   if (s.photo) {
@@ -158,4 +158,14 @@ export function checkVideo(s) {
     payableViews,
     engagement: eng,
   };
+}
+
+/**
+ * A video's check for showing on a page. The real one runs once, on day 7. Until then, while there
+ * are views to go on, this is how it looks from the latest numbers, marked `soFar`: never used for pay.
+ */
+export function checkSoFar(s) {
+  if (s.check) return s.check;
+  if (!(s.stats?.views > 0) || !["awaiting", "approved", "review"].includes(s.status)) return null;
+  return { ...checkVideo(s.stats), soFar: true };
 }
