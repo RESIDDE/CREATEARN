@@ -45,12 +45,16 @@ export function timeLeft(s, now = Date.now()) {
 /** The creator can ask the team, once and within 7 days, to look at a video the business declined. */
 export const canAskReview = (s, now = Date.now()) => s.status === "declined" && s.decidedBy === "business" && !s.appealedAt && now - (s.decidedAt || now) < 7 * DAY;
 
+const TOO_SHORT = "Shows the product for less time than the brief asks";
+const TOO_LATE = "Shows the product later than the brief asks";
+const WRONG_LENGTH = "Longer or shorter than the brief asks"; // older gigs, which ask for a video length
+
 /**
  * Why a business can turn a video down, grouped. Each one names something the creator can see and
  * fix, so there's no vague "not for us". Not liking the view count isn't a reason. Anything else
  * goes under "Something else", which needs a written note.
  */
-export const DECLINE_REASONS = [
+const DECLINE_REASONS = [
   [
     "The brief",
     [
@@ -58,7 +62,9 @@ export const DECLINE_REASONS = [
       "Leaves out a point the brief says to mention",
       "Leaves out something the brief says to show",
       "Shows the wrong product or version",
-      "Longer or shorter than the brief asks",
+      TOO_SHORT,
+      TOO_LATE,
+      WRONG_LENGTH,
     ],
   ],
   [
@@ -79,6 +85,11 @@ export const DECLINE_REASONS = [
     ["Product is hard to see (too dark or blurry)", "Speech is hard to hear over noise or music", "Reposted or copied from someone else"],
   ],
 ];
+/** The reasons that make sense for this gig: only what it asks for can be missing. */
+export function declineReasons(c) {
+  const skip = new Set([!c.advert && TOO_SHORT, c.advertStart !== "start" && TOO_LATE, (c.advert || !c.length) && WRONG_LENGTH]);
+  return DECLINE_REASONS.map(([group, reasons]) => [group, reasons.filter((r) => !skip.has(r))]);
+}
 /** Picked when none of the reasons fit. It needs a written note. */
 export const OTHER_REASON = "Something else";
 export const NOTE_MIN = 15;

@@ -4,9 +4,10 @@ import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
 import { compact, shortDate } from "../lib/format";
 import { campaignPlatforms, postFromLink, recentPosts } from "../lib/social";
 import { PlatformMark } from "../components/SocialIcons";
+import { BriefChanged } from "../components/BriefChanged";
 import { useMe, useStore } from "../context/StoreContext";
 
-export function SubmitVideo({ campaign, className = "card", badge = null, art = null, go = null }) {
+export function SubmitVideo({ campaign, className = "card", badge = null, art = null, go = null, change = null }) {
   const { db, submitVideo, toast } = useStore();
   const me = useMe();
   const business = db.businesses.find((b) => b.id === campaign.businessId)?.name || "the business";
@@ -76,6 +77,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
     <div className={className}>
       {badge}
       {!go && <h3>Submit a video</h3>}
+      <BriefChanged change={change} />
       <ol className="small mute steps-list">
         <li>
           {"Post your video on "}

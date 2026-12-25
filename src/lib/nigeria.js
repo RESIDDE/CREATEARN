@@ -89,20 +89,14 @@ export function detectState() {
   });
 }
 
-/** Video lengths a business can ask for. `best` marks the one that usually performs well on both apps. */
-export const LENGTHS = [
-  { key: "under15", label: "Under 15s", note: "Most people watch to the end and replay, but there's little time to show the product." },
-  { key: "15-30", label: "15–30s", best: true, note: "Short enough that most viewers finish it, long enough to show the product and the shop." },
-  { key: "30-60", label: "30–60s", note: "Good for demos, recipes and before-and-after. Needs a strong first 3 seconds." },
-  { key: "60-90", label: "60–90s", note: "For stories and reviews. Fewer viewers finish, so it has to stay interesting." },
+/** Video lengths older gigs asked for. New ones ask for an advert length instead (advert.js). */
+const LENGTHS = [
+  { key: "under15", label: "Under 15s" },
+  { key: "15-30", label: "15–30s" },
+  { key: "30-60", label: "30–60s" },
+  { key: "60-90", label: "60–90s" },
 ];
 export const lengthOf = (k) => LENGTHS.find((l) => l.key === k);
-
-/** Why the recommended length wins, worded for the platforms the campaign uses. */
-export function lengthAdvice(platforms = []) {
-  const apps = platforms.length === 1 ? (platforms[0] === "Instagram" ? "Instagram Reels" : "TikTok") : "TikTok and Instagram Reels";
-  return `${apps} ${platforms.length === 1 ? "pushes" : "push"} videos that people watch to the end, rewatch and share. 15–30 seconds usually gets the highest share of full watches while still leaving time for your product, so it's the safest pick for views.`;
-}
 
 /**
  * Whether a gig is open to this creator: the business picks the states, and none picked means

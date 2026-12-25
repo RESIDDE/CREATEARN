@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PlatformMark } from "../components/SocialIcons";
-import { DECLINE_REASONS, NOTE_MIN, OTHER_REASON, countEnds, declineProblem, declineText, timeLeft } from "../lib/approvals";
+import { declineReasons, NOTE_MIN, OTHER_REASON, countEnds, declineProblem, declineText, timeLeft } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
@@ -86,7 +86,7 @@ function QueueItem({ s }) {
               ? "You changed the brief close to when this video was sent, so our team makes the final decision. They'll see your reasons and both versions of the brief."
               : "The creator gets these by email, so they can fix it next time."}
           </span>
-          {DECLINE_REASONS.map(([group, reasons]) => (
+          {declineReasons(c).map(([group, reasons]) => (
             <fieldset className="bz-why" key={group}>
               <legend>{group}</legend>
               <div className="row chips-row">

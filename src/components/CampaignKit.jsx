@@ -1,6 +1,7 @@
 import { PlatformMark } from "./SocialIcons";
 import { campaignPlatforms } from "../lib/social";
 import { lengthOf, placesOf } from "../lib/nigeria";
+import { advertOf, advertStartOf, lengthRow } from "../lib/advert";
 
 /** Everything a campaign asks of creators beyond the brief: tags, hashtags, collab, and the brand kit. */
 export function campaignRules(c) {
@@ -88,7 +89,7 @@ export function KitFiles({ c }) {
 /** What a campaign says about itself, as [label, value] rows. */
 const detailRows = (c) =>
   [
-    lengthOf(c.length) && ["Video length", lengthOf(c.length).label],
+    lengthRow(c),
     c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
     c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
     ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
@@ -197,7 +198,23 @@ export function CampaignRules({ c }) {
       <li>
         Use {tags.length > 1 ? "these hashtags" : "the hashtag"}: {tags.map((t) => <b key={t}>{t} </b>)}
       </li>
-      {lengthOf(c.length) && (
+      {advertOf(c) && (
+        <li>
+          {/* one span: the list lays its children out in a row */}
+          <span>
+            {c.advert === "all" ? "Make " : "Show the product for "}
+            <b>{advertOf(c).label.toLowerCase()}</b>
+            {c.advert === "all" && " about the product"}
+            {advertStartOf(c)?.key === "start" && (
+              <>
+                , starting in the <b>first 10 seconds</b>
+              </>
+            )}
+            . Your video can be any length.
+          </span>
+        </li>
+      )}
+      {!advertOf(c) && lengthOf(c.length) && (
         <li>
           Keep it <b>{lengthOf(c.length).label}</b> long
         </li>

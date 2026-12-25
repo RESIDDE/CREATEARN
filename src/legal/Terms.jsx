@@ -9,7 +9,7 @@ import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
  * be linked from sign-up forms and given to TikTok and Meta as the app's terms URL.
  * Company details live in ./shared.jsx.
  */
-const LAST_UPDATED = "Dec 13, 2026";
+const LAST_UPDATED = "Dec 25, 2026";
 
 const SECTIONS = [
   ["about", "About these terms"],
@@ -89,6 +89,10 @@ export function Terms({ go }) {
             The business decides whether your video follows the brief, within {APPROVAL_HOURS} hours. If it doesn't decide
             in time, Createarn decides. If the business declines a video, we show you the reason. If you think that is
             unfair, you can ask us to review it once, within 7 days. We may approve the video, and our decision is final.
+          </li>
+          <li>
+            If the brief of a live gig changed after you submitted your video, or in the 24 hours before, the business can
+            approve the video but can't decline it. If it wants to, Createarn decides instead, and our decision is final.
           </li>
           <li>
             Keep the video public and posted while the gig is running and for at least {COUNT_DAYS} days after you submit it.
@@ -181,6 +185,11 @@ export function Terms({ go }) {
             You have {APPROVAL_HOURS} hours to approve or decline each video. You may decline one only for a real reason, such
             as not following the brief, and you must give that reason. If you don't decide in time, Createarn decides for you.
             If a creator asks us to review a video you declined, we may approve it if it follows your brief.
+          </li>
+          <li>
+            You can change the brief of a live campaign. If a video was submitted before the change, or within 24 hours after
+            it, you can approve the video, but if you want to decline it, Createarn decides instead. We keep a record of your
+            edits to help us decide fairly.
           </li>
           <li>
             Once a video is approved, we set aside money from your budget as its views grow. It is paid {COUNT_DAYS} days

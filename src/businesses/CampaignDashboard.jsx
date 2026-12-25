@@ -13,7 +13,8 @@ import { StatCard } from "../creators/StatCard";
 import { CampaignPoints, KitFiles, KitRows, briefRows } from "../components/CampaignKit";
 import { Drop } from "../components/Drop";
 import { compact, naira, shortDate } from "../lib/format";
-import { lengthOf, placesOf } from "../lib/nigeria";
+import { placesOf } from "../lib/nigeria";
+import { lengthChip } from "../lib/advert";
 import { campaignPlatforms } from "../lib/social";
 import { awaitingApproval } from "../lib/approvals";
 import { isNoLimit, splitBudget, videoLimit } from "../lib/payouts";
@@ -154,7 +155,7 @@ export function CampaignDashboard({ go, params }) {
             />
           </Drop>
         )}
-        <Drop title="Your brief" sub={[c.hashtag, lengthOf(c.length)?.label, placesOf(c)?.join(", ") || "All of Nigeria"].filter(Boolean).join(" · ")}>
+        <Drop title="Your brief" sub={[c.hashtag, lengthChip(c), placesOf(c)?.join(", ") || "All of Nigeria"].filter(Boolean).join(" · ")}>
           <div className="cp-brief">
             <div>
               <p className="gd-brief">{c.brief}</p>

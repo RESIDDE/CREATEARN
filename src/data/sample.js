@@ -36,7 +36,8 @@ const priceList = (id, lines) => ({
 const KITS = {
   c1: {
     adRights: true,
-    length: "30-60",
+    advert: "20",
+    advertStart: "start",
     points: ["Show the price tag on the windscreen", "Open the boot and show the space", "Say “Redline Autos, Wuse 2” at the end"],
     tagHandles: { TikTok: "@redlineautos", Instagram: "@redlineautos" },
     address: "Plot 12, Aminu Kano Crescent, Wuse 2, Abuja",
@@ -45,7 +46,8 @@ const KITS = {
     assets: [logo("c1", "R", "#c8102e"), cover("c1", "c1-suv", "Lexus RX 350 at the showroom"), priceList("c1", ["Redline Autos – price list", "2021 Lexus RX 350: ₦62,500,000", "2019 Lexus RX 350: ₦48,000,000", "Registration and plates: included"])],
   },
   c2: {
-    length: "30-60",
+    advert: "20",
+    advertStart: "start",
     points: ["Compare three SUVs side by side", "Mention each price", "End at the Redline sign"],
     tagHandles: { TikTok: "@redlineautos" },
     address: "Plot 12, Aminu Kano Crescent, Wuse 2, Abuja",
@@ -54,7 +56,8 @@ const KITS = {
     assets: [logo("c2", "R", "#c8102e"), priceList("c2", ["Redline Autos – SUVs under ₦30m", "2016 Toyota RAV4: ₦19,500,000", "2017 Honda CR-V: ₦23,000,000", "2015 Lexus GX 460: ₦29,000,000"])],
   },
   c3: {
-    length: "30-60",
+    advert: "20",
+    advertStart: "start",
     points: ["Drive around Jabi Lake", "Show the dashboard and the back seat", "End with “Cedar Motors, Jabi”"],
     tagHandles: { TikTok: "@cedarmotors", Instagram: "@cedarmotors.ng" },
     address: "Jabi Lake Mall car park, Jabi, Abuja",
@@ -63,7 +66,8 @@ const KITS = {
     assets: [logo("c3", "C", "#0f5132"), cover("c3", "c3-sedan", "2020 Toyota Camry on the road")],
   },
   c4: {
-    length: "15-30",
+    advert: "10",
+    advertStart: "start",
     points: ["Show the full jollof combo before the first bite", "Say the price: ₦3,500", "Mention “Mama Put Kitchen, Garki”"],
     tagHandles: { TikTok: "@mamaputkitchen" },
     address: "Shop 7, Garki Area 11 Market, Abuja",
@@ -72,7 +76,8 @@ const KITS = {
     assets: [logo("c4", "M", "#e85d04"), cover("c4", "c4-jollof", "Friday jollof combo"), priceList("c4", ["Mama Put Kitchen – Friday menu", "Jollof combo (rice, chicken, plantain): ₦3,500", "Jollof and turkey: ₦4,500", "Zobo (50cl): ₦700"])],
   },
   c5: {
-    length: "30-60",
+    advert: "20",
+    advertStart: "start",
     points: ["Show the before and the after", "Tag the stylist by name", "Say “Glow Lab Studio, Lekki”"],
     tagHandles: { Instagram: "@glowlab.studio" },
     collab: true,
@@ -83,7 +88,8 @@ const KITS = {
   },
   c6: {
     adRights: true,
-    length: "15-30",
+    advert: "10",
+    advertStart: "start",
     points: ["Try on two pieces from the new collection", "Say the price of one piece", "Show the shop sign at the end"],
     tagHandles: { Instagram: "@ankarahouse" },
     collab: true,
@@ -93,7 +99,8 @@ const KITS = {
     assets: [logo("c6", "A", "#6f42c1"), cover("c6", "c6-ankara", "New-season Ankara look")],
   },
   c7: {
-    length: "15-30",
+    advert: "10",
+    advertStart: "start",
     points: ["Unbox on camera, no cuts before the phone is on", "Give one honest first impression", "Say “Gadget Corner, Ikeja”"],
     tagHandles: { TikTok: "@gadgetcorner" },
     address: "Computer Village, 5 Otigba Street, Ikeja, Lagos",

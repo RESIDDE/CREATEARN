@@ -47,7 +47,7 @@ export const CHECKS = [
 ];
 
 export const BUSINESS_POINTS = [
-  ["Your brief, your rules", "Say what to film, how long, which hashtags, and that every video tags you."],
+  ["Your brief, your rules", "Say what to film, how long your product should show, which hashtags to use, and that every video tags you."],
   ["Fund in minutes", "Fund your wallet with Paystack, then move money into any campaign."],
   ["One dashboard", "Every creator, video, view and like for the campaign in one place."],
   ["Only real views", "Videos that fail our checks are never paid from your budget."],
@@ -86,8 +86,23 @@ export const FAQ = [
           `Once it's approved, we count its views until ${COUNT_DAYS} days after you sent it, then pay you for the real ones. If the business says no, you see the reason. If you think it's unfair, tap "Ask for a review" and our team will watch the video. If it follows the brief, you get paid.`,
         ],
       ],
-      ["Can a business use my video in its ads?", ["Only if you say yes. Some gigs ask when you submit, and you can say no without affecting your pay."]],
-      ["What is a verified view?", ["A view from a real person in Nigeria that passes our fake-view checks. Views from outside Nigeria and bought views don't count, so they aren't paid."]],
+      [
+        "How long should my video be?",
+        [
+          "Any length you like. What the gig sets is the advert length: how long the product must be in your video, such as at least 10 seconds. Some gigs also want it to appear in the first 10 seconds, and a few want the whole video to be about the product.",
+          "You'll find it under \"What to film\" on the gig.",
+        ],
+      ],
+      [
+        "What if the business changes the brief after I've filmed?",
+        [
+          `You're protected. If the brief changed after you sent your video, or in the ${APPROVAL_HOURS} hours before, the business can still approve it but can't decline it on its own. Our team decides instead, and can see what the brief said before.`,
+          "For 7 days after a change, the gig shows a note saying what's different. Check it before you film and again before you submit.",
+        ],
+      ],
+      ["Can a business use my video in its ads?", ["Only if you say yes. If a business wants this, the gig says so under \"What to film\", and you choose when you submit. There's no extra pay for saying yes, and saying no doesn't affect your earnings."]],
+      ["What is a verified view?", ["A view from a real person in Nigeria that passes our fake-view checks. Views from outside Nigeria and bought views aren't paid."]],
+      ["What if some of my viewers are outside Nigeria?", ["That's fine. You see the countries your viewers are in, biggest first, once TikTok shares them. Only the views from Nigeria are paid. Having viewers elsewhere doesn't lower your score unless something else looks wrong too."]],
       [
         `Is there a limit to how much I can earn on one gig?`,
         [
@@ -164,7 +179,7 @@ export const FAQ = [
           ],
         ],
       ],
-      ["When can I withdraw my money?", [`${COUNT_DAYS} days after you submit your video. We count its views for the whole ${COUNT_DAYS} days, remove fake ones and pay you for the rest. You can withdraw to any Nigerian bank account straight away. If our checks need a person to look, it can take a little longer.`]],
+      ["When can I withdraw my money?", [`${COUNT_DAYS} days after you submit your video. We count its views for the whole ${COUNT_DAYS} days, remove fake ones and pay you for the rest. You can withdraw to any Nigerian bank account straight away. If our checks need a person to look, or you've earned a lot on a "No limit" gig, our team checks it first, so it can take a little longer.`]],
     ],
   },
   {
@@ -194,10 +209,46 @@ export const FAQ = [
     items: [
       ["What does it cost?", [`You choose your budget, from ${naira(MIN_FUNDING)}. Our fee is ${DEFAULT_FEE}% of it, and the rest pays creators. From ${naira(EXAMPLE_BUDGET)}, ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).fee)} is our fee and ${naira(splitBudget(EXAMPLE_BUDGET, DEFAULT_FEE).creators)} goes to creators. There's no subscription.`, `The creators' share is spent only on views that pass our checks, about ${Math.round(viewsFor(EXAMPLE_BUDGET, { rate: EXAMPLE_RATE, fee: DEFAULT_FEE }) / 1000)}K verified views for every ${naira(EXAMPLE_BUDGET)}. You see the fee and the estimate before you pay.`]],
       ["Do I approve videos before they earn?", [`Yes. You get ${APPROVAL_HOURS} hours to watch each video and approve or decline it, and we remind you before time runs out. If you don't decide in time, our team does. A creator can also ask our team to look again at a video you declined. Nothing is paid until the video is approved and its views pass our checks.`]],
-      ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign, and you'll see who said yes beside each video."]],
+      [
+        "What is advert length, and which should I pick?",
+        [
+          "It's how long your product must be in the video. The video itself can be any length, so creators can fit your product into what their followers already enjoy.",
+          [
+            "At least 5 seconds: a quick mention that feels natural. There's only time for one message.",
+            "At least 10 seconds: enough to show your product and say why it's good. We recommend this one.",
+            "At least 20 seconds: time for a proper demo or review, but it has to stay interesting.",
+            "The whole video: your product gets all the attention, but it may not gain traction. People often scroll past a video that's all advert, and some creators may skip the gig.",
+          ],
+          "You can also ask for your product to appear in the first 10 seconds, before people scroll away. You check both when you watch the video, before you approve it.",
+        ],
+      ],
+      [
+        "Can I edit a campaign after it's live?",
+        [
+          "Yes. You can change the brief, advert length, hashtags and files at any time. Some things are limited, because creators may already be filming:",
+          [
+            "You can raise the pay rate, but not lower it.",
+            "You can switch to \"No limit\", but not back again.",
+            "The apps creators post on can't change.",
+          ],
+          `If a video was sent before you changed the brief, or within ${APPROVAL_HOURS} hours after, you can still approve it. If you want to decline it, our team decides.`,
+          "We keep a history of your edits, which only you and our team can see. For 7 days after you change the brief, creators see a short note of what's different.",
+        ],
+      ],
+      ["Can I decline a video?", ["Yes, if it doesn't follow your brief or has a real problem, such as wrong details about your product. You pick a reason and the creator sees it. A low view count isn't a reason to decline, because you only pay for the views a video gets."]],
+      ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign. Creators see it on the gig and choose when they submit, and you'll see who said yes beside each video."]],
       ["Do I get views I don't pay for?", ["Yes, when you share the budget out. Each creator can earn at most a set share of it. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
-      ["Can one creator use up my whole budget?", [`Only if you choose "No limit". Normally no creator can earn more than ${DEFAULT_CAP}% of your campaign, so your budget reaches different audiences. No limit is more attractive to bigger creators, but the money can go to just one or two videos.`]],
-      ["Can I pause or stop a campaign?", ["Yes. Pause it at any time and the money stays in the campaign until you resume. To close a campaign for good and get the unspent budget back in your wallet, contact us."]],
+      [
+        "Should I share the money out or choose no limit?",
+        [
+          "You choose when you create the campaign:",
+          [
+            `Share it out: each creator can earn up to ${DEFAULT_CAP}% of the money for creators. More creators get paid, so you get more videos and reach different audiences. Bigger creators may skip it, because their pay stops at the limit. We recommend this one.`,
+            "No limit: one great video can earn everything. It's more attractive to bigger creators, but the money can run out quickly and may go to just one or two videos.",
+          ],
+        ],
+      ],
+      ["Can I pause or stop a campaign?", [`Yes, you can pause at any time. Creators can't send new videos until you resume. Videos you've already approved keep earning until ${COUNT_DAYS} days after they were sent in, so your budget can still go down. Videos waiting for you still need an answer.`, "The rest of your money stays in the campaign. To close it for good and get the unspent budget back in your wallet, contact us."]],
     ],
   },
 ];

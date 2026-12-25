@@ -2527,3 +2527,40 @@ html:root .cd-pc .sv-link .btn:disabled {
   line-height: 1.45;
   color: var(--cd-dim);
 }
+
+/* The brief changed lately: shown on the gig page and where creators submit. */
+.bc {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ffffff0a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bc b {
+  font-weight: 600;
+}
+.bc ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bc li {
+  overflow-wrap: anywhere;
+}
+.bc s {
+  color: var(--mute);
+}
+
+/* The business would like to use videos in its ads. */
+.gd-ads {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gd-ads b {
+  font-weight: 600;
+}
+.sv-modal .bc {
+  margin-top: 14px;
+}

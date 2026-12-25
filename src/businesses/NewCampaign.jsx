@@ -14,7 +14,8 @@ import { CreatorHead } from "../creators/GigBoard";
 import { CampaignFront } from "./CampaignCard";
 import { StatePicker } from "../components/StatePicker";
 import { CategoryPicker } from "../components/CategoryPicker";
-import { LENGTHS, lengthAdvice } from "../lib/nigeria";
+import { lengthOf } from "../lib/nigeria";
+import { ADVERTS, ADVERT_STARTS, DEFAULT_ADVERT, advertOf } from "../lib/advert";
 import "../creators/dash.css";
 import "./biz.css";
 
@@ -26,6 +27,23 @@ const asHandle = (s) => {
   const t = s.trim().replace(/^@+/, "").replace(/[^\w.]/g, "");
   return t ? "@" + t : "";
 };
+
+/** One choice from a few, each with a line about it. */
+function Picks({ options, value, label, onPick }) {
+  return (
+    <div className="bz-lens" role="radiogroup" aria-labelledby={label}>
+      {options.map((o) => (
+        <button type="button" role="radio" key={o.key} aria-checked={value === o.key} className={"bz-len" + (value === o.key ? " on" : "")} onClick={() => onPick(o.key)}>
+          <b>
+            {o.label}
+            {o.best && <i className="bz-best">Recommended</i>}
+          </b>
+          <small>{o.note}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** One titled group of fields. */
 function Group({ n, title, sub, children }) {
@@ -72,7 +90,9 @@ export function NewCampaign({ go, params = {}, edit = false }) {
           links: old.links || [],
           whatsapp: old.whatsapp || "",
           states: old.states || [],
-          length: old.length || "15-30",
+          length: old.length || "",
+          advert: old.advert || (old.length ? "" : DEFAULT_ADVERT.advert),
+          advertStart: old.advertStart || (old.length ? "" : DEFAULT_ADVERT.advertStart),
           endDate: old.endDate || "",
           budget: old.funded,
           rate: old.rate,
@@ -93,7 +113,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
     links: [],
     whatsapp: "",
     states: [],
-    length: "15-30",
+    ...DEFAULT_ADVERT,
     endDate: "",
     budget: 5e5,
     rate: clampRate(DEFAULT),
@@ -107,6 +127,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
   const money = edit && !old?.funded ? 0 : forCreators; // a draft's budget isn't known yet
   const SHARE = old && !isNoLimit(old) ? old.capPct : CAP;
   const reach = reachFor(RATE);
+  const picked = advertOf(f); // the advert length, with what it does for the business
   const [created, setCreated] = useState(null);
   const [err, setErr] = useState("");
   if (edit && !old)
@@ -154,6 +175,8 @@ export function NewCampaign({ go, params = {}, edit = false }) {
       tagHandles: Object.fromEntries(f.platforms.map((p) => [p, asHandle(f.tagHandles[p])])),
       materials: kit.length ? kit.join(", ").replace(/^./, (s) => s.toUpperCase()) : "",
       endDate: f.endDate || null,
+      length: f.advert ? null : f.length, // an advert length replaces an older gig's video length
+      advertStart: f.advert && f.advert !== "all" ? f.advertStart : null,
       rate: RATE,
     };
     if (edit) {
@@ -222,29 +245,37 @@ export function NewCampaign({ go, params = {}, edit = false }) {
             <small className="mute">Press Enter after each one. Creators see them as a checklist.</small>
           </div>
           <div className="field">
-            <span id="bz-len">Video length</span>
-            <div className="bz-lens" role="radiogroup" aria-labelledby="bz-len">
-              {LENGTHS.map((l) => (
-                <button
-                  type="button"
-                  role="radio"
-                  key={l.key}
-                  aria-checked={f.length === l.key}
-                  className={"bz-len" + (f.length === l.key ? " on" : "")}
-                  onClick={() => put("length", l.key)}
-                >
-                  <b>
-                    {l.label}
-                    {l.best && <i className="bz-best">Recommended</i>}
-                  </b>
-                  <small>{l.note}</small>
-                </button>
-              ))}
-            </div>
-            <p className="bz-advice">
-              <b>Why 15–30s?</b> {lengthAdvice(f.platforms)}
-            </p>
+            <span id="bz-len">Advert length</span>
+            <small className="mute">How long should your product be in the video? The video itself can be any length, so creators can fit it into what their followers already enjoy.</small>
+            {f.length && !f.advert && (
+              <p className="bz-advice">
+                This gig asks for a <b>{lengthOf(f.length)?.label}</b> video. It stays that way unless you pick an advert length.
+              </p>
+            )}
+            <Picks options={ADVERTS} value={f.advert} label="bz-len" onPick={(advert) => setF({ ...f, advert, advertStart: f.advertStart || DEFAULT_ADVERT.advertStart })} />
+            {picked && (
+              <div className={"bz-advert-note" + (picked.risky ? " warn" : "")} aria-live="polite">
+                <p>
+                  <b>Good for you:</b> {picked.good}
+                </p>
+                <p>
+                  <b>Keep in mind:</b> {picked.mind}
+                </p>
+                {picked.risky && (
+                  <button type="button" className="bz-amt" onClick={() => setF({ ...f, ...DEFAULT_ADVERT })}>
+                    Use at least 10 seconds instead
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+          {f.advert && f.advert !== "all" && (
+            <div className="field">
+              <span id="bz-start">Where should it appear?</span>
+              <Picks options={ADVERT_STARTS} value={f.advertStart} label="bz-start" onPick={(v) => put("advertStart", v)} />
+              <small className="mute">You check this when you watch the video, before you approve it.</small>
+            </div>
+          )}
         </Group>
 
         <Group n="2" title="Where it's posted" sub="Platforms, your handles and hashtags">
@@ -489,7 +520,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
         )}
         {live && (
           <p className="cd-dim">
-            We keep what the gig said before each edit. Only you and Createarn can see it. If a video is sent within 24 hours of a change to the brief, you can still approve it, but our team decides if you want to decline it.
+            We keep what the gig said before each edit. Only you and Createarn can see it. For 7 days after you change the brief, creators see a short note of what's different. If a video is sent within 24 hours of a change to the brief, you can still approve it, but our team decides if you want to decline it.
           </p>
         )}
         <div className="cd-btns">

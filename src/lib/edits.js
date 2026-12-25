@@ -1,11 +1,12 @@
 import { DAY } from "./format";
 import { lengthOf } from "./nigeria";
+import { ADVERTS, ADVERT_STARTS } from "./advert";
 import { categoryLabel } from "./categories";
 
 /**
  * Edit history (the database writes it: migration edit_history). Each edit is
  * { kind, refId, businessId, at, by, live, brief, changes: { field: { from, to } } }.
- * Only the business and the team are ever sent any.
+ * Only the business and the team are ever sent any. Creators get a short summary (BriefChanged).
  */
 export const editsFor = (db, kind, id) => (db.edits || []).filter((e) => e.kind === kind && e.refId === id).sort((a, b) => b.at - a.at);
 
@@ -36,7 +37,7 @@ export const editTime = (at) => new Date(at).toLocaleString("en-NG", { day: "num
 
 const LABELS = {
   title: "Title", brief: "Brief", points: "Must say or show", hashtag: "Main hashtag", hashtags: "Hashtags", tagHandles: "Accounts to tag",
-  collab: "Instagram Collab", length: "Video length", assets: "Files", address: "Address", links: "Links", whatsapp: "WhatsApp",
+  collab: "Instagram Collab", advert: "Advert length", advertStart: "Where it appears", length: "Video length", assets: "Files", address: "Address", links: "Links", whatsapp: "WhatsApp",
   states: "For creators in", endDate: "Runs until", platforms: "Apps", category: "Category", rate: "Pay per 1,000 views", adRights: "Use in ads",
   fee: "Service fee", capPct: "Max per creator", videoPct: "Max per video", maxPerVideo: "Fixed max per video", name: "Name", area: "Area", email: "Email", phone: "Phone",
 };
@@ -51,6 +52,8 @@ function show(k, v) {
   if (k === "assets") return v.map((f) => [FILES[f.kind] || "File", f.name].filter(Boolean).join(": ")).join("\n");
   if (k === "points") return v.map((p, i) => `${i + 1}. ${p}`).join("\n");
   if (k === "tagHandles") return Object.entries(v).filter(([, h]) => h).map(([p, h]) => `${p}: ${h}`).join("\n") || "Nothing";
+  if (k === "advert") return ADVERTS.find((a) => a.key === v)?.label || String(v);
+  if (k === "advertStart") return ADVERT_STARTS.find((a) => a.key === v)?.label || String(v);
   if (k === "length") return lengthOf(v)?.label || String(v);
   if (k === "category") return categoryLabel(v);
   if (k === "rate" || k === "maxPerVideo") return naira(v);
@@ -59,6 +62,8 @@ function show(k, v) {
   if (Array.isArray(v)) return v.join(k === "links" ? "\n" : ", ");
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
+
+export const fieldLabel = (k) => LABELS[k] || k;
 
 /** An edit's changes as [label, before, after], in the order of LABELS. */
 export function editRows(e) {

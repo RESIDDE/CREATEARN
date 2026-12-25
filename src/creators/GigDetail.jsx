@@ -1,4 +1,5 @@
-import { gigIsFor, lengthOf } from "../lib/nigeria";
+import { gigIsFor } from "../lib/nigeria";
+import { lengthChip } from "../lib/advert";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { useState } from "react";
 import { EmptyState } from "../components/EmptyState";
@@ -12,6 +13,7 @@ import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, SaveGig, gigFace } from "./GigBoard";
 import { PlatformMark } from "../components/SocialIcons";
 import { campaignPlatforms, onLiveApp } from "../lib/social";
+import { BriefChanged, useBriefChanges } from "../components/BriefChanged";
 import { Drop } from "../components/Drop";
 import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
@@ -22,6 +24,7 @@ export function GigDetail({ go, params }) {
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const c = db.campaigns.find((x) => x.id === params.id);
+  const change = useBriefChanges(c);
   if (!c || db.businesses.find((x) => x.id === c.businessId)?.suspended)
     return (
       <EmptyState
@@ -69,7 +72,7 @@ export function GigDetail({ go, params }) {
             <PlatformMark platforms={campaignPlatforms(c)} className="cd-chip plat" size={16} />
             <span className="cd-chip ok">{rateBoth(c.rate)} per 1,000 views</span>
             <span className="cd-chip">{categoryLabel(categoryOf(c, db))}</span>
-            {lengthOf(c.length) && <span className="cd-chip">{lengthOf(c.length).label} video</span>}
+            {lengthChip(c) && <span className="cd-chip">{lengthChip(c)}</span>}
             {c.editedAt && c.funded > 0 && <span className="cd-chip">Brief updated {shortDate(c.editedAt)}</span>}
             <button className="cd-chip mono cd-copy" onClick={copy} aria-label={`Copy hashtag ${c.hashtag}`}>
               {c.hashtag} · {copied ? "Copied" : "Copy"}
@@ -92,7 +95,7 @@ export function GigDetail({ go, params }) {
             <div>
               <small>{noLimit ? "You can still earn up to" : "Your share"}</small>
               <b>{naira(noLimit ? canEarn : cap)}</b>
-              <small>{earned > 0 ? noLimit ? `You've earned ${naira(earned)} so far.` : `You've earned ${naira(earned)}. ${naira(canEarn)} to go.` : noLimit ? "All the money left. No limit per creator." : `${c.capPct}% of the total. The most you can earn here.`}</small>
+              <small>{earned > 0 ? noLimit ? `You've earned ${naira(earned)} so far.` : `You've earned ${naira(earned)}. ${naira(canEarn)} to go.` : noLimit ? "All the money left. No limit per creator." : `${b?.name || "The business"} set a limit of ${c.capPct}% per creator.`}</small>
             </div>
             <span className="gd-earn-bar" aria-hidden="true">
               <i style={{ width: `${100 - m.usedPct}%` }} />
@@ -118,9 +121,15 @@ export function GigDetail({ go, params }) {
         <div className="gd-main">
           <section className="gd-sec" aria-labelledby="gd-film">
             <h2 id="gd-film">What to film</h2>
+            <BriefChanged change={change} />
             <p className="gd-brief">{c.brief}</p>
             <CampaignPoints c={c} />
             <CampaignRules c={c} />
+            {c.adRights && (
+              <p className="gd-ads">
+                <b>Use in ads:</b> {b?.name || "The business"} may ask to use your video in its ads. It's your choice when you submit, and saying no doesn't affect your pay.
+              </p>
+            )}
             <button className="gd-copy" onClick={copy} aria-label={`Copy caption tags: ${caption}`}>
               <code>{caption}</code>
               <span>{copied ? "Copied" : "Copy caption"}</span>
@@ -158,7 +167,6 @@ export function GigDetail({ go, params }) {
                 {b?.name || "The business"} has {APPROVAL_HOURS} hours to approve your video. If they don't answer in time, our team decides.
               </li>
               <li>You keep 100% of this rate. Createarn's fee comes from the business.</li>
-              {c.adRights && <li>They'd like to use approved videos in their ads. You choose yes or no when you submit.</li>}
               <li>We count your views for {COUNT_DAYS} days after you submit, then pay you. You can withdraw straight away.</li>
               <li>Bought views get flagged and are never paid.</li>
             </ul>
@@ -219,7 +227,7 @@ export function GigDetail({ go, params }) {
       </div>
       {submitting && (
         <Modal title="Submit your video" onClose={() => setSubmitting(false)}>
-          <SubmitVideo campaign={c} className="sv-modal" go={go} />
+          <SubmitVideo campaign={c} change={change} className="sv-modal" go={go} />
         </Modal>
       )}
       {mine.length > 0 && (
