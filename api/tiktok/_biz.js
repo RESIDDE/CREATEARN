@@ -110,6 +110,16 @@ export async function tokenFor(sb, openId) {
   return t.token;
 }
 
+/**
+ * Remember how many followers TikTok says an account has, for gigs that need a minimum. Does nothing
+ * when the account isn't linked to a creator. Never stops the caller: without it only those gigs are closed.
+ */
+export async function saveFollowers(sb, openId, followers) {
+  if (!openId || !Number.isFinite(followers)) return;
+  const { error } = await sb.from("tiktok_links").update({ followers, followers_at: new Date().toISOString() }).eq("open_id", openId);
+  if (error) console.error("Saving the follower count failed", error);
+}
+
 /* ---------- reading the creator's account ---------- */
 
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);

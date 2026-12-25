@@ -16,6 +16,7 @@ import { StatePicker } from "../components/StatePicker";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { lengthOf } from "../lib/nigeria";
 import { ADVERTS, ADVERT_STARTS, DEFAULT_ADVERT, advertOf } from "../lib/advert";
+import { FOLLOWERS, VIDEO_LIMITS, canChangeFollowers, canChangeVideos } from "../lib/joining";
 import "../creators/dash.css";
 import "./biz.css";
 
@@ -29,11 +30,11 @@ const asHandle = (s) => {
 };
 
 /** One choice from a few, each with a line about it. */
-function Picks({ options, value, label, onPick }) {
+function Picks({ options, value, label, onPick, off }) {
   return (
     <div className="bz-lens" role="radiogroup" aria-labelledby={label}>
       {options.map((o) => (
-        <button type="button" role="radio" key={o.key} aria-checked={value === o.key} className={"bz-len" + (value === o.key ? " on" : "")} onClick={() => onPick(o.key)}>
+        <button type="button" role="radio" key={o.key} disabled={!!off?.(o.key)} aria-checked={value === o.key} className={"bz-len" + (value === o.key ? " on" : "")} onClick={() => onPick(o.key)}>
           <b>
             {o.label}
             {o.best && <i className="bz-best">Recommended</i>}
@@ -97,6 +98,8 @@ export function NewCampaign({ go, params = {}, edit = false }) {
           budget: old.funded,
           rate: old.rate,
           noLimit: isNoLimit(old),
+          minFollowers: old.minFollowers || 0,
+          maxVideos: old.maxVideos || 0,
           adRights: !!old.adRights,
         }
       : {
@@ -119,6 +122,8 @@ export function NewCampaign({ go, params = {}, edit = false }) {
     rate: clampRate(DEFAULT),
     noLimit: false, // share it out: each creator can earn up to the usual cap
     adRights: false,
+    minFollowers: 0, // anyone can join
+    maxVideos: 0, // as many videos as they like
   },
   );
   const RATE = clampRate(f.rate);
@@ -128,6 +133,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
   const SHARE = old && !isNoLimit(old) ? old.capPct : CAP;
   const reach = reachFor(RATE);
   const picked = advertOf(f); // the advert length, with what it does for the business
+  const who = FOLLOWERS.find((o) => o.key === f.minFollowers);
   const [created, setCreated] = useState(null);
   const [err, setErr] = useState("");
   if (edit && !old)
@@ -178,6 +184,8 @@ export function NewCampaign({ go, params = {}, edit = false }) {
       length: f.advert ? null : f.length, // an advert length replaces an older gig's video length
       advertStart: f.advert && f.advert !== "all" ? f.advertStart : null,
       rate: RATE,
+      minFollowers: f.minFollowers || null,
+      maxVideos: f.maxVideos || null,
     };
     if (edit) {
       try {
@@ -395,7 +403,30 @@ export function NewCampaign({ go, params = {}, edit = false }) {
           </div>
         </Group>
 
-        <Group n="4" title="Audience and timing" sub="Optional">
+        <Group n="4" title="Who can join, and when" sub="Optional">
+          <div className="field">
+            <span id="bz-who">Who can join this gig?</span>
+            <small className="mute">We read each creator's followers from TikTok, so nobody can type in their own.</small>
+            <Picks options={FOLLOWERS} value={f.minFollowers} label="bz-who" onPick={(v) => put("minFollowers", v)} off={(v) => live && !canChangeFollowers(old, v)} />
+            {who && (
+              <div className={"bz-advert-note" + (who.risky ? " warn" : "")} aria-live="polite">
+                <p>
+                  <b>Good for you:</b> {who.good}
+                </p>
+                <p>
+                  <b>Keep in mind:</b> {who.mind}
+                </p>
+              </div>
+            )}
+            {live && <small className="mute">You can lower this, but not raise it: creators may already be filming.</small>}
+          </div>
+          <div className="field">
+            <span id="bz-max">How many videos can each creator send?</span>
+            <Picks options={VIDEO_LIMITS} value={f.maxVideos} label="bz-max" onPick={(v) => put("maxVideos", v)} off={(v) => live && !canChangeVideos(old, v)} />
+            <small className="mute">
+              A limit means fewer videos for you to check. Videos you decline count too.{live ? " You can allow more, but not fewer: creators may already be filming." : ""}
+            </small>
+          </div>
           <div className="field">
             <span>Which states should see this gig?</span>
             <StatePicker value={f.states} onChange={(v) => put("states", v)} label="States that see this gig" />

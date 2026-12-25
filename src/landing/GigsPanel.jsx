@@ -4,6 +4,7 @@ import { Deck3D } from "../components/Deck3D";
 import { GigFront } from "../creators/GigBoard";
 import { compact, naira, rateBoth } from "../lib/format";
 import { statesText } from "../lib/nigeria";
+import { followersText } from "../lib/joining";
 import { isOpenGig } from "../lib/payouts";
 import { wantGig } from "../lib/wantedGig";
 import { useGigs } from "./motion/FeedDeck";
@@ -78,6 +79,7 @@ export function GigsPanel() {
               <small>
                 {cur.b?.name} · {rateBoth(cur.c.rate)} per 1,000 views · ₦{compact(cur.m.left)} left
                 {cur.c.states?.length ? ` · For creators in ${statesText(cur.c)}` : ""}
+                {cur.c.minFollowers > 0 ? ` · ${followersText(cur.c)}` : ""}
               </small>
             </div>
             <div className="mk-gigs-turn">

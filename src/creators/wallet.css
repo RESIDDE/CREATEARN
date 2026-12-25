@@ -266,13 +266,58 @@ main.bleed {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
-.wl-holds li {
+.wl-hold {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
   background: var(--wl-tile);
   border: 1px solid var(--wl-line);
   border-radius: 14px;
   padding: 14px 16px;
   display: grid;
   gap: 10px;
+  transition: border-color 0.2s ease;
+}
+.wl-hold:active {
+  border-color: #ffffff55;
+}
+@media (hover: hover) {
+  .wl-hold:hover {
+    border-color: #ffffff55;
+  }
+}
+.wl-hold:focus-visible {
+  outline: 2px solid #f7a823;
+  outline-offset: 2px;
+}
+.wl-cap {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.wl-cap-full {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.wl-sum {
+  margin: 0 0 14px;
+}
+.wl-sum div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wl-sum dt,
+.wl-sum dd {
+  margin: 0;
+}
+.wl-sum .total {
+  font-weight: 600;
 }
 .wl-row {
   display: flex;
@@ -281,6 +326,7 @@ main.bleed {
   font-size: 14px;
 }
 .wl-bar {
+  display: block;
   height: 6px;
   border-radius: 99px;
   background: #ffffff14;

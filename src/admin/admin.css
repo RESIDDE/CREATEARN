@@ -1143,6 +1143,16 @@ i.rev {
   gap: 8px;
   align-items: center;
 }
+.ad-read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.ad-read p {
+  flex-basis: 100%;
+  margin: 0;
+}
 .ad-note {
   color: var(--cd-dim);
   font-size: 13px;

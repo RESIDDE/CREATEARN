@@ -96,16 +96,17 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
  * Ask the server to read a submitted video's numbers from TikTok (api/tiktok/insights.js).
  * Returns { stats, statsCheckedAt }, or null when that isn't possible yet (not set up, or the
  * creator connected TikTok before the Business app). Throws only for messages worth showing.
+ * `say`: someone asked for it, so throw the reason instead of returning null.
  */
-export async function readVideoNumbers(subId, accessToken) {
+export async function readVideoNumbers(subId, accessToken, say = false) {
   const r = await fetch("/api/tiktok/insights", {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify({ submission: subId }),
   });
-  if ([501, 409, 404].includes(r.status) || !(r.headers.get("content-type") || "").includes("json")) return null;
+  if (!say && ([501, 409, 404].includes(r.status) || !(r.headers.get("content-type") || "").includes("json"))) return null;
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || "Couldn't read this video from TikTok.");
+  if (!r.ok || !d.stats) throw new Error(d.error || "Couldn't read this video from TikTok.");
   return d;
 }

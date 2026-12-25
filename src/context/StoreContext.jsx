@@ -7,6 +7,7 @@ import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, withAdmin } from "../lib/approvals";
 import { can, isMain, pageLabel, pagesText } from "../lib/adminRoles";
 import { briefEditsNear } from "../lib/edits";
+import { canChangeFollowers, canChangeVideos, joinBlock } from "../lib/joining";
 import { insertRow, loadAll, must, saveRow, supabase, emailLink } from "../lib/supabase";
 import { linkTikTokAccount, readVideoNumbers } from "../lib/tiktok";
 import { settingsToRow } from "../lib/rows";
@@ -345,6 +346,8 @@ export function StoreProvider({ children, admin = false }) {
         }
         if (live) {
           if (next.rate < c.rate) throw new Error(`Creators already film for ${"₦" + c.rate} per 1,000 views, so the rate can only go up.`);
+          if (!canChangeFollowers(c, next.minFollowers || 0)) throw new Error("Creators may already be filming, so you can lower the followers needed but not raise them.");
+          if ((next.maxVideos || 0) !== (c.maxVideos || 0) && !canChangeVideos(c, next.maxVideos || 0)) throw new Error("Creators may already be filming, so you can allow more videos each but not fewer.");
           next.platforms = c.platforms;
           const past = c.pastHashtags || [];
           if (next.hashtag.toLowerCase() !== c.hashtag.toLowerCase() && !past.some((t) => t.toLowerCase() === c.hashtag.toLowerCase()))
@@ -415,14 +418,14 @@ export function StoreProvider({ children, admin = false }) {
       /**
        * Re-read a submitted TikTok video's numbers from TikTok on the server (views by country,
        * watch time, where the views came from). Quietly does nothing if the creator connected
-       * TikTok before the Business app was set up, or it isn't a TikTok video.
+       * TikTok before the Business app was set up, or it isn't a TikTok video. With `say`, throws why.
        */
-      refreshVideoStats: async (subId) => {
+      refreshVideoStats: async (subId, say) => {
         const {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session) return null;
-        const r = await readVideoNumbers(subId, session.access_token);
+        const r = await readVideoNumbers(subId, session.access_token, say);
         if (r) local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? { ...x, stats: r.stats, statsCheckedAt: r.statsCheckedAt } : x)) }));
         return r;
       },
@@ -487,6 +490,8 @@ export function StoreProvider({ children, admin = false }) {
         if (post.platform && !allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos`);
         if (![c.hashtag, ...(c.pastHashtags || [])].some((t) => post.caption.toLowerCase().includes(t.toLowerCase()))) throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
         if (d0.subs.some((s) => s.postId === post.id || s.url === post.url)) throw new Error("This video has already been submitted");
+        const block = joinBlock(c, d0.creators.find((x) => x.id === me), d0.subs);
+        if (block) throw new Error(`${block.title}. ${block.text}`);
         const stats = await fetchStats(post);
         const sub = {
           id: uid("s"),

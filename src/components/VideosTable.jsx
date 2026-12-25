@@ -32,7 +32,7 @@ function VideoNotes({ s, c, own }) {
 }
 
 /** Everything under a video once it's opened. */
-function VideoDetails({ s, c, check, own }) {
+export function VideoDetails({ s, c, check, own }) {
   const { likes = 0, comments = 0, shares = 0 } = s.stats;
   return (
     <>
@@ -50,9 +50,18 @@ function VideoDetails({ s, c, check, own }) {
   );
 }
 
+/** What a video has earned, and whether that's final: [amount, note], or null while nobody has approved it. */
+function earned(s) {
+  if (s.status === "awaiting") return null;
+  if (s.status === "approved") return [s.pay, "so far"];
+  if (s.status === "review") return [s.pay, "being checked"];
+  return s.status === "paid" ? [s.pay, "paid"] : [0, ""];
+}
+
 /** A video on a phone: one short row that opens to show the rest. */
 function VideoRow({ s, c, check, name, own, open, onToggle }) {
   const { views, ng } = s.stats;
+  const pay = earned(s);
   return (
     <li>
       <button type="button" className="vl-top" aria-expanded={open} onClick={onToggle}>
@@ -65,10 +74,10 @@ function VideoRow({ s, c, check, name, own, open, onToggle }) {
           </small>
           <SubChip sub={s} />
         </span>
-        {["paid", "approved"].includes(s.status) && (
+        {pay?.[1] && (
           <span className="vl-pay">
-            <b>{naira(s.pay)}</b>
-            {s.status === "approved" && <small className="mute">so far</small>}
+            <b>{naira(pay[0])}</b>
+            <small className="mute">{pay[1]}</small>
           </span>
         )}
         <svg className="vl-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -130,13 +139,14 @@ export function VideosTable({ subs, creators, showCreator = true }) {
             <th className="r">Engagement</th>
             <th className="r">Score</th>
             <th>Status</th>
-            <th className="r">Paid</th>
+            <th className="r">Earned</th>
           </tr>
         </thead>
         <tbody>
           {sorted.map((s) => {
               const cr = creators.find((c) => c.id === s.creatorId);
               const check = checkSoFar(s);
+              const pay = earned(s);
               const soFar = check?.soFar && <div className="mute small">so far</div>;
               return (
                 <Fragment key={s.id}>
@@ -168,7 +178,10 @@ export function VideosTable({ subs, creators, showCreator = true }) {
                     <td>
                       <SubChip sub={s} />
                     </td>
-                    <td className="r">{naira(s.status === "paid" ? s.pay : 0)}</td>
+                    <td className="r">
+                      {pay ? naira(pay[0]) : "–"}
+                      {pay?.[1] && <div className="mute small">{pay[1]}</div>}
+                    </td>
                   </tr>
                   {open === s.id && (
                     <tr className="detail">

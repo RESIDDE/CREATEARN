@@ -14,6 +14,8 @@ export default defineConfig({
   },
   server: {
     port: 5180,
+    // The server code lives on the main site (vercel.json does the same for the live admin).
+    proxy: { "/api/tiktok/insights": { target: "https://www.createarn.com", changeOrigin: true } },
     fs: { allow: [".."] },
   },
 });

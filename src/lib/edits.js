@@ -2,6 +2,7 @@ import { DAY } from "./format";
 import { lengthOf } from "./nigeria";
 import { ADVERTS, ADVERT_STARTS } from "./advert";
 import { categoryLabel } from "./categories";
+import { followersText } from "./joining";
 
 /**
  * Edit history (the database writes it: migration edit_history). Each edit is
@@ -38,7 +39,7 @@ export const editTime = (at) => new Date(at).toLocaleString("en-NG", { day: "num
 const LABELS = {
   title: "Title", brief: "Brief", points: "Must say or show", hashtag: "Main hashtag", hashtags: "Hashtags", tagHandles: "Accounts to tag",
   collab: "Instagram Collab", advert: "Advert length", advertStart: "Where it appears", length: "Video length", assets: "Files", address: "Address", links: "Links", whatsapp: "WhatsApp",
-  states: "For creators in", endDate: "Runs until", platforms: "Apps", category: "Category", rate: "Pay per 1,000 views", adRights: "Use in ads",
+  states: "For creators in", endDate: "Runs until", platforms: "Apps", category: "Category", rate: "Pay per 1,000 views", minFollowers: "Followers needed", maxVideos: "Videos per creator", adRights: "Use in ads",
   fee: "Service fee", capPct: "Max per creator", videoPct: "Max per video", maxPerVideo: "Fixed max per video", name: "Name", area: "Area", email: "Email", phone: "Phone",
 };
 const naira = (n) => "\u20a6" + Number(n).toLocaleString("en-NG");
@@ -47,6 +48,8 @@ const FILES = { logo: "Logo", photo: "Photo", pricelist: "Price list" };
 /** A value as short text a person can compare. */
 function show(k, v) {
   if (k === "states" && !v?.length) return "All of Nigeria";
+  if (k === "minFollowers") return followersText({ minFollowers: v }) || "Anyone";
+  if (k === "maxVideos") return v > 0 ? `Up to ${v}` : "No limit";
   if (typeof v === "boolean" || k === "collab" || k === "adRights") return v ? "Yes" : "No";
   if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "Nothing";
   if (k === "assets") return v.map((f) => [FILES[f.kind] || "File", f.name].filter(Boolean).join(": ")).join("\n");

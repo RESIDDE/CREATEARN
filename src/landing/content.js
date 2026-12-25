@@ -146,7 +146,7 @@ export const FAQ = [
       [
         "Can I post more than one video for the same gig?",
         [
-          `Yes, as many as you like. If the gig has the ${DEFAULT_CAP}% limit, all your videos for it share that limit.`,
+          `Yes, as many as you like, unless the gig sets a limit, such as 3 videos each. Declined videos count towards that limit. If the gig has the ${DEFAULT_CAP}% limit, all your videos for it share that limit.`,
           "Example:",
           [
             `Your first video gets 300,000 verified views and earns ${pay(300000)}.`,
@@ -155,6 +155,7 @@ export const FAQ = [
           ],
         ],
       ],
+      ["Why can't I join some gigs?", ["Some businesses only want creators in certain states, or with a minimum number of TikTok followers, such as 10,000. The gig shows what it needs. We read your followers from TikTok when you send a video, so keep your TikTok connected."]],
       ["Which apps can I post on?", ["TikTok, for now. We're working on Instagram and X, and they're coming soon."]],
       ["I've reached my limit on a gig. Can I still earn?", [`Yes. The ${DEFAULT_CAP}% limit is for each gig on its own. Pick another live gig and you start again with a new limit there.`]],
       [
@@ -229,12 +230,15 @@ export const FAQ = [
           [
             "You can raise the pay rate, but not lower it.",
             "You can switch to \"No limit\", but not back again.",
+            "You can lower the followers creators need, but not raise it.",
+            "You can allow more videos from each creator, but not fewer.",
             "The apps creators post on can't change.",
           ],
           `If a video was sent before you changed the brief, or within ${APPROVAL_HOURS} hours after, you can still approve it. If you want to decline it, our team decides.`,
           "We keep a history of your edits, which only you and our team can see. For 7 days after you change the brief, creators see a short note of what's different.",
         ],
       ],
+      ["Can I choose who joins my campaign?", ["Yes. You can set a minimum number of TikTok followers, from 1,000 to 50,000, and choose which states can join. You can also limit how many videos each creator sends, so you have fewer to check.", "A higher minimum means fewer creators can join, so we suggest starting with anyone. Followers don't prove views are real, so every video still goes through our checks."]],
       ["Can I decline a video?", ["Yes, if it doesn't follow your brief or has a real problem, such as wrong details about your product. You pick a reason and the creator sees it. A low view count isn't a reason to decline, because you only pay for the views a video gets."]],
       ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign. Creators see it on the gig and choose when they submit, and you'll see who said yes beside each video."]],
       ["Do I get views I don't pay for?", ["Yes, when you share the budget out. Each creator can earn at most a set share of it. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],

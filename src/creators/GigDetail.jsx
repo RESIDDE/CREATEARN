@@ -1,4 +1,6 @@
 import { gigIsFor } from "../lib/nigeria";
+import { followersText, joinBlock, videosText } from "../lib/joining";
+import { fetchTikTok, startTikTok, toTikTokAccount } from "../lib/tiktok";
 import { lengthChip } from "../lib/advert";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { useState } from "react";
@@ -17,6 +19,39 @@ import { BriefChanged, useBriefChanges } from "../components/BriefChanged";
 import { Drop } from "../components/Drop";
 import { KitDetails, KitFiles, CampaignPoints, CampaignRules, campaignRules } from "../components/CampaignKit";
 import "./dash.css";
+
+/** Why this creator can't send a video here, and what they can do about it. */
+function JoinPanel({ block, go }) {
+  const { linkTikTok, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  // Their followers may have grown since we last looked.
+  const again = async () => {
+    setBusy(true);
+    try {
+      linkTikTok(toTikTokAccount(await fetchTikTok()));
+      toast("Follower count updated from TikTok.");
+    } catch (e) {
+      if (e.expired) startTikTok("profile");
+      else toast(e.message, "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="gd-panel">
+      <h2>{block.title}</h2>
+      <p className="gd-dim">{block.text}</p>
+      <button className="cd-btn gd-go" onClick={() => go(block.why === "connect" ? "profile" : "gigs")}>
+        {block.why === "connect" ? "Connect TikTok" : "See other gigs"}
+      </button>
+      {block.why === "followers" && (
+        <button className="cd-btn ghost gd-go gd-again" disabled={busy} onClick={again}>
+          {busy ? "Checking…" : "Check my followers again"}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function GigDetail({ go, params }) {
   const { db, toast } = useStore();
@@ -49,7 +84,8 @@ export function GigDetail({ go, params }) {
   const poolShort = m.left < cap - earned; // the gig's money runs out before this creator's limit
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
-  const open = c.status === "active" && onLiveApp(c) && gigIsFor(c, me); // taking videos, from this creator's state
+  const block = joinBlock(c, me, db.subs); // too few followers, or no videos left
+  const open = c.status === "active" && onLiveApp(c) && gigIsFor(c, me) && !block; // taking videos, from this creator
   const caption = [...tags, ...new Set(handles.map(([, h]) => h))].join(" ");
   const copy = async () => {
     try {
@@ -73,6 +109,8 @@ export function GigDetail({ go, params }) {
             <span className="cd-chip ok">{rateBoth(c.rate)} per 1,000 views</span>
             <span className="cd-chip">{categoryLabel(categoryOf(c, db))}</span>
             {lengthChip(c) && <span className="cd-chip">{lengthChip(c)}</span>}
+            {followersText(c) && <span className="cd-chip">{followersText(c)}</span>}
+            {videosText(c) && <span className="cd-chip">{videosText(c)}</span>}
             {c.editedAt && c.funded > 0 && <span className="cd-chip">Brief updated {shortDate(c.editedAt)}</span>}
             <button className="cd-chip mono cd-copy" onClick={copy} aria-label={`Copy hashtag ${c.hashtag}`}>
               {c.hashtag} · {copied ? "Copied" : "Copy"}
@@ -86,6 +124,11 @@ export function GigDetail({ go, params }) {
             )}
             <SaveGig id={c.id} title={c.title} />
           </div>
+          {block && c.status === "active" && onLiveApp(c) && gigIsFor(c, me) && (
+            <p className="cd-dim">
+              <b>{block.title}.</b> {block.text}
+            </p>
+          )}
           <div className="gd-earn" aria-label="What you can earn on this gig">
             <div>
               <small>Total for creators</small>
@@ -207,6 +250,8 @@ export function GigDetail({ go, params }) {
                 See TikTok gigs
               </button>
             </div>
+          ) : c.status === "active" && gigIsFor(c, me) && block ? (
+            <JoinPanel block={block} go={go} />
           ) : c.status === "active" ? (
             <div className="gd-panel">
               <h2>Not open to your state</h2>

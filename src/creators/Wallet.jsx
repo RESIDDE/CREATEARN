@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { walletFor } from "../lib/payouts";
 import { COUNT_DAYS, countEnds } from "../lib/approvals";
-import { naira, shortDate } from "../lib/format";
+import { compact, naira, shortDate } from "../lib/format";
+import { checkSoFar } from "../lib/fraudCheck";
+import { Modal } from "../components/Modal";
+import { VideoDetails } from "../components/VideosTable";
 import { useMe, useStore } from "../context/StoreContext";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
@@ -18,12 +21,49 @@ export function useDarkPage() {
   }, []);
 }
 
+/** One video from the wallet: which it is, what it has earned so far and how that was worked out. */
+function VideoMoney({ s, c, onClose }) {
+  const { views, ng } = s.stats;
+  const check = checkSoFar(s);
+  const counted = check?.payableViews ?? 0;
+  const full = c ? (counted / 1e3) * c.rate : 0;
+  return (
+    <Modal title={c?.title || "Video"} onClose={onClose}>
+      {s.caption && <p className="wl-cap-full">{s.caption}</p>}
+      <dl className="wl-sum">
+        <div>
+          <dt>Views</dt>
+          <dd>{views.toLocaleString("en-NG")}</dd>
+        </div>
+        <div>
+          <dt>{ng == null ? "Counted for now" : `In Nigeria (${ng}%)`}</dt>
+          <dd>{counted.toLocaleString("en-NG")}</dd>
+        </div>
+        {c && (
+          <div>
+            <dt>Pay per 1,000 views</dt>
+            <dd>{naira(c.rate)}</dd>
+          </div>
+        )}
+        <div className="total">
+          <dt>Earned so far</dt>
+          <dd>{naira(s.pay)}</dd>
+        </div>
+      </dl>
+      {ng == null && <p className="small mute">TikTok hasn't told us where your viewers are yet.</p>}
+      {full - s.pay > 1 && <p className="small mute">This is less than your views would earn. Either the amount hasn't caught up with the latest views yet, or you've reached a limit on this gig or the money left in it.</p>}
+      <VideoDetails s={s} c={c} check={check} own />
+    </Modal>
+  );
+}
+
 export function Wallet({ go }) {
   const { db, withdraw, checkWithdrawals, toast } = useStore();
   const me = useMe();
   const w = walletFor(me.id, db.subs, db.withdrawals);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
+  const [openId, setOpenId] = useState(null); // the video whose details are open
   const deck = useRef(null);
   useDarkPage();
 
@@ -33,6 +73,7 @@ export function Wallet({ go }) {
   const paid = db.subs.filter((s) => s.creatorId === me.id && s.status === "paid" && s.pay > 0);
   const readyAt = (s) => (s.status === "paid" ? s.releaseAt : countEnds(s));
   const holds = [...w.counting].sort((a, b) => readyAt(a) - readyAt(b));
+  const opened = holds.find((s) => s.id === openId);
   const outs = db.withdrawals.filter((x) => x.creatorId === me.id).sort((a, b) => b.at - a.at);
   // A withdrawal still on its way: ask Paystack how it's going when the wallet opens.
   const onTheWay = outs.some((x) => x.status === "pending");
@@ -228,22 +269,28 @@ export function Wallet({ go }) {
                 const days = Math.ceil((readyAt(s) - now) / 864e5);
                 return (
                   <li key={s.id}>
-                    <div className="wl-row">
-                      <span>{title(s)}</span>
-                      <b>{naira(s.pay)} so far</b>
-                    </div>
-                    <div className="wl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} aria-label="Counting progress">
-                      <i style={{ width: `${done * 100}%` }} />
-                    </div>
-                    <span className="wl-mono wl-dim">
-                      {s.status === "review" ? "Our team is checking its views" : days > 0 ? `${days} day${days === 1 ? "" : "s"} left · ${shortDate(readyAt(s))}` : "Checking its views now"}
-                    </span>
+                    <button type="button" className="wl-hold" aria-haspopup="dialog" onClick={() => setOpenId(s.id)}>
+                      <span className="wl-row">
+                        <span>{title(s)}</span>
+                        <b>{naira(s.pay)} so far</b>
+                      </span>
+                      <span className="wl-cap wl-dim">{s.caption || `${s.platform} video sent ${shortDate(s.submittedAt)}`}</span>
+                      <span className="wl-bar" aria-hidden="true">
+                        <i style={{ width: `${done * 100}%` }} />
+                      </span>
+                      <span className="wl-mono wl-dim">
+                        {compact(s.stats.views)} {s.stats.views === 1 ? "view" : "views"} ·{" "}
+                        {s.status === "review" ? "Our team is checking its views" : days > 0 ? `${days} day${days === 1 ? "" : "s"} left · ${shortDate(readyAt(s))}` : "Checking its views now"}
+                      </span>
+                    </button>
                   </li>
                 );
               })}
             </ul>
           </section>
         )}
+
+        {opened && <VideoMoney s={opened} c={db.campaigns.find((c) => c.id === opened.campaignId)} onClose={() => setOpenId(null)} />}
 
         <section className="wl-block">
           <h2>History</h2>

@@ -769,6 +769,10 @@
   border-color: #e7fbb8;
   background: rgba(231, 251, 184, 0.08);
 }
+.bz-len:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .bz-len:focus-visible {
   outline: 2px solid #e7fbb8;
   outline-offset: 2px;

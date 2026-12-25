@@ -27,8 +27,10 @@ export async function readVideo(sb, sub) {
   const x = toVideo(v);
   const others = recent.filter((r) => String(r.item_id) !== videoId).map((r) => Number(r.video_views) || 0).sort((a, b) => a - b);
   const now = Date.now();
-  // Each reading is kept, so the check can see how fast the views came in.
-  const history = [...(Array.isArray(sub.stats?.history) ? sub.stats.history : []), { at: now, views: x.view_count, likes: x.like_count }].slice(-30);
+  // Each reading is kept, so the check can see how fast the views came in. It ignores readings under
+  // half an hour apart, so reading again sooner doesn't add one (it would hide a jump in views).
+  const before = Array.isArray(sub.stats?.history) ? sub.stats.history : [];
+  const history = now - (before.at(-1)?.at || 0) < 30 * 60e3 ? before : [...before, { at: now, views: x.view_count, likes: x.like_count }].slice(-30);
   const stats = {
     views: x.view_count,
     likes: x.like_count,

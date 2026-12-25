@@ -1,3 +1,4 @@
+import { followersText } from "../lib/joining";
 import { PlatformMark } from "./SocialIcons";
 import { campaignPlatforms } from "../lib/social";
 import { lengthOf, placesOf } from "../lib/nigeria";
@@ -93,6 +94,8 @@ const detailRows = (c) =>
     c.address && ["Address", <a {...ext({ href: mapLink(c.address) })}>{c.address} ↗</a>],
     c.whatsapp && ["WhatsApp", <a {...ext({ href: waLink(c.whatsapp) })}>{c.whatsapp} ↗</a>],
     ["For creators in", placesOf(c)?.join(", ") || "All of Nigeria"],
+    c.minFollowers > 0 && ["Followers needed", followersText(c)],
+    c.maxVideos > 0 && ["Videos per creator", `Up to ${c.maxVideos}`],
     c.endDate && ["Runs until", new Date(c.endDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })],
   ].filter(Boolean);
 const linkRows = (c) =>

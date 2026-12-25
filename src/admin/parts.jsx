@@ -4,6 +4,7 @@ import { BriefThen } from "../components/EditHistory";
 import { Countries } from "../components/Countries";
 import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
+import { editTime } from "../lib/edits";
 import { compact, naira, round1, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { checkSoFar } from "../lib/fraudCheck";
@@ -148,6 +149,41 @@ export function ConfirmBtn({ children, confirm = "Tap again to confirm", onConfi
     >
       {armed ? confirm : children}
     </button>
+  );
+}
+
+/** When TikTok was last asked for this video's numbers, and a button to ask again now. */
+function ReadNow({ s }) {
+  const { refreshVideoStats, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (s.platform !== "TikTok") return null;
+  const read = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await refreshVideoStats(s.id, true);
+      if (!r) throw new Error("Log in again to read this video.");
+      toast("Updated with TikTok's latest numbers.");
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="ad-read">
+      <span className="ad-note">{s.statsCheckedAt ? `Last read from TikTok: ${editTime(s.statsCheckedAt)}` : "Not read from TikTok yet"}</span>
+      <button type="button" className="cd-btn ghost sm" disabled={busy} onClick={read}>
+        {busy ? "Reading…" : "Update now"}
+      </button>
+      {err && (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      )}
+      {s.check && <p className="ad-note">The score and pay come from the final check, so new numbers don't change them.</p>}
+    </div>
   );
 }
 
@@ -312,6 +348,7 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             )}
                             {s.stats.source === "tiktok" && <span>Numbers from TikTok</span>}
                           </div>
+                          <ReadNow s={s} />
                           {withAdmin(s) && s.referredAt && (
                             <p className="small">
                               The business wants to decline it: {s.referNote}. But the brief changed close to when this video was sent, so it's up to you. Is it fair to the creator?

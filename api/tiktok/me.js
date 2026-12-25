@@ -1,5 +1,5 @@
 import { cookie, readSession, supabaseAdmin, supabaseUserFrom } from "./_lib.js";
-import { BIZ_SCOPES, bizOn, bizProfile, bizVideos, toVideo, tokenFor } from "./_biz.js";
+import { BIZ_SCOPES, bizOn, bizProfile, bizVideos, saveFollowers, toVideo, tokenFor } from "./_biz.js";
 
 // GET /api/tiktok/me    -> the connected creator's TikTok profile, stats and recent videos.
 //   (Authorization: Bearer <Supabase access token> when they're logged in to Createarn)
@@ -49,6 +49,7 @@ export default async function handler(req, res) {
       videos = v.data?.videos || [];
     }
 
+    await keepFollowers(u.data?.user);
     res.end(JSON.stringify({ user: u.data?.user || {}, videos, scope: s.scope }));
   } catch (e) {
     console.error("TikTok user info failed", e);
@@ -77,6 +78,15 @@ async function sessionFor(req) {
   return cookieSession?.openId === link.open_id ? cookieSession : null;
 }
 
+/** Saved before replying: Vercel can stop a function once it has answered. */
+async function keepFollowers(user) {
+  try {
+    await saveFollowers(supabaseAdmin(), user?.open_id, user?.follower_count == null ? NaN : Number(user.follower_count));
+  } catch (e) {
+    console.error("Saving the follower count failed", e);
+  }
+}
+
 /** The same reply from the Business app, with each video's insights (country, watch time, sources). */
 async function bizMe(res, s) {
   try {
@@ -87,6 +97,7 @@ async function bizMe(res, s) {
         return [];
       }),
     ]);
+    await keepFollowers(user);
     res.end(JSON.stringify({ user, videos: videos.map(toVideo), scope: s.scope, app: "biz" }));
   } catch (e) {
     console.error("TikTok Business profile failed", e.tiktok || e);

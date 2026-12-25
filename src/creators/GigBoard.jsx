@@ -9,6 +9,7 @@ import { PlatformMark } from "../components/SocialIcons";
 import { PLATFORMS, campaignPlatforms, onLiveApp } from "../lib/social";
 import { CATEGORIES, categoryLabel, categoryOf } from "../lib/categories";
 import { endDateLabel } from "../lib/format";
+import { followersText, joinBlock } from "../lib/joining";
 import { gigIsFor, statesText } from "../lib/nigeria";
 import "./dash.css";
 
@@ -126,7 +127,7 @@ function closedReason(c, db, me) {
   if (c.status === "finished") return "Closed: the money ran out";
   if (!onLiveApp(c)) return `${campaignPlatforms(c).join(" and ")} is coming soon`;
   if (!gigIsFor(c, me)) return "Not open to your state";
-  return null;
+  return joinBlock(c, me, db.subs)?.short || null;
 }
 
 /** Gigs this creator saved to come back to, open ones first. */
@@ -189,7 +190,7 @@ export function GigBoard({ go }) {
       const m = campaignMoney(c, db.subs);
       const b = db.businesses.find((x) => x.id === c.businessId);
       const earned = db.subs.filter((s) => s.campaignId === c.id && s.creatorId === me.id).reduce((a, s) => a + s.pay, 0);
-      return { c, b, m, earned, cap: (m.pool * c.capPct) / 100, face: FACES[i % FACES.length] };
+      return { c, b, m, earned, block: joinBlock(c, me, db.subs), cap: (m.pool * c.capPct) / 100, face: FACES[i % FACES.length] };
     });
   const gigs = all.filter((g) => gigIsFor(g.c, me));
   const open = (g) => go("gig", { id: g.c.id });
@@ -272,7 +273,7 @@ export function GigBoard({ go }) {
                     <b>{cur.c.title}</b> <small>({cur.b?.name})</small>
                   </span>
                   <span className="cd-opt-desc">
-                    {[cur.b?.area, `${rateBoth(cur.c.rate)} per 1,000 views`, cur.c.hashtag].filter(Boolean).join(" · ")}
+                    {[cur.b?.area, `${rateBoth(cur.c.rate)} per 1,000 views`, cur.c.hashtag, followersText(cur.c)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </div>
@@ -553,7 +554,7 @@ function AllGigs({ gigs, db, cur, open }) {
             const on = cur.c.id === g.c.id;
             return (
               <li key={g.c.id} className="cd-row">
-                <button className={"cd-opt" + (on ? " on" : "")} onClick={() => open(g)}>
+                <button className={"cd-opt" + (on ? " on" : "") + (g.block ? " off" : "")} onClick={() => open(g)}>
                   <span className="cd-opt-logo">
                     <PlatformMark platforms={campaignPlatforms(g.c)} named={false} size={24} />
                   </span>
@@ -565,6 +566,8 @@ function AllGigs({ gigs, db, cur, open }) {
                       {categoryLabel(g.cat)} · {rateBoth(g.c.rate)} per 1,000 views · {naira(g.m.left)} left
                       {g.c.endDate ? ` · ${endDateLabel(g.c.endDate)}` : ""}
                       {g.c.states?.length ? ` · For ${statesText(g.c)}` : ""}
+                      {g.c.minFollowers > 0 ? ` · ${followersText(g.c)}` : ""}
+                      {g.block?.why === "videos" ? ` · ${g.block.short}` : ""}
                     </span>
                   </span>
                   <span className="cd-opt-radio" aria-hidden="true" />
