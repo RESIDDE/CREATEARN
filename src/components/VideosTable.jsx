@@ -13,7 +13,7 @@ function VideoNotes({ s, c, own }) {
   return (
     <>
       {s.status === "awaiting" && !withAdmin(s) && <p className="small">Waiting for the business to approve it.</p>}
-      {withAdmin(s) && <p className="small">{s.appealedAt ? "The creator asked for a review, so our team is deciding." : "The 24 hours to decide are up, so our team is deciding."}</p>}
+      {withAdmin(s) && <p className="small">{s.appealedAt ? "The creator asked for a review, so our team is deciding." : s.referredAt ? "The brief changed close to when this was sent, so our team is deciding." : "The 24 hours to decide are up, so our team is deciding."}</p>}
       {s.status === "approved" && <p className="small">We count its views until {shortDate(countEnds(s))}, then check them and pay for the real ones. {naira(s.pay)} is set aside for it so far.</p>}
       {s.status === "review" && <p className="small">Our team is taking a closer look at its views before it's paid.</p>}
       {s.status === "declined" && (

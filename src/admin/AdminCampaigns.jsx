@@ -1,3 +1,5 @@
+import { EditList } from "../components/EditHistory";
+import { editsFor } from "../lib/edits";
 import { needsTeam } from "../lib/approvals";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
@@ -229,6 +231,7 @@ export function AdminCampaign({ go, params }) {
     );
   const b = db.businesses.find((x) => x.id === c.businessId);
   const m = campaignMoney(c, db.subs);
+  const edits = editsFor(db, "campaign", c.id);
   const subs = db.subs.filter((s) => s.campaignId === c.id).sort((a, b2) => b2.submittedAt - a.submittedAt);
   const views = subs.filter((s) => s.status === "paid").reduce((a, s) => a + (s.check?.payableViews || 0), 0);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value === "" ? "" : +e.target.value });
@@ -296,6 +299,11 @@ export function AdminCampaign({ go, params }) {
       <section className="ad-col">
         <h2 className="cd-h2">The brief</h2>
         <CampaignKit c={c} />
+      </section>
+
+      <section className="ad-col">
+        <h2 className="cd-h2">Edit history ({edits.length})</h2>
+        {edits.length ? <EditList edits={edits} /> : <p className="gf-none">No edits yet. When the gig changes, what it said before is kept here.</p>}
       </section>
     </div>
   );

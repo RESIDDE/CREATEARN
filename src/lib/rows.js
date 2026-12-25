@@ -5,7 +5,7 @@
  * and the admin team can read.
  */
 
-const TIMES = new Set(["createdAt", "submittedAt", "releaseAt", "decidedAt", "at", "addedAt", "riskClearedAt", "updatedAt", "askedAt", "answeredAt", "closedAt", "seenAt", "statsCheckedAt", "appealedAt", "remindedAt", "escalatedAt", "countTryAt"]);
+const TIMES = new Set(["createdAt", "submittedAt", "releaseAt", "decidedAt", "at", "addedAt", "riskClearedAt", "updatedAt", "askedAt", "answeredAt", "closedAt", "seenAt", "statsCheckedAt", "appealedAt", "remindedAt", "escalatedAt", "referredAt", "countTryAt"]);
 /** App field -> column, where the plain snake_case name doesn't work. */
 const RENAME = { check: "check_result", by: "by_member" };
 const BACK = Object.fromEntries(Object.entries(RENAME).map(([k, v]) => [v, k]));
@@ -30,7 +30,7 @@ export const TABLES = {
     extra: true,
   },
   submissions: {
-    cols: ["id", "campaign_id", "creator_id", "platform", "post_id", "url", "caption", "stats", "check_result", "submitted_at", "pay", "status", "release_at", "ads_ok", "decided_by", "decided_at", "decline_reason", "stats_checked_at", "appealed_at", "appeal_note", "reminded_at", "escalated_at", "count_try_at"],
+    cols: ["id", "campaign_id", "creator_id", "platform", "post_id", "url", "caption", "stats", "check_result", "submitted_at", "pay", "status", "release_at", "ads_ok", "decided_by", "decided_at", "decline_reason", "stats_checked_at", "appealed_at", "appeal_note", "reminded_at", "escalated_at", "referred_at", "refer_note", "count_try_at"],
     extra: true,
   },
   fundings: { cols: ["id", "campaign_id", "amount", "at", "reference", "source"] },

@@ -476,6 +476,11 @@ export function NewCampaign({ go, params = {}, edit = false }) {
             {err}
           </p>
         )}
+        {live && (
+          <p className="cd-dim">
+            We keep what the gig said before each edit. Only you and Createarn can see it. If a video is sent within 24 hours of a change to the brief, you can still approve it, but our team decides if you want to decline it.
+          </p>
+        )}
         <div className="cd-btns">
           <button className="cd-btn">{edit ? "Save changes" : "Save and fund"}</button>
           {edit && (

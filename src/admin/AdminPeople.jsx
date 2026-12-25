@@ -1,3 +1,5 @@
+import { EditList } from "../components/EditHistory";
+import { editsFor } from "../lib/edits";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { CampaignChip } from "../components/Chips";
@@ -99,6 +101,7 @@ function useJump(params, setQ, setTab, setOpen) {
 /** A business's money, campaigns, wallet and account controls. */
 function BusinessDetail({ r, go }) {
   const { db } = useStore();
+  const edits = editsFor(db, "business", r.b.id);
   return (
     <>
       <dl className="ad-kv">
@@ -138,6 +141,12 @@ function BusinessDetail({ r, go }) {
             </li>
           ))}
         </ul>
+      )}
+      {edits.length > 0 && (
+        <details>
+          <summary>Profile edits ({edits.length})</summary>
+          <EditList edits={edits} />
+        </details>
       )}
       <WalletAdjust b={r.b} balance={r.balance} />
       <div className="ad-acts">

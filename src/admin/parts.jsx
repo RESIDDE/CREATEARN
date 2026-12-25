@@ -1,5 +1,6 @@
 import { APPROVAL_HOURS, countEnds, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
 import { Fragment, useEffect, useState } from "react";
+import { BriefThen } from "../components/EditHistory";
 import { Countries } from "../components/Countries";
 import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
@@ -311,17 +312,18 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                             )}
                             {s.stats.source === "tiktok" && <span>Numbers from TikTok</span>}
                           </div>
-                          {withAdmin(s) && !s.appealedAt && <p className="small">The business didn't decide in {APPROVAL_HOURS} hours, so it's up to you. Does the video follow the brief?</p>}
+                          {withAdmin(s) && s.referredAt && (
+                            <p className="small">
+                              The business wants to decline it: {s.referNote}. But the brief changed close to when this video was sent, so it's up to you. Is it fair to the creator?
+                            </p>
+                          )}
+                          {withAdmin(s) && !s.appealedAt && !s.referredAt && <p className="small">The business didn't decide in {APPROVAL_HOURS} hours, so it's up to you. Does the video follow the brief?</p>}
                           {withAdmin(s) && s.appealedAt && (
                             <p className="small">
                               The business declined it: {s.declineReason}. The creator asked you to look again{s.appealNote ? `: “${s.appealNote}”` : "."} Does it follow the brief?
                             </p>
                           )}
-                          {withAdmin(s) && c?.brief && (
-                            <p className="small">
-                              <b>The brief:</b> {c.brief}
-                            </p>
-                          )}
+                          {c && <BriefThen db={db} s={s} c={c} always={withAdmin(s)} />}
                           {s.status === "declined" && <p className="small">Declined: {s.declineReason}</p>}
                           {check && <Reasons why={check.why} />}
                           <Countries stats={s.stats} />

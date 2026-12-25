@@ -6,6 +6,8 @@ import { FundModal } from "./components/FundModal";
 import { PauseModal } from "./components/PauseModal";
 import { PlatformMark } from "../components/SocialIcons";
 import { VideosTable } from "../components/VideosTable";
+import { EditList } from "../components/EditHistory";
+import { editsFor } from "../lib/edits";
 import { CreatorHead } from "../creators/GigBoard";
 import { StatCard } from "../creators/StatCard";
 import { CampaignPoints, KitFiles, KitRows, briefRows } from "../components/CampaignKit";
@@ -44,6 +46,7 @@ export function CampaignDashboard({ go, params }) {
   const likes = subs.reduce((a, s) => a + s.stats.likes + s.stats.comments, 0);
   const fundings = db.fundings.filter((f) => f.campaignId === c.id).sort((a, b) => b.at - a.at);
   const plats = campaignPlatforms(c);
+  const edits = editsFor(db, "campaign", c.id);
   const waiting = awaitingApproval(db, db.session.id, c.id);
   const split = splitBudget(c.funded, c.fee);
 
@@ -160,6 +163,11 @@ export function CampaignDashboard({ go, params }) {
           </div>
           <KitFiles c={c} />
         </Drop>
+        {edits.length > 0 && (
+          <Drop title="Edit history" sub={`${edits.length} edit${edits.length === 1 ? "" : "s"}, the last on ${shortDate(edits[0].at)}. Only you and Createarn can see this`}>
+            <EditList edits={edits} />
+          </Drop>
+        )}
       </div>
 
       <section className="bz-sec">

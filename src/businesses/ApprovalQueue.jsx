@@ -4,6 +4,8 @@ import { DECLINE_REASONS, NOTE_MIN, OTHER_REASON, countEnds, declineProblem, dec
 import { compact, naira, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
+import { BriefThen } from "../components/EditHistory";
+import { briefEditsNear } from "../lib/edits";
 
 /** Videos waiting for this business to say yes or no, oldest first. Nothing is paid until it approves. */
 export function ApprovalQueue({ subs }) {
@@ -40,11 +42,13 @@ function QueueItem({ s }) {
   const toggle = (r) => setPicked((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]));
   const cr = db.creators.find((c) => c.id === s.creatorId);
   const c = db.campaigns.find((x) => x.id === s.campaignId);
+  const toTeam = briefEditsNear(db, s).length > 0; // the brief changed too close to this video for the business to decline it
   const most = payFor(c, db.subs, s.creatorId, s.stats.views, s.id);
 
   const decide = (approve) => {
     try {
       const r = decideVideo(s.id, approve, approve ? "" : declineText(picked, note));
+      if (!approve && toTeam) return toast("Sent to our team. They'll look at both versions of the brief and decide.");
       if (!approve) return toast("Video declined. We've emailed the creator your reasons.");
       toast(`Approved. We count its views until ${shortDate(countEnds(r))}, then pay only for the real ones.`);
     } catch (e) {
@@ -65,17 +69,23 @@ function QueueItem({ s }) {
           <div className="bz-q-facts">
             <span>Worth {naira(most)} so far</span>
             <span>{timeLeft(s)}</span>
+            {c.editedAt > s.submittedAt && !toTeam && <span className="warn">Sent before you edited the gig, so judge it by the brief it was made for</span>}
             {c.adRights && <span>{s.adsOk ? "You can use it in your ads" : "Creator didn't agree to ads"}</span>}
-            {c.editedAt > s.submittedAt && <span className="warn">Sent before you edited the brief, so judge it by the brief it was made for</span>}
           </div>
         </div>
         <a className="cd-btn ghost sm" href={s.url} target="_blank" rel="noreferrer">
           Watch video ↗
         </a>
       </div>
+      <BriefThen db={db} s={s} c={c} />
       {declining ? (
         <div className="bz-q-decline">
-          <span>What's wrong with it? Pick every reason that applies. The creator gets these by email, so they can fix it next time.</span>
+          <span>
+            What's wrong with it? Pick every reason that applies.{" "}
+            {toTeam
+              ? "You changed the brief close to when this video was sent, so our team makes the final decision. They'll see your reasons and both versions of the brief."
+              : "The creator gets these by email, so they can fix it next time."}
+          </span>
           {DECLINE_REASONS.map(([group, reasons]) => (
             <fieldset className="bz-why" key={group}>
               <legend>{group}</legend>
@@ -106,7 +116,7 @@ function QueueItem({ s }) {
           </label>
           <div className="cd-btns">
             <button type="button" className="cd-btn sm" disabled={!!problem} title={problem || undefined} onClick={() => decide(false)}>
-              Decline video
+              {toTeam ? "Send to our team" : "Decline video"}
             </button>
             <button type="button" className="cd-btn ghost sm" onClick={() => setDeclining(false)}>
               Go back

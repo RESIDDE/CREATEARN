@@ -525,6 +525,72 @@ table.sum td {
 .countries p {
   margin: 0;
 }
+/* edit history: what a gig or business said before (EditHistory) */
+.eh {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.eh > li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.eh > li:last-child {
+  border-bottom: 0;
+}
+.eh p {
+  margin: 0;
+}
+.eh small {
+  color: var(--mute);
+}
+.eh-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+.eh-row {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.eh-row p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.eh-row small {
+  display: block;
+  font-size: 12px;
+}
+.eh-row p:nth-child(2) {
+  color: var(--mute);
+}
+.eh-then {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.eh-then details {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.eh-then summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .eh-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .eh-row > b {
+    grid-column: 1 / -1;
+  }
+}
 /* a campaign's videos on phones: short rows that open (VideosTable) */
 .vlist {
   display: none;

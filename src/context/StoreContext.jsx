@@ -6,6 +6,7 @@ import { checkWithdrawals, confirmPayment, payWithPaystack, requestWithdrawal, s
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
 import { awaitingApproval, withAdmin } from "../lib/approvals";
 import { can, isMain, pageLabel, pagesText } from "../lib/adminRoles";
+import { briefEditsNear } from "../lib/edits";
 import { insertRow, loadAll, must, saveRow, supabase, emailLink } from "../lib/supabase";
 import { linkTikTokAccount, readVideoNumbers } from "../lib/tiktok";
 import { settingsToRow } from "../lib/rows";
@@ -353,7 +354,8 @@ export function StoreProvider({ children, admin = false }) {
       /**
        * The business decides on a video submitted to its campaign, within 24 hours. Approving starts
        * the count: the server reads its views until day 7, then checks and pays them (api/tiktok/settle).
-       * Declining needs a reason, which the creator sees.
+       * Declining needs a reason, which the creator sees. If the brief changed just before the video was
+       * sent, or since, a decline goes to our team instead (the database decides that: decide_video).
        */
       decideVideo: (subId, approve, reason = "") => {
         const d0 = ref.current;
@@ -362,7 +364,11 @@ export function StoreProvider({ children, admin = false }) {
           throw new Error("This video has already been decided.");
         if (!approve && !reason.trim()) throw new Error("Pick a reason, so the creator knows what went wrong.");
         const by = { decidedBy: "business", decidedAt: Date.now() };
-        const next = approve ? { ...s, status: "approved", ...by } : { ...s, status: "declined", pay: 0, declineReason: reason.trim(), ...by };
+        const next = approve
+          ? { ...s, status: "approved", ...by }
+          : briefEditsNear(d0, s).length
+            ? { ...s, referredAt: Date.now(), referNote: reason.trim() }
+            : { ...s, status: "declined", pay: 0, declineReason: reason.trim(), ...by };
         local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? next : x)) }));
         enqueue(async () =>
           must(await supabase.rpc("decide_video", { p_sub: subId, p_approve: approve, p_reason: reason, p_check: null })),
@@ -566,7 +572,7 @@ export function StoreProvider({ children, admin = false }) {
               m,
               action === "approve" ? "Approved video, counting views" : result.status === "rejected" ? "Stopped counting a video" : "Declined video",
               { type: "video", id: subId, label: `${crName(d, s0.creatorId)} · ${d.campaigns.find((x) => x.id === s0.campaignId)?.title || "campaign"}` },
-              s0.appealedAt ? "The creator asked for a review" : s0.status === "awaiting" ? "The business didn't answer in time" : "",
+              s0.appealedAt ? "The creator asked for a review" : s0.referredAt ? "The business passed it on after changing the brief" : s0.status === "awaiting" ? "The business didn't answer in time" : "",
             ),
           );
           return result;

@@ -179,6 +179,12 @@ export function notificationEmail(kind, d = {}) {
           facts: [["Business's reason", line(d.reason) || "None given"]],
           foot,
         });
+      if (d.why === "brief")
+        return mail("A business changed its brief, then wants to decline a video", {
+          paras: [`${business} wants to decline ${line(d.creator)}'s video for ${gig}, but changed the brief close to when it was sent. The video shows both versions, so please decide what's fair.`],
+          facts: [["Business's reason", line(d.note) || "None given"]],
+          foot,
+        });
       if (d.why === "views")
         return mail("A video's views need a check", { paras: [`The views on ${line(d.creator)}'s video for ${gig} need a person to look before it's paid.`], foot });
       return mail(n === 1 ? "A video needs your decision" : `${n} videos need your decision`, {

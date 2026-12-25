@@ -79,10 +79,10 @@ function videoWork(db, s, now) {
   const out = [];
   const camp = campaignOf(db, s.campaignId)?.title || "Campaign";
   if (needsTeam(s, now)) {
-    const why = s.status === "review" ? `views look borderline, score ${s.check?.score ?? "–"}` : s.appealedAt ? "the creator asked us to look again" : `the business didn't answer in ${APPROVAL_HOURS} hours`;
+    const why = s.status === "review" ? `views look borderline, score ${s.check?.score ?? "–"}` : s.appealedAt ? "the creator asked us to look again" : s.referredAt ? "the business wants to decline it, but changed the brief around the same time" : `the business didn't answer in ${APPROVAL_HOURS} hours`;
     out.push({ id: "d" + s.id, kind: "decide", at: teamSince(s), doneAt: null, title: "Decide on a video", text: `${camp}: ${why}`, video: s });
   } else if (s.decidedBy === "admin" && s.decidedAt) {
-    const came = s.check && s.status !== "approved" ? countEnds(s) : s.appealedAt || s.submittedAt + APPROVAL_HOURS * (DAY / 24);
+    const came = s.check && s.status !== "approved" ? countEnds(s) : s.appealedAt || s.referredAt || s.submittedAt + APPROVAL_HOURS * (DAY / 24);
     out.push({ id: "d" + s.id, kind: "decide", at: Math.min(came, s.decidedAt), doneAt: s.decidedAt, title: "Decide on a video", text: camp, video: s });
   }
   if (s.status === "flagged") {

@@ -76,9 +76,9 @@ export async function loadAll({ admin = false } = {}) {
     all(supabase.from("businesses").select("*")),
     all(supabase.from("campaigns").select("*")),
   ]);
-  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [], complaints = [], messages = [];
+  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [], complaints = [], messages = [], edits = [];
   if (user) {
-    [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team, complaints, messages] = await Promise.all([
+    [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team, complaints, messages, edits] = await Promise.all([
       all(supabase.from("creators").select("*")),
       all(supabase.from("submissions").select("*")),
       all(supabase.from("fundings").select("*")),
@@ -89,6 +89,7 @@ export async function loadAll({ admin = false } = {}) {
       all(supabase.from("team_members").select("*")),
       allIfThere(supabase.from("complaints").select("*")),
       allIfThere(supabase.from("complaint_messages").select("*").order("at")),
+      allIfThere(supabase.from("edits").select("*").order("at", { ascending: false }).limit(5000)),
     ]);
     if (admin) await checkIn(user);
     if (admin) audit = await all(supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(5000));
@@ -111,6 +112,7 @@ export async function loadAll({ admin = false } = {}) {
     // The database writes "closed"; everywhere people read it, it's "resolved".
     audit: audit.map((r) => fromRow({ ...r, action: r.action.replace("Closed complaint", "Resolved complaint").replace("closed complaint", "resolved complaint") })),
     done: done.map((r) => fromRow(r)),
+    edits: edits.map((r) => fromRow(r)),
     complaints: complaints.map((r) => {
       const said = messages.filter((m) => m.complaint_id === r.id).map((m) => fromRow(m));
       return { ...fromRow(r), messages: said, lastAt: said[said.length - 1]?.at || Date.parse(r.created_at) };
