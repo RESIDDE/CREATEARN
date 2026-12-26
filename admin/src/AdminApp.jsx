@@ -9,6 +9,7 @@ import { AdminMoney } from "../../src/admin/AdminMoney";
 import { AdminSettings } from "../../src/admin/AdminSettings";
 import { AdminTeam } from "../../src/admin/AdminTeam";
 import { AdminComplaints } from "../../src/admin/AdminComplaints";
+import { AdminGuide } from "../../src/admin/AdminGuide";
 import { AdminAudit } from "../../src/admin/AdminAudit";
 import { useStore } from "../../src/context/StoreContext";
 import { AdminLogin } from "./AdminLogin";
@@ -23,6 +24,7 @@ const PAGES = {
   creators: AdminCreators,
   money: AdminMoney,
   complaints: AdminComplaints,
+  guide: AdminGuide,
   team: AdminTeam,
   audit: AdminAudit,
   settings: AdminSettings,

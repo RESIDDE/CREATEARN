@@ -9,9 +9,27 @@ import { campaignPlatforms } from "../lib/social";
 import { useMe, useStore } from "../context/StoreContext";
 import { CategoryPicker } from "../components/CategoryPicker";
 import { categoryLabel } from "../lib/categories";
-import { CampaignBack, CampaignFront, STATUS, campaignView } from "./CampaignCard";
+import { Tabs, usePages } from "../admin/parts";
+import { CampaignBack, CampaignFront, campaignView, statusOf } from "./CampaignCard";
 import "../creators/dash.css";
 import "./biz.css";
+
+// [key, label, test]
+const TABS = [
+  ["live", "Live", (v) => v.c.status === "active" || v.c.status === "paused"],
+  ["draft", "Not funded", (v) => v.c.status === "draft"],
+  ["past", "Past", (v) => v.c.status === "finished"],
+];
+
+/** What a campaign's row says about it. */
+function about({ c, m, views, creators }) {
+  const results = `${compact(views)} verified views · ${creators} creator${creators === 1 ? "" : "s"}`;
+  if (c.status === "draft") return "Not funded yet – creators can't see it until you fund it.";
+  if (c.status !== "finished") return `${naira(m.left)} left · ${results}`;
+  const back = (c.refunded || 0) + (c.refundedFee || 0);
+  if (!creators && back > 0) return `No videos · ${naira(back)} back in your wallet`;
+  return [`${naira(m.spent)} spent`, results, back > 0 && `${naira(back)} back in your wallet`].filter(Boolean).join(" · ");
+}
 
 /**
  * The business home: its campaigns as a deck of shop-front cards (like the creator gigs screen),
@@ -33,9 +51,17 @@ export function CampaignList({ go }) {
   const waitingVideos = waiting.reduce((a, v) => a + v.waiting, 0);
   const live = views.filter((v) => v.c.status === "active").length;
 
+  const [picked, setTab] = useState(null);
+  const count = (test) => views.filter(test).length;
+  const tab = picked || TABS.find(([, , test]) => count(test))?.[0] || "live";
+  const [page, pager] = usePages(views.filter(TABS.find(([k]) => k === tab)[2]), 6, tab);
+
   // The deck needs a few cards to fold nicely; repeat short lists. With no campaigns, show examples.
-  const cards = [...views];
-  while (cards.length && cards.length < 5) cards.push(...views.slice(0, 5 - cards.length));
+  // Past campaigns only take the stage when there's nothing else.
+  const current = views.filter((v) => v.c.status !== "finished");
+  const deckViews = current.length ? current : views;
+  const cards = [...deckViews];
+  while (cards.length && cards.length < 5) cards.push(...deckViews.slice(0, 5 - cards.length));
   const cur = cards[active] || cards[0];
 
   return (
@@ -121,7 +147,7 @@ export function CampaignList({ go }) {
                   </span>
                   <span className="cd-opt-text">
                     <span className="cd-opt-label">
-                      <b>{cur.c.title}</b> <small>({STATUS[cur.c.status]})</small>
+                      <b>{cur.c.title}</b> <small>({statusOf(cur.c)})</small>
                     </span>
                     <span className="cd-opt-desc">
                       {cur.c.hashtag} · {compact(cur.views)} verified views
@@ -205,8 +231,10 @@ export function CampaignList({ go }) {
                 New campaign
               </button>
             </div>
+            <Tabs tabs={TABS.map(([k, l, test]) => [k, l, count(test)])} value={tab} onChange={setTab} label="Which campaigns" />
+            {!page.length && <p className="cd-dim">{tab === "past" ? "Campaigns that have used up their budget or been closed are kept here." : tab === "draft" ? "Campaigns you've saved but not funded show up here." : "No live campaigns right now."}</p>}
             <ul className="cd-list">
-              {views.map((v) => {
+              {page.map((v) => {
                 const on = cur?.c.id === v.c.id;
                 return (
                   <li key={v.c.id}>
@@ -216,12 +244,10 @@ export function CampaignList({ go }) {
                       </span>
                       <span className="cd-opt-text">
                         <span className="cd-opt-label">
-                          <b>{v.c.title}</b> <small>({STATUS[v.c.status]})</small>
+                          <b>{v.c.title}</b> <small>({statusOf(v.c)})</small>
                         </span>
                         <span className="cd-opt-desc">
-                          {v.c.funded
-                            ? `${naira(v.m.left)} left · ${compact(v.views)} verified views · ${v.creators} creators`
-                            : "Not funded yet – creators can't see it until you fund it."}
+                          {about(v)}
                           {v.waiting > 0 && <span className="bz-waiting"> · {v.waiting} to approve</span>}
                         </span>
                       </span>
@@ -231,6 +257,7 @@ export function CampaignList({ go }) {
                 );
               })}
             </ul>
+            {pager}
           </>
         )}
       </section>

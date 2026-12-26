@@ -63,6 +63,16 @@ export function campaignMoney(c, subs) {
   };
 }
 
+/** With less than LOW_PCT of the money left, creators get a warning. Under FULL_PCT, no new videos (the database checks too). */
+export const LOW_PCT = 20;
+export const FULL_PCT = 5;
+/** "low", "full", or null when there's plenty left. Money already sent back isn't counted. */
+export function runningOut(c, subs) {
+  const m = campaignMoney(c, subs);
+  const pct = (m.left / (m.pool - (c.refunded || 0) || 1)) * 100;
+  return !(c.funded > 0) || pct >= LOW_PCT ? null : pct < FULL_PCT ? "full" : "low";
+}
+
 /**
  * A campaign's money as the business sees it. Everything is in terms of the budget they put in,
  * so what's left and spent add up to what they paid: spending ₦1 of a creator pool uses up ₦1/(1-fee) of the budget.
@@ -153,5 +163,5 @@ export function bizWallet(businessId, db) {
   };
 }
 
-/** A campaign creators can see and post for: live, on an app we have, from a business that isn't suspended. */
-export const isOpenGig = (c, db) => c.status === "active" && onLiveApp(c) && !db.businesses.find((b) => b.id === c.businessId)?.suspended;
+/** A campaign creators can see and post for: live, with enough money left, on an app we have, from a business that isn't suspended. */
+export const isOpenGig = (c, db) => c.status === "active" && runningOut(c, db.subs || []) !== "full" && onLiveApp(c) && !db.businesses.find((b) => b.id === c.businessId)?.suspended;

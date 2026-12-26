@@ -302,7 +302,7 @@ export function SharePanel() {
               ["Paid per view", `Each creator earns ${naira(EXAMPLE_RATE)} for every 1,000 views that pass our checks. Ten times the views means ten times the pay.`],
               ["First come, first paid", "Videos are paid as soon as they're verified, in the order they come in, until the budget is used up."],
               [`Usually ${cap}% each at most`, `One creator can earn at most ${cap}% of what a campaign pays out, so more creators get paid. A business can choose no limit instead, and the gig says so.`],
-              ["Nobody posts for nothing", "Creators see how much is left before they film. When the budget runs out, the gig closes."],
+              ["Nobody posts for nothing", "Creators see how much is left before they film, and get a warning when it's nearly finished. At 5% left, the gig stops taking new videos."],
             ].map(([t, d], i) => (
               <li className="mk-up" style={{ "--d": i + 3 }} key={t}>
                 <b>{t}</b>

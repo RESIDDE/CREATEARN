@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { Deck3D } from "../components/Deck3D";
 import { FACES } from "../components/faces";
-import { byPay, campaignMoney, isOpenGig, isNoLimit } from "../lib/payouts";
+import { byPay, campaignMoney, isOpenGig, isNoLimit, runningOut } from "../lib/payouts";
 import { compact, naira, rateBoth, usd } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { PlatformMark } from "../components/SocialIcons";
@@ -11,6 +11,7 @@ import { CATEGORIES, categoryLabel, categoryOf } from "../lib/categories";
 import { endDateLabel } from "../lib/format";
 import { followersText, joinBlock } from "../lib/joining";
 import { gigIsFor, statesText } from "../lib/nigeria";
+import { usePages } from "../admin/parts";
 import "./dash.css";
 
 const money = (n) => "₦" + compact(n);
@@ -124,7 +125,8 @@ export function SaveGig({ id, title, icon = false, className = "" }) {
 function closedReason(c, db, me) {
   if (db.businesses.find((b) => b.id === c.businessId)?.suspended) return "Not available right now";
   if (c.status === "paused") return "Paused for now";
-  if (c.status === "finished") return "Closed: the money ran out";
+  if (c.status === "finished") return c.endedBy ? "Closed" : "Closed: the money ran out";
+  if (runningOut(c, db.subs) === "full") return "Not taking new videos: the money is almost finished";
   if (!onLiveApp(c)) return `${campaignPlatforms(c).join(" and ")} is coming soon`;
   if (!gigIsFor(c, me)) return "Not open to your state";
   return joinBlock(c, me, db.subs)?.short || null;
@@ -137,6 +139,7 @@ function SavedGigs({ db, me, open }) {
     .filter((c) => c && c.status !== "draft")
     .map((c) => ({ c, b: db.businesses.find((x) => x.id === c.businessId), m: campaignMoney(c, db.subs), why: closedReason(c, db, me) }))
     .sort((a, b) => !!a.why - !!b.why);
+  const [page, pager] = usePages(list, PER_PAGE, "saved");
   if (!list.length) return null;
   return (
     <section className="cd-below cd-saved" id="saved-gigs" aria-labelledby="saved-h">
@@ -146,7 +149,7 @@ function SavedGigs({ db, me, open }) {
         </h2>
       </div>
       <ul className="cd-list">
-        {list.map((g) => (
+        {page.map((g) => (
           <li key={g.c.id} className="cd-row">
             <button className={"cd-opt" + (g.why ? " off" : "")} onClick={() => open(g)}>
               <span className="cd-opt-logo">
@@ -166,6 +169,7 @@ function SavedGigs({ db, me, open }) {
           </li>
         ))}
       </ul>
+      {pager}
     </section>
   );
 }

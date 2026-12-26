@@ -23,11 +23,17 @@ export const countEnds = (s) => s.submittedAt + COUNT_DAYS * DAY;
 /** The team decides on the brief: the business ran out of time, passed it on after changing the brief, or the creator asked us to look again. */
 export const withAdmin = (s, now = Date.now()) => s.status === "awaiting" && (!!s.appealedAt || !!s.referredAt || approvalDeadline(s) <= now);
 
+/**
+ * Paid less than it earned because the money ran out. Money came back, but it's a big payout on a gig
+ * with no limit, so the team checks the views before the rest is paid. `short` is what it's still owed.
+ */
+export const extraWaiting = (s) => s.status === "paid" && !!s.extraAskedAt && !s.extraDecidedAt;
+
 /** Videos only the Createarn team can move on: those, and borderline view checks. */
-export const needsTeam = (s, now = Date.now()) => s.status === "review" || withAdmin(s, now);
+export const needsTeam = (s, now = Date.now()) => s.status === "review" || extraWaiting(s) || withAdmin(s, now);
 
 /** Since when the team has had it, and whether that's too long. */
-export const teamSince = (s) => (s.status === "review" ? Math.max(countEnds(s), s.decidedAt || 0) : s.appealedAt || s.referredAt || approvalDeadline(s));
+export const teamSince = (s) => (extraWaiting(s) ? s.extraAskedAt : s.status === "review" ? Math.max(countEnds(s), s.decidedAt || 0) : s.appealedAt || s.referredAt || approvalDeadline(s));
 export const teamLate = (s, now = Date.now()) => needsTeam(s, now) && now - teamSince(s) > REVIEW_HOURS * HOUR;
 
 /** Videos waiting on a business, oldest first. Pass a campaign id to narrow it down. */

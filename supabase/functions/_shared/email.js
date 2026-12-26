@@ -147,6 +147,14 @@ export function notificationEmail(kind, d = {}) {
         facts: [["Business", business], ["Gig", line(d.campaign)], ["You earned", naira(d.pay)]],
         button: to("Open your wallet", "wallet"),
       });
+    case "video_extra":
+      return mail(`You earned ${naira(d.extra)} more`, {
+        bright: naira(d.extra),
+        art: "creator",
+        paras: [`The money in ${gig} ran out before your video was paid in full. Some of it came back, so we've added what we could to your pay. You can withdraw it now.`],
+        facts: [["Gig", line(d.campaign)], ["Added", naira(d.extra)], ["This video has earned", naira(d.pay)]],
+        button: to("Open your wallet", "wallet"),
+      });
     case "video_review":
       return mail("We're checking your video's views", {
         art: "creator",
@@ -185,6 +193,15 @@ export function notificationEmail(kind, d = {}) {
           facts: [["Business's reason", line(d.note) || "None given"]],
           foot,
         });
+      if (d.why === "extra")
+        return mail(`Check a video before we pay ${naira(d.extra)} more`, {
+          paras: [
+            `${line(d.creator)}'s video for ${gig} was paid ${naira(d.pay)}, because the money ran out. Money has now come back, and they're owed ${naira(d.extra)} more.`,
+            "It's a big payout on a gig with no limit, so please check that the views are real. Until you decide, nothing goes back to the business.",
+          ],
+          facts: [["Already paid", naira(d.pay)], ["Still owed", naira(d.extra)]],
+          foot,
+        });
       if (d.why === "views")
         return mail("A video's views need a check", { paras: [`The views on ${line(d.creator)}'s video for ${gig} need a person to look before it's paid.`], foot });
       return mail(n === 1 ? "A video needs your decision" : `${n} videos need your decision`, {
@@ -215,7 +232,7 @@ export function notificationEmail(kind, d = {}) {
         bright: naira(d.amount),
         art: "business",
         paras: [
-          d.campaign ? `${gig} has ended, so the money it didn't spend is back in your wallet.` : "Money from a campaign is back in your wallet.",
+          d.left_over ? `Every video in ${gig} has been counted and decided, and this is what was left, including our fee on it. That can include money from videos that didn't pass our checks.` : d.campaign ? `${gig} has ended, so the money it didn't spend is back in your wallet.` : "Money from a campaign is back in your wallet.",
           "You can move it into another campaign whenever you like.",
         ],
         facts: [["Returned", naira(d.amount)], ...(d.campaign ? [["Campaign", line(d.campaign)]] : [])],
@@ -224,10 +241,23 @@ export function notificationEmail(kind, d = {}) {
     case "campaign_finished":
       return mail("Your campaign has finished", {
         art: "business",
-        paras: [d.used_up ? `The money for creators in ${gig} has been used up, so it has stopped taking videos.` : `${gig} has ended and stopped taking videos.`],
+        paras: [d.used_up ? `The money for creators in ${gig} has been used up, so it has stopped taking videos.` : `${gig} has ended and stopped taking videos.`,
+          ...(d.used_up && Number(d.counting) > 0 ? [`${Number(d.counting) === 1 ? "1 video is" : `${Number(d.counting)} videos are`} still being counted. Top up now to open the campaign again and keep paying for their new views.`] : [])],
         facts: [["Campaign", line(d.campaign)], ["Creators earned", naira(d.spent)]],
         button: to("See the results", "campaigns"),
       });
+    case "budget_low": {
+      const n = Number(d.counting) || 0;
+      return mail("Your campaign's budget is almost finished", {
+        art: "business",
+        paras: [
+          `${gig} has ${naira(d.left)} of its budget left${n ? `, and ${n === 1 ? "1 video is" : `${n} videos are`} still earning from it` : ""}.`,
+          "Top up to keep the views coming. When only 5% is left, creators can't send new videos, and once it's finished, new views aren't paid.",
+        ],
+        facts: [["Campaign", line(d.campaign)], ["Budget left", naira(d.left)]],
+        button: to("Top up your campaign", "campaigns"),
+      });
+    }
     case "withdrawal":
       return mail(`Your ${naira(d.amount)} withdrawal`, {
         art: "creator",

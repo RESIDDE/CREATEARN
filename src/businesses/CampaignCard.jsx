@@ -7,7 +7,9 @@ import { PlatformMark } from "../components/SocialIcons";
 import "../components/shop.css";
 import "./biz.css";
 
-export const STATUS = { active: "Live", paused: "Paused", draft: "Not funded", finished: "Pool empty" };
+export const STATUS = { active: "Live", paused: "Paused", draft: "Not funded", finished: "Budget used up" };
+/** The same, but a campaign someone closed says so. */
+export const statusOf = (c) => (c.status === "finished" && c.endedBy ? "Closed" : c.status === "finished" && c.refunded > 0 ? "Finished" : STATUS[c.status] || "Draft");
 
 /** Everything the business pages need about one campaign. */
 export function campaignView(db, c, i = 0) {
@@ -40,7 +42,7 @@ export function CampaignFront({ v, i = 0 }) {
       <span className="au-awning" />
       <span className="au-shop-name">
         <span className="bz-card-row">
-          <span className={"bz-status " + v.c.status}>{STATUS[v.c.status] || "Draft"}</span>
+          <span className={"bz-status " + v.c.status}>{statusOf(v.c)}</span>
           <PlatformMark platforms={campaignPlatforms(v.c)} named={false} size={16} className="bz-card-plat" />
         </span>
         <b>{v.c.title}</b>

@@ -48,7 +48,7 @@ export function PauseModal({ campaign, onClose }) {
         </li>
         <li className="keep">
           <b>Your money stays in the campaign</b>
-          <span>{naira(left)} is left. Resume whenever you like. To close the campaign for good and get back what's unspent, contact us.</span>
+          <span>{naira(left)} is left. Resume whenever you like. {db.subs.some((s) => s.campaignId === campaign.id) ? "To close the campaign for good and get back what's unspent, contact us." : "Nobody has sent a video yet, so you can also close it and get your money back."}</span>
         </li>
       </ul>
       <div className="bz-pause-acts">

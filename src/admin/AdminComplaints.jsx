@@ -6,6 +6,7 @@ import { Thread } from "../support/Thread";
 import { DayBoard } from "./DayBoard";
 import { EmailPreview } from "./EmailPreview";
 import { complaintIssues, complaintKinds, isTodo } from "./dayIssues";
+import { guideFor } from "./guide";
 import { AdminHead, AdminVideoTable, Tabs, useAdmin } from "./parts";
 
 /** How far along a complaint is, to filter by. */
@@ -73,6 +74,7 @@ function Answer({ c, go }) {
   const video = db.subs.find((s) => s.id === c.submissionId);
   const page = c.creatorId ? "creators" : "businesses";
   const said = text.trim();
+  const help = guideFor(c.creatorId ? "creator" : "business", c.kind);
   const resolved = stateOf(c) === "resolved";
   const send = async (resolve) => {
     setBusy(true);
@@ -107,6 +109,11 @@ function Answer({ c, go }) {
           {(!resolved || said) && (
             <button type="button" className="cd-btn ghost sm ad-resolve" disabled={busy} onClick={() => send(true)}>
               {said ? "Send and mark as resolved" : "Mark as resolved"}
+            </button>
+          )}
+          {help && (
+            <button type="button" className="cd-btn ghost sm" onClick={() => go("guide", { open: help.id })}>
+              How to solve this
             </button>
           )}
           {x && can(page) && (

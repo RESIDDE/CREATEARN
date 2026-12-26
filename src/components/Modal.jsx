@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
-export function Modal({ title, onClose, children }) {
+/** `corner={false}` leaves out the corner Close button, for a pop-up whose own buttons say it better. */
+export function Modal({ title, onClose, corner = true, children }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose?.();
     window.addEventListener("keydown", onKey);
@@ -13,7 +14,7 @@ export function Modal({ title, onClose, children }) {
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="row sp">
           <h2>{title}</h2>
-          {onClose && (
+          {onClose && corner && (
             <button type="button" className="btn ghost" onClick={onClose} aria-label="Close">
               Close
             </button>

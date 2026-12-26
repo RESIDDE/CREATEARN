@@ -27,6 +27,7 @@ export function BizWallet({ go }) {
   const [fund, setFund] = useState(null); // null | { campaign? }
 
   const camps = w.camps.slice().sort((a, b) => b.createdAt - a.createdAt);
+  const open = camps.filter((c) => !(c.status === "finished" && c.endedBy)); // a closed one can't be funded again
   const liveCount = camps.filter((c) => c.status === "active").length;
   const fromWallet = db.fundings.filter((f) => f.source === "wallet" && camps.some((c) => c.id === f.campaignId));
   const title = (id) => camps.find((c) => c.id === id)?.title || "Campaign";
@@ -60,7 +61,7 @@ export function BizWallet({ go }) {
             <button className="wl-btn" onClick={() => setFund({})}>
               Fund wallet
             </button>
-            {camps.length > 0 && (
+            {open.length > 0 && (
               <button className="wl-btn ghost" onClick={() => document.getElementById("bz-move")?.scrollIntoView({ behavior: "smooth" })}>
                 Fund a campaign
               </button>
@@ -129,13 +130,13 @@ export function BizWallet({ go }) {
       </section>
 
       <div className="wl-below">
-        {camps.length > 0 && (
+        {open.length > 0 && (
           <section className="wl-block" id="bz-move">
             <h2>
               Fund a campaign <span className="wl-dim">· from your {naira(w.balance)} wallet</span>
             </h2>
             <ul className="cd-list">
-              {camps.map((c) => {
+              {open.map((c) => {
                 const v = campaignView(db, c);
                 return (
                   <li key={c.id}>

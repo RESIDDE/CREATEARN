@@ -3,6 +3,7 @@ import { useStore } from "../context/StoreContext";
 import { naira, realEmail } from "../lib/format";
 import { ledger } from "./adminData";
 import { can } from "../lib/adminRoles";
+import { GUIDE, guideText, matchesAll } from "./guide";
 
 const PAGES = [
   ["overview", "Overview"],
@@ -11,6 +12,7 @@ const PAGES = [
   ["creators", "Creators"],
   ["businesses", "Businesses"],
   ["complaints", "Complaints"],
+  ["guide", "Guide"],
   ["money", "Money"],
   ["team", "Team"],
   ["audit", "Audit log"],
@@ -42,9 +44,16 @@ export function AdminSearch({ open, onClose, go }) {
     push(
       "Pages",
       PAGES.filter(([, l]) => !n || has(l)).map(([page, label, params]) => ({ key: "p" + page, label, sub: "Go to page", page, params: params || {} })),
-      n ? 4 : 9,
+      n ? 4 : 10,
     );
     if (!n) return out;
+    push(
+      "Guide",
+      GUIDE.filter((g) => matchesAll(n, guideText(g)))
+        .sort((a, b) => matchesAll(n, b.q) - matchesAll(n, a.q))
+        .map((g) => ({ key: "g" + g.id, label: g.q, sub: "How to solve it", page: "guide", params: { open: g.id } })),
+      3,
+    );
     push(
       "Creators",
       db.creators

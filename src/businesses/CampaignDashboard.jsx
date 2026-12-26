@@ -3,6 +3,7 @@ import { ApprovalQueue } from "./ApprovalQueue";
 import { CreatorsTable } from "./CreatorsTable";
 import { EmptyState } from "../components/EmptyState";
 import { FundModal } from "./components/FundModal";
+import { EndModal } from "./components/EndModal";
 import { PauseModal } from "./components/PauseModal";
 import { PlatformMark } from "../components/SocialIcons";
 import { VideosTable } from "../components/VideosTable";
@@ -17,9 +18,9 @@ import { placesOf } from "../lib/nigeria";
 import { lengthChip } from "../lib/advert";
 import { campaignPlatforms } from "../lib/social";
 import { awaitingApproval } from "../lib/approvals";
-import { isNoLimit, splitBudget, videoLimit } from "../lib/payouts";
+import { isNoLimit, runningOut, splitBudget, videoLimit } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
-import { CampaignFront, STATUS, campaignView } from "./CampaignCard";
+import { CampaignFront, campaignView, statusOf } from "./CampaignCard";
 import "../creators/dash.css";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import "./biz.css";
@@ -29,6 +30,7 @@ export function CampaignDashboard({ go, params }) {
   const { db, setCampaignStatus } = useStore();
   const [funding, setFunding] = useState(false);
   const [pausing, setPausing] = useState(false);
+  const [ending, setEnding] = useState(false);
   const mine = db.campaigns.filter((c2) => c2.businessId === db.session.id).sort((a, b) => b.createdAt - a.createdAt);
   const c = mine.find((x) => x.id === params.id) || mine[0];
   if (!c)
@@ -50,6 +52,13 @@ export function CampaignDashboard({ go, params }) {
   const edits = editsFor(db, "campaign", c.id);
   const waiting = awaitingApproval(db, db.session.id, c.id);
   const split = splitBudget(c.funded, c.fee);
+  const closed = c.status === "finished" && !!c.endedBy; // for good: it can't be topped up or changed
+  const back = (c.refunded || 0) + (c.refundedFee || 0);
+  const counting = subs.filter((s) => s.status === "approved").length; // still earning
+  const earning = counting > 0 && `${counting} video${counting === 1 ? " is" : "s are"} still earning`;
+  const low = ["active", "paused"].includes(c.status) ? runningOut(c, db.subs) : null;
+  // Deleted if it was never funded, closed if no creator has sent anything. After that it stays.
+  const canEnd = c.status === "draft" || (["active", "paused"].includes(c.status) && !subs.length);
 
   return (
     <div className="cd-page">
@@ -59,7 +68,7 @@ export function CampaignDashboard({ go, params }) {
 
       <section className="cd-gig-hero">
         <div className="cd-gig-hero-text">
-          <CreatorHead label={`Campaign · ${STATUS[c.status]}`} title={c.title} />
+          <CreatorHead label={`Campaign · ${statusOf(c)}`} title={c.title} />
           <div className="cd-chips">
             <PlatformMark platforms={plats} className="cd-chip plat" size={16} />
             <span className="cd-chip">{categoryLabel(categoryOf(c, db))}</span>
@@ -82,14 +91,16 @@ export function CampaignDashboard({ go, params }) {
               { label: "Budget left", value: naira(m.left), note: `about ${compact(m.viewsLeft)} more views` },
               { label: "Spent or set aside", value: naira(m.spent), note: `of ${naira(m.pool)} budget` },
             ]}
-            pct={c.funded ? 100 - m.usedPct : 0}
+            pct={m.pool ? (100 * m.left) / m.pool : 0}
             ringLabel="budget left"
           />
           <div className="cd-btns">
-            <button className="cd-btn" onClick={() => setFunding(true)}>
-              {c.funded ? "Top up from wallet" : "Fund campaign"}
-            </button>
-            {!(c.status === "finished" && c.endedBy) && (
+            {!closed && (
+              <button className="cd-btn" onClick={() => setFunding(true)}>
+                {c.funded ? "Top up from wallet" : "Fund campaign"}
+              </button>
+            )}
+            {!closed && (
               <button className="cd-btn ghost" onClick={() => go("edit-campaign", { id: c.id })}>
                 Edit
               </button>
@@ -104,8 +115,33 @@ export function CampaignDashboard({ go, params }) {
                 Resume
               </button>
             )}
+            {canEnd && (
+              <button className="cd-btn ghost" onClick={() => setEnding(true)}>
+                {c.status === "draft" ? "Delete" : "Close"}
+              </button>
+            )}
           </div>
-          {c.status === "finished" && <p className="bz-warn">The budget has run out, so the campaign has closed. Top up to keep it running.</p>}
+          {low && (
+            <p className="bz-warn">
+              Your budget is almost finished{earning ? `, and ${earning} from it` : ""}. {low === "full" ? "Creators can't send new videos until you top up." : "Top up to keep it going."}
+            </p>
+          )}
+          {c.status === "finished" && !closed && (
+            <p className="bz-warn">
+              {back > 0 && m.left < 1
+                ? `This campaign has finished, and the ${naira(back)} that was left went back to your wallet.`
+                : m.left >= 1
+                  ? `This campaign has finished. ${naira(m.left)} came back to it. Once every video is counted and checked, we pay any creators who were cut short, then the rest goes to your wallet.`
+                  : `The budget has run out, so creators can't send new videos${earning ? ` and new views aren't paid. ${earning.replace("earning", "being counted")}` : ""}.`}{" "}
+              Top up to open it again.
+            </p>
+          )}
+          {closed && (
+            <p className="cd-dim">
+              {c.endedBy === "business" ? "You closed this campaign." : "Createarn closed this campaign."}
+              {back > 0 && ` ${naira(back)} went back to your wallet.`}
+            </p>
+          )}
           {c.status === "draft" && <p className="bz-warn">Creators can't see this campaign until you fund it.</p>}
         </div>
         <div className="cd-gig-hero-card" aria-hidden="true">
@@ -187,6 +223,16 @@ export function CampaignDashboard({ go, params }) {
         </section>
       )}
       {funding && <FundModal campaign={c} go={go} onClose={() => setFunding(false)} />}
+      {ending && (
+        <EndModal
+          campaign={c}
+          onClose={() => setEnding(false)}
+          onDone={() => {
+            setEnding(false);
+            go("campaigns");
+          }}
+        />
+      )}
       {pausing && <PauseModal campaign={c} onClose={() => setPausing(false)} />}
     </div>
   );

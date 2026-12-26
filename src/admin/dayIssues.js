@@ -1,4 +1,4 @@
-import { countEnds, needsTeam, APPROVAL_HOURS, teamSince } from "../lib/approvals";
+import { countEnds, extraWaiting, needsTeam, APPROVAL_HOURS, teamSince } from "../lib/approvals";
 import { COMPLAINTS, stateOf } from "../lib/complaints";
 import { DAY, naira } from "../lib/format";
 
@@ -78,7 +78,9 @@ const handles = (cr) => Object.values(cr?.accounts || {}).filter(Boolean).join("
 function videoWork(db, s, now) {
   const out = [];
   const camp = campaignOf(db, s.campaignId)?.title || "Campaign";
-  if (needsTeam(s, now)) {
+  if (s.extraAskedAt)
+    out.push({ id: "x" + s.id, kind: "decide", at: s.extraAskedAt, doneAt: s.extraDecidedAt || null, title: extraWaiting(s) ? "Check before paying the rest" : "Big extra payment checked", text: `${camp}: the money ran out before this video was paid in full${extraWaiting(s) ? `. Still owed ${naira(s.short)}` : ""}`, video: s });
+  if (needsTeam(s, now) && !extraWaiting(s)) {
     const why = s.status === "review" ? `views look borderline, score ${s.check?.score ?? "–"}` : s.appealedAt ? "the creator asked us to look again" : s.referredAt ? "the business wants to decline it, but changed the brief around the same time" : `the business didn't answer in ${APPROVAL_HOURS} hours`;
     out.push({ id: "d" + s.id, kind: "decide", at: teamSince(s), doneAt: null, title: "Decide on a video", text: `${camp}: ${why}`, video: s });
   } else if (s.decidedBy === "admin" && s.decidedAt) {
@@ -153,7 +155,7 @@ export function campaignIssues(db, row, now = Date.now()) {
     if (open || refund > at) add({ kind: "over", at, title: "Past its end date", text: open ? `It's still ${c.status === "active" ? "live" : "paused"}, with ${naira(m.left)} left. End it and refund the rest, or agree a new date with them.` : "Ended" }, refund);
   }
   if (c.status === "paused" && c.pausedAt) add({ kind: "paused", key: "-" + c.pausedAt, at: c.pausedAt + WAIT * DAY, title: `Paused for ${WAIT} days`, text: `${naira(m.left)} is waiting in it. Resume it, or end it and refund the rest.` });
-  if (c.endedBy === "admin" && refund) out.push({ id: "e" + c.id, kind: "ended", at: refund, doneAt: refund, title: "Campaign ended", text: "What was left went back to their wallet." });
+  if (c.endedBy && refund) out.push({ id: "e" + c.id, kind: "ended", at: refund, doneAt: refund, title: c.endedBy === "admin" ? "Campaign ended" : "Closed by the business", text: "What was left went back to their wallet." });
   out.push({ id: "n" + c.id, kind: "new", at: c.createdAt, info: true, title: "New campaign", text: `₦${c.rate} per 1,000 views` });
   return out.map((x) => ({ ...x, row, who: c.title, sub: b?.name || "", find: [c.hashtag] }));
 }

@@ -2438,3 +2438,100 @@ html[data-theme="dark"] body {
   cursor: pointer;
   text-decoration: underline;
 }
+
+/* The team's guide: problems that open into what to do. */
+.ag-tools {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ag-tools .ad-search {
+  flex: none;
+  width: 100%;
+  max-width: 460px;
+}
+.ag-tools .ad-tabs {
+  flex: none;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.ag-group {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+}
+.ag-group h2 {
+  margin: 0 0 4px;
+}
+.ag-item {
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: var(--ad-tile);
+}
+.ag-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  color: var(--ad-ink-1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.ag-item summary::-webkit-details-marker {
+  display: none;
+}
+.ag-item summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--ad-dim);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.ag-item[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.ag-item summary:focus-visible {
+  outline: 2px solid var(--ad-focus);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.ag-body {
+  display: grid;
+  gap: 12px;
+  max-width: 72ch;
+  padding: 0 18px 18px;
+  color: var(--ad-ink-2);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.ag-body p,
+.ag-body h3 {
+  margin: 0;
+}
+.ag-body h3 {
+  color: var(--ad-ink-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ag-body ol,
+.ag-body ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+.ag-mind b {
+  color: var(--ad-warn-ink);
+}
+.ag-say {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgb(var(--ad-ov) / 0.05);
+}

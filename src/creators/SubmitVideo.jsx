@@ -4,6 +4,7 @@ import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
 import { compact, shortDate } from "../lib/format";
 import { campaignPlatforms, postFromLink, recentPosts } from "../lib/social";
 import { PlatformMark } from "../components/SocialIcons";
+import { MoneyLow } from "../components/MoneyLow";
 import { BriefChanged } from "../components/BriefChanged";
 import { useMe, useStore } from "../context/StoreContext";
 
@@ -77,6 +78,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
     <div className={className}>
       {badge}
       {!go && <h3>Submit a video</h3>}
+      <MoneyLow c={campaign} subs={db.subs} />
       <BriefChanged change={change} />
       <ol className="small mute steps-list">
         <li>

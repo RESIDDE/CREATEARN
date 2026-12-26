@@ -574,7 +574,7 @@ export function NewCampaign({ go, params = {}, edit = false }) {
         <div className="cd-pc sky bz-break">
           <span className="cd-pc-badge">Your budget</span>
           <BudgetBreakdown amount={f.budget} fee={FEE} rate={RATE} />
-          <p className="cd-pc-note">Only views on videos you approve that also pass our fake-view checks are paid. When the budget runs out, the campaign pauses until you top up.</p>
+          <p className="cd-pc-note">Only views on videos you approve that also pass our fake-view checks are paid. We tell you when 20% is left. At 5%, creators can't send new videos until you top up.</p>
         </div>
       </div>
 

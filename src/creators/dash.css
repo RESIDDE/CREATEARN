@@ -2507,7 +2507,7 @@ html:root .cd-pc .sv-link .btn:disabled {
   opacity: 0.55;
 }
 .cd-saved {
-  padding-bottom: 0;
+  padding-bottom: 32px;
 }
 @media (hover: none) {
   .cd-save:hover {
@@ -2550,6 +2550,17 @@ html:root .cd-pc .sv-link .btn:disabled {
 }
 .bc s {
   color: var(--mute);
+}
+
+/* The gig's money is nearly finished. */
+.bc.low {
+  background: #f7c35a14;
+}
+.bc.low b {
+  color: #f7c35a;
+}
+.bc.low p {
+  margin: 4px 0 0;
 }
 
 /* The business would like to use videos in its ads. */

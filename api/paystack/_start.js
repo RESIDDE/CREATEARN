@@ -19,10 +19,10 @@ export default async function handler(req, res) {
 
     let campaignId = null;
     if (kind === "campaign") {
-      const { data: c, error } = await sb.from("campaigns").select("id, business_id, status").eq("id", campaign).maybeSingle();
+      const { data: c, error } = await sb.from("campaigns").select("id, business_id, status, ended_by").eq("id", campaign).maybeSingle();
       if (error) throw error;
       if (!c || c.business_id !== me.id) throw httpError(403, "That campaign isn't yours.");
-      if (c.status === "finished") throw httpError(400, "This campaign has ended.");
+      if (c.status === "finished" && c.ended_by) throw httpError(400, "This campaign has ended.");
       campaignId = c.id;
     }
     if (!user.email) throw httpError(400, "Add an email to your account first. Paystack sends the receipt there.");

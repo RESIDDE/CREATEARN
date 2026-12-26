@@ -20,7 +20,7 @@ const TABS = [
   ["paid", "Paid", (s) => s.status === "paid"],
   ["counting", "Counting views", (s) => s.status === "approved"],
   ["awaiting", "Waiting for business", (s) => s.status === "awaiting" && !withAdmin(s)],
-  ["review", "Admin review", (s) => needsTeam(s)],
+  ["review", "Admin review", (s) => s.status !== "paid" && needsTeam(s)],
   ["flagged", "Not paid", (s) => ["flagged", "rejected", "declined"].includes(s.status)],
 ];
 

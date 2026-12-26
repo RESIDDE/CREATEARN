@@ -253,7 +253,7 @@ export function AdminCampaign({ go, params }) {
       </button>
       <AdminHead label={`Admin · ${b?.name || "Campaign"}`} title={c.title}>
         {c.hashtag} · started {shortDate(c.createdAt || Date.now())} · <CampaignChip status={c.status} />
-        {c.endedBy === "admin" && <span className="ad-pill">ended by admin</span>}
+        {c.endedBy && <span className="ad-pill">{c.endedBy === "admin" ? "ended by admin" : "closed by the business"}</span>}
       </AdminHead>
       {b?.suspended && <p className="ad-suspended">{b.name} is suspended, so creators can't see this campaign.</p>}
 
@@ -275,7 +275,7 @@ export function AdminCampaign({ go, params }) {
         {form && (
           <form className="ad-panel" onSubmit={save}>
             <h3>Pay terms</h3>
-            <p>Changes apply to videos approved from now on. Payments already made stay as they are.</p>
+            <p>Changes also apply to videos still being counted, so don't lower the pay while creators are earning. Payments already made stay as they are.</p>
             <div className="ad-form">
               <Field label="Pay per 1,000 views (₦)" type="number" min={1} value={form.rate} onChange={set("rate")} />
               <Field label="Max per creator (% of pool, 100 for no limit)" type="number" min={1} max={100} value={form.capPct} onChange={set("capPct")} />

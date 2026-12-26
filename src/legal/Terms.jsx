@@ -9,7 +9,7 @@ import { Fill, LegalPage, Table, jumpTo, makeSection } from "./shared";
  * be linked from sign-up forms and given to TikTok and Meta as the app's terms URL.
  * Company details live in ./shared.jsx.
  */
-const LAST_UPDATED = "Dec 25, 2026";
+const LAST_UPDATED = "Dec 26, 2026";
 
 const SECTIONS = [
   ["about", "About these terms"],
@@ -144,7 +144,8 @@ export function Terms({ go }) {
           <li>
             Each gig shows its rate in naira per 1,000 verified views. You earn that rate on your verified views, until{" "}
             <strong>your limit on that gig</strong> or <strong>the gig's money</strong> runs out, whichever comes first. Views
-            after that are not paid. Some gigs also limit what one video can earn, and show that limit on the gig.
+            after that are not paid. A gig stops taking new videos when less than 5% of its money is left. If money comes back to a
+            gig that has run out, creators whose pay was cut short are paid from it first. Some gigs also limit what one video can earn, and show that limit on the gig.
           </li>
           <li>Createarn doesn't take a fee from creators' earnings. Our fee comes from the business's budget.</li>
           <li>
@@ -217,7 +218,8 @@ export function Terms({ go }) {
           </li>
           <li>
             When a campaign ends with money left over, the unspent part, including the fee on it, goes back to your Createarn
-            wallet, where you can use it on another campaign.
+            wallet, where you can use it on another campaign. If creators have sent videos, we first wait until every video is
+            counted and decided, unless our team ends the campaign.
           </li>
           <li>
             To move wallet money back to your bank, email <Fill k="supportEmail" label="support email" />. We refund unspent

@@ -77,7 +77,7 @@ export function activity(db, n = 10) {
     at: s.submittedAt,
     tone: s.status === "paid" ? "ok" : ["review", "awaiting", "approved"].includes(s.status) ? "wait" : "bad",
     text: `${cr(s.creatorId)} posted for “${camp(s.campaignId)}”`,
-    tail: s.status === "paid" ? "verified" : needsTeam(s) ? "needs review" : s.status === "awaiting" ? "with the business" : s.status === "approved" ? "counting views" : s.status,
+    tail: s.status === "paid" && !needsTeam(s) ? "verified" : needsTeam(s) ? "needs review" : s.status === "awaiting" ? "with the business" : s.status === "approved" ? "counting views" : s.status,
   }));
   const money = ledger(db).map((l) => ({ id: l.id, at: l.at, tone: l.amount < 0 ? "out" : "in", text: `${l.who}: ${l.what}`, tail: (l.amount < 0 ? "−₦" : "₦") + Math.abs(Math.round(l.amount)).toLocaleString("en-NG") }));
   return [...subs, ...money].sort((a, b) => b.at - a.at).slice(0, n);

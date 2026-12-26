@@ -9,7 +9,8 @@ import { Modal } from "../components/Modal";
 import { SubmitVideo } from "./SubmitVideo";
 import { VideosTable } from "../components/VideosTable";
 import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
-import { campaignMoney, isNoLimit, videoLimit } from "../lib/payouts";
+import { MoneyLow } from "../components/MoneyLow";
+import { campaignMoney, isNoLimit, runningOut, videoLimit } from "../lib/payouts";
 import { compact, naira, rateBoth, shortDate } from "../lib/format";
 import { useMe, useStore } from "../context/StoreContext";
 import { CreatorHead, GigFront, SaveGig, gigFace } from "./GigBoard";
@@ -85,7 +86,8 @@ export function GigDetail({ go, params }) {
   // Everything the caption needs: the hashtags and the business's handles.
   const { handles, tags } = campaignRules(c);
   const block = joinBlock(c, me, db.subs); // too few followers, or no videos left
-  const open = c.status === "active" && onLiveApp(c) && gigIsFor(c, me) && !block; // taking videos, from this creator
+  const full = runningOut(c, db.subs) === "full"; // almost no money left, so no new videos
+  const open = c.status === "active" && !full && onLiveApp(c) && gigIsFor(c, me) && !block; // taking videos, from this creator
   const caption = [...tags, ...new Set(handles.map(([, h]) => h))].join(" ");
   const copy = async () => {
     try {
@@ -124,11 +126,12 @@ export function GigDetail({ go, params }) {
             )}
             <SaveGig id={c.id} title={c.title} />
           </div>
-          {block && c.status === "active" && onLiveApp(c) && gigIsFor(c, me) && (
+          {block && !full && c.status === "active" && onLiveApp(c) && gigIsFor(c, me) && (
             <p className="cd-dim">
               <b>{block.title}.</b> {block.text}
             </p>
           )}
+          {open && <MoneyLow c={c} subs={db.subs} />}
           <div className="gd-earn" aria-label="What you can earn on this gig">
             <div>
               <small>Total for creators</small>
@@ -144,7 +147,11 @@ export function GigDetail({ go, params }) {
               <i style={{ width: `${100 - m.usedPct}%` }} />
             </span>
             <p className="gd-earn-note">
-              {noLimit && !videoCaps
+              {full
+                ? "What's left is for the videos already in."
+                : runningOut(c, db.subs)
+                ? `Right now you can earn up to ${naira(canEarn)}, if the money lasts.`
+                : noLimit && !videoCaps
                 ? "No limit per creator. The money can run out quickly, so post soon."
                 : videoCaps
                 ? `One video can earn up to ${naira(perVideo)}. Post more videos to earn faster, up to your ${naira(cap)} share.`
@@ -250,6 +257,17 @@ export function GigDetail({ go, params }) {
                 See TikTok gigs
               </button>
             </div>
+          ) : c.status === "active" && full ? (
+            <div className="gd-panel">
+              <h2>Not taking new videos</h2>
+              <p className="gd-dim">
+                This gig's money is almost finished, and what's left is for the videos already in it.
+                {mine.length > 0 && " Yours keep earning until it's finished."} It opens again if {b?.name || "the business"} adds more.
+              </p>
+              <button className="cd-btn gd-go" onClick={() => go("gigs")}>
+                See other gigs
+              </button>
+            </div>
           ) : c.status === "active" && gigIsFor(c, me) && block ? (
             <JoinPanel block={block} go={go} />
           ) : c.status === "active" ? (
@@ -265,7 +283,7 @@ export function GigDetail({ go, params }) {
           ) : (
             <div className="gd-panel">
               <h2>Not taking videos</h2>
-              <p className="gd-dim">This campaign is {c.status === "finished" ? "out of money for now" : "paused"}.</p>
+              <p className="gd-dim">This campaign is {c.status !== "finished" ? "paused" : c.endedBy ? "closed" : "out of money for now"}.</p>
             </div>
           )}
         </aside>

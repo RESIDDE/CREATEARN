@@ -1,4 +1,4 @@
-import { APPROVAL_HOURS, countEnds, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
+import { APPROVAL_HOURS, countEnds, extraWaiting, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
 import { Fragment, useEffect, useState } from "react";
 import { BriefThen } from "../components/EditHistory";
 import { Countries } from "../components/Countries";
@@ -6,7 +6,7 @@ import { Reasons } from "../components/Reasons";
 import { SubChip } from "../components/Chips";
 import { editTime } from "../lib/edits";
 import { compact, naira, round1, shortDate } from "../lib/format";
-import { payFor } from "../lib/payouts";
+import { campaignMoney, payFor } from "../lib/payouts";
 import { checkSoFar } from "../lib/fraudCheck";
 import { useStore } from "../context/StoreContext";
 import { can as memberCan } from "../lib/adminRoles";
@@ -187,6 +187,42 @@ function ReadNow({ s }) {
   );
 }
 
+/** Money came back to a gig with no limit, and this video is still owed a lot: check it, then pay the rest or not. */
+function ExtraPay({ s, c }) {
+  const { db, adminExtra, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  const owed = Math.min(s.short, campaignMoney(c, db.subs).left);
+  const run = async (pay) => {
+    setBusy(true);
+    try {
+      const got = await adminExtra(s.id, pay);
+      toast(pay ? `${naira(got)} more paid to ${creatorName(db, s)}.` : "No extra pay. They keep what was already paid.");
+    } catch {
+      setBusy(false); // the store has already said why
+    }
+  };
+  return (
+    <div className="ad-panel">
+      <h3>Pay the rest?</h3>
+      <p>
+        This video was paid {naira(s.pay)}, because the gig's money ran out. Money has come back, and it's still owed {naira(s.short)}. It's a big payout on a gig with no limit, so check that the views are real first. Until you decide, nothing goes back to the
+        business.
+      </p>
+      <div className="ad-acts">
+        <ConfirmBtn className="cd-btn sm" disabled={busy} confirm={`Pay ${naira(owed)} more?`} onConfirm={() => run(true)}>
+          Views are real, pay {naira(owed)}
+        </ConfirmBtn>
+        <ConfirmBtn disabled={busy} confirm="No extra pay – sure?" onConfirm={() => run(false)}>
+          Not real, no extra
+        </ConfirmBtn>
+        <a className="ad-link" href={s.url} target="_blank" rel="noreferrer">
+          Open video ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /** Admin actions for one video, depending on where it stands. */
 export function VideoActions({ s }) {
   const { db, adminVideo, toast } = useStore();
@@ -221,6 +257,7 @@ export function VideoActions({ s }) {
         </a>
       </div>
     );
+  if (extraWaiting(s) && c) return <ExtraPay s={s} c={c} />;
   return (
     <div className="ad-acts">
       {s.status === "approved" && (
@@ -248,9 +285,10 @@ export function VideoActions({ s }) {
           {s.status === "review" ? "Approve" : "Approve anyway"} · pay {naira(would)}
         </button>
       )}
-      {s.status === "review" && (
+      {/* A flagged video stays open until someone decides: until then, money left on its campaign waits. */}
+      {(s.status === "review" || s.status === "flagged") && (
         <ConfirmBtn onConfirm={() => run("reject", "Rejected – no payout.", "err")} confirm="Reject – sure?">
-          Reject
+          {s.status === "flagged" ? "Reject for good" : "Reject"}
         </ConfirmBtn>
       )}
       {held && (

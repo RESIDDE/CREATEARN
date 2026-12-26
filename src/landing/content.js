@@ -133,13 +133,15 @@ export const FAQ = [
       [
         `What if the gig's money runs out before I reach my ${DEFAULT_CAP}%?`,
         [
-          "Then you're paid whatever money is left, and the gig closes. You can never be paid more than the gig has.",
+          "Then you're paid whatever money is left. You can never be paid more than the gig has.",
+          "To make this rare, the gig warns you when less than 20% of its money is left, and stops taking new videos when less than 5% is left.",
           "Example:",
           [
             `Your limit is ${naira(EX_CAP)}, but only ${naira(30000)} is left in the gig when your video is checked.`,
             `Your video has 300,000 verified views, which would normally earn ${pay(300000)}.`,
             `You're paid the ${naira(30000)} that's left. The rest of the views aren't paid, and the gig closes.`,
           ],
+          "If money comes back to the gig, for example because another video had fake views, creators who were cut short are paid from it first. On a \"No limit\" gig, our team checks big payments before they're sent. If the business tops up while your views are still being counted, you can earn from that too.",
           "In short, you're paid for your views until one of two things runs out first: your " + DEFAULT_CAP + "% limit, or the gig's money.",
         ],
       ],
@@ -176,7 +178,7 @@ export const FAQ = [
           [
             "Once your video is approved, we set aside what it has earned so far and add to it as your views grow.",
             `On most gigs, no one can take more than ${DEFAULT_CAP}% of the money. On a "No limit" gig, one creator can earn all of it.`,
-            "When the money runs out, the gig closes so nobody films for nothing.",
+            "When less than 5% of the money is left, the gig stops taking new videos, so nobody films for nothing.",
           ],
         ],
       ],
@@ -239,6 +241,7 @@ export const FAQ = [
         ],
       ],
       ["Can I choose who joins my campaign?", ["Yes. You can set a minimum number of TikTok followers, from 1,000 to 50,000, and choose which states can join. You can also limit how many videos each creator sends, so you have fewer to check.", "A higher minimum means fewer creators can join, so we suggest starting with anyone. Followers don't prove views are real, so every video still goes through our checks."]],
+      ["Can I delete a campaign?", ["Only if you haven't funded it. Once a campaign has had money in it, we keep it as a record, so you can always look back at the payments, videos and views. You'll find finished and closed ones under Past campaigns."]],
       ["Can I decline a video?", ["Yes, if it doesn't follow your brief or has a real problem, such as wrong details about your product. You pick a reason and the creator sees it. A low view count isn't a reason to decline, because you only pay for the views a video gets."]],
       ["Can I use creators' videos in my own ads?", ["Yes, when the creator agrees. Turn on the ad option when you create a campaign. Creators see it on the gig and choose when they submit, and you'll see who said yes beside each video."]],
       ["Do I get views I don't pay for?", ["Yes, when you share the budget out. Each creator can earn at most a set share of it. Once they reach it, their video keeps getting views, and those views still count for your brand at no extra cost. You see them as bonus views on your campaign page."]],
@@ -252,7 +255,19 @@ export const FAQ = [
           ],
         ],
       ],
-      ["Can I pause or stop a campaign?", [`Yes, you can pause at any time. Creators can't send new videos until you resume. Videos you've already approved keep earning until ${COUNT_DAYS} days after they were sent in, so your budget can still go down. Videos waiting for you still need an answer.`, "The rest of your money stays in the campaign. To close it for good and get the unspent budget back in your wallet, contact us."]],
+      [
+        "What happens when my budget runs out?",
+        [
+          [
+            "At 20% left, we email you so you can top up, and creators see a warning before they join.",
+            "At 5% left, creators can't send new videos. The rest is for the videos already in.",
+            "When it's finished, the campaign stops and moves to Past. Top up to open it again.",
+          ],
+          "Videos you approved are still being counted for up to 7 days. If you top up in that time, they keep earning.",
+        ],
+      ],
+      ["What if a video turns out to have fake views?", ["You don't pay for it. If the campaign is still running, the money stays in it for other creators. If the campaign has finished, we wait until every video is counted and checked, pay any creators whose pay was cut short, then send the rest to your wallet, including our fee on it."]],
+      ["Can I pause or stop a campaign?", [`Yes, you can pause at any time. Creators can't send new videos until you resume. Videos you've already approved keep earning until ${COUNT_DAYS} days after they were sent in, so your budget can still go down. Videos waiting for you still need an answer.`, "The rest of your money stays in the campaign. If no creator has sent a video yet, you can close the campaign yourself and get all of it back in your wallet, including our fee. After that, contact us to close it and get back what's unspent."]],
     ],
   },
 ];

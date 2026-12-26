@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { uid } from "../lib/format";
-import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, settingsOf, walletFor, isNoLimit } from "../lib/payouts";
+import { bizWallet, budgetMoney, clampRate, campaignMoney, payFor, runningOut, settingsOf, walletFor, isNoLimit } from "../lib/payouts";
 import { buildSample } from "../data/sample";
 import { checkWithdrawals, confirmPayment, payWithPaystack, requestWithdrawal, saveBankAccount, startPayment } from "../lib/paystack";
 import { campaignPlatforms, connectAccount, fetchStats } from "../lib/social";
@@ -356,6 +356,14 @@ export function StoreProvider({ children, admin = false }) {
         update((d) => ({ ...d, campaigns: d.campaigns.map((x) => (x.id === campaignId ? next : x)) }));
         return next;
       },
+      /** Delete a campaign that was never funded. The database refuses any other. */
+      deleteCampaign: (id) =>
+        enqueue(async () => {
+          const gone = must(await supabase.from("campaigns").delete().eq("id", id).select("id"));
+          if (!gone.length) throw new Error("Only a campaign you haven't funded can be deleted.");
+        }, silent),
+      /** Close a campaign nobody has sent a video to. All its money goes back to the wallet. Returns how much. */
+      closeCampaign: (id) => enqueue(async () => Number(must(await supabase.rpc("close_campaign", { p_campaign: id }))), silent),
       setCampaignStatus: (campaignId, status) =>
         update((d) => ({ ...d, campaigns: d.campaigns.map((c) => (c.id === campaignId ? { ...c, status, pausedAt: status === "paused" ? Date.now() : null } : c)) })),
       /**
@@ -486,6 +494,7 @@ export function StoreProvider({ children, admin = false }) {
         const c = d0.campaigns.find((x) => x.id === campaignId);
         const me = d0.session.id;
         if (!c || c.status !== "active") throw new Error("This campaign is not taking videos right now");
+        if (runningOut(c, d0.subs) === "full") throw new Error("This gig's money is almost finished, so it isn't taking new videos right now.");
         const allowed = campaignPlatforms(c);
         if (post.platform && !allowed.includes(post.platform)) throw new Error(`This gig only takes ${allowed.join(" or ")} videos`);
         if (![c.hashtag, ...(c.pastHashtags || [])].some((t) => post.caption.toLowerCase().includes(t.toLowerCase()))) throw new Error(`Add ${c.hashtag} to the caption so we know the video is for this campaign`);
@@ -600,6 +609,11 @@ export function StoreProvider({ children, admin = false }) {
           const detail = action === "approve" ? `Paid ${naira(next.pay)} · score ${s.check?.score}` : action === "reverse" ? `Took back ${naira(s.pay)}` : action === "release" ? "Creator can withdraw now" : `Score ${s.check?.score}`;
           return log({ ...d, subs: d.subs.map((x) => (x.id === subId ? next : x)) }, m, what, { type: "video", id: subId, label: `${crName(d, s.creatorId)} · ${c?.title || "campaign"}` }, detail, amount);
         });
+      },
+      /** The rest of a video's pay, after its gig ran out of money and some came back. Returns the extra paid. */
+      adminExtra: (subId, pay) => {
+        guard("videos");
+        return enqueue(async () => Number(must(await supabase.rpc("decide_extra", { p_sub: subId, p_pay: pay }))));
       },
       decideReview: (subId, approve) => actions.adminVideo(subId, approve ? "approve" : "reject"),
       /** Change anything about a campaign: status, pay rate, cap, fee, category, title. */
