@@ -17,7 +17,7 @@ import { Wallet } from "./creators/Wallet";
 import { useMe, useStore } from "./context/StoreContext";
 import { useRoute } from "./lib/router";
 import { goAfterAuth } from "./lib/wantedGig";
-import { fetchTikTok, toTikTokAccount } from "./lib/tiktok";
+import { fetchTikTok, tiktokStale, toTikTokAccount } from "./lib/tiktok";
 import { MarketingLayout } from "./landing/MarketingLayout";
 import { TransitionProvider } from "./landing/motion/Transition";
 import { Home } from "./landing/pages/Home";
@@ -117,6 +117,20 @@ export function App() {
     })().catch((e) => toast(e.message, "err"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Keep a creator's followers and views fresh whenever they open the app, for gigs that need a minimum
+  // and for the admin's account check. Quiet: if TikTok doesn't answer, the old numbers stay.
+  const creatorId = db.session.role === "creator" ? me?.id : null;
+  useEffect(() => {
+    if (!creatorId || !tiktokStale(me)) return;
+    let live = true;
+    fetchTikTok()
+      .then((d) => live && linkTikTok(toTikTokAccount(d)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [creatorId]);
   // The admin is a separate app (the admin/ folder), so an old "admin" session here is treated as signed out.
   const role = db.session.role && db.session.role !== "admin" && me ? db.session.role : "guest";
   // The creator and business sides are dark throughout, like the wallet and log-in screens.

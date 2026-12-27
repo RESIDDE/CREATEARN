@@ -14,6 +14,9 @@ export async function fetchTikTok() {
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) throw Object.assign(new Error("Your TikTok connection has expired. Reconnect TikTok on your Profile page, then try again."), { expired: true });
   if (!r.ok) throw new Error(d.error || "Couldn't read your TikTok account.");
+  // A real reply always says whose account it is. Anything else (the site running on a computer has no
+  // server part, say) must not be saved over the numbers we already have.
+  if (!d.user?.open_id) throw new Error("We couldn't read your TikTok just now, so nothing has changed. Try again in a minute.");
   return d;
 }
 
@@ -46,6 +49,9 @@ export async function realTikTokPosts() {
     real: { views: v.view_count || 0, likes: v.like_count || 0, comments: v.comment_count || 0, shares: v.share_count || 0, insights: v.insights || null },
   }));
 }
+
+/** Whether a creator's saved TikTok numbers are missing or half a day old, so the app should read them again by itself. */
+export const tiktokStale = (cr, now = Date.now()) => !!cr?.tiktok && !cr.tiktok.sample && (cr.tiktok.followers == null || now - (cr.tiktok.syncedAt || 0) > 12 * 3600e3);
 
 export function forgetTikTok(accessToken) {
   // Unlink it from the Createarn account too, so "Continue with TikTok" stops opening this account.

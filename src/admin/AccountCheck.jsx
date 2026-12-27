@@ -3,7 +3,8 @@ import { useStore } from "../context/StoreContext";
 import { Reasons } from "../components/Reasons";
 import { MOD_REASONS, RISK_LEVELS, STANDING } from "../lib/creatorRisk";
 import { compact, shortDate } from "../lib/format";
-import { ConfirmBtn, NoAccess, useAdmin } from "./parts";
+import { GuardBtn } from "./Guard";
+import { NoAccess, useAdmin } from "./parts";
 
 /** A creator's standing as a small pill: Suspended, Restricted, Flagged, or nothing. */
 export function StandingPill({ cr }) {
@@ -45,6 +46,15 @@ export function AccountCheck({ cr, risk }) {
     } catch (e) {
       toast(e.message, "err");
     }
+  };
+  const facts = [
+    ["Creator", cr.name],
+    ["Risk score", risk.level === "unknown" ? "Not known" : risk.score],
+  ];
+  const withReason = [...facts, ["Your reason", reason], ["Your note", note.trim() || "None"]];
+  const picked = () => {
+    if (!reason) toast("Pick a reason first.", "err");
+    return !!reason;
   };
   const cleared = cr.riskClearedAt && risk.score <= (cr.riskClearedScore ?? -1);
 
@@ -92,7 +102,7 @@ export function AccountCheck({ cr, risk }) {
         </dl>
         <p className="ad-fine">
           {cr.tiktok?.sample ? "Sample numbers for the demo. " : ""}
-          {st.syncedAt ? `TikTok numbers from ${shortDate(st.syncedAt)}. ` : ""}
+          {st.syncedAt && st.followers != null ? `TikTok numbers from ${shortDate(st.syncedAt)}. ` : ""}
           Follower countries and growth will show here once the TikTok API for Business is approved.
         </p>
       </section>
@@ -131,31 +141,31 @@ export function AccountCheck({ cr, risk }) {
             )}
             <div className="ad-acts">
               {!standing && (
-                <button type="button" className="cd-btn ghost sm" onClick={() => run("flag", `${cr.name} is on the watchlist.`)}>
+                <GuardBtn rule="creator-flag" facts={withReason} ready={picked} onConfirm={() => run("flag", `${cr.name} is on the watchlist.`)}>
                   Flag
-                </button>
+                </GuardBtn>
               )}
               {standing !== "restricted" && !cr.suspended && (
-                <button type="button" className="cd-btn ghost sm warnbtn" onClick={() => run("restrict", `${cr.name} is restricted: videos go to manual review, withdrawals paused.`, "err")}>
+                <GuardBtn rule="creator-restrict" facts={withReason} ready={picked} className="cd-btn ghost sm warnbtn" onConfirm={() => run("restrict", `${cr.name} is restricted: videos go to manual review, withdrawals paused.`, "err")}>
                   Restrict
-                </button>
+                </GuardBtn>
               )}
               {!cr.suspended && (
-                <ConfirmBtn className="cd-btn sm danger" confirm={`Suspend ${cr.name}?`} onConfirm={() => run("suspend", `${cr.name} is suspended.`, "err")}>
+                <GuardBtn rule="creator-suspend" facts={withReason} ready={picked} className="cd-btn sm danger" onConfirm={() => run("suspend", `${cr.name} is suspended.`, "err")}>
                   Suspend
-                </ConfirmBtn>
+                </GuardBtn>
               )}
               {standing ? (
-                <button type="button" className="cd-btn sm" onClick={() => run("restore", `${cr.name} is back in good standing.`)}>
+                <GuardBtn rule="account-restore" facts={[...facts, ["Now", STANDING[standing].label]]} className="cd-btn sm" onConfirm={() => run("restore", `${cr.name} is back in good standing.`)}>
                   {cr.suspended ? "Lift suspension" : standing === "restricted" ? "Lift restriction" : "Remove flag"}
-                </button>
+                </GuardBtn>
               ) : (
                 risk.level !== "low" &&
                 risk.level !== "unknown" &&
                 !cleared && (
-                  <button type="button" className="cd-btn sm" onClick={() => run("clear", `Marked ${cr.name} as checked.`)}>
+                  <GuardBtn rule="creator-clear" facts={facts} className="cd-btn sm" onConfirm={() => run("clear", `Marked ${cr.name} as checked.`)}>
                     Looks fine
-                  </button>
+                  </GuardBtn>
                 )
               )}
             </div>
