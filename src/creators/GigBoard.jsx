@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { Deck3D } from "../components/Deck3D";
+import { FilterMenu, FilterTags } from "../components/FilterMenu";
 import { FACES } from "../components/faces";
 import { byPay, campaignMoney, isOpenGig, isNoLimit, runningOut } from "../lib/payouts";
 import { compact, naira, rateBoth, usd } from "../lib/format";
@@ -370,32 +371,21 @@ function applyFilters(list, f, words) {
     );
 }
 
-const FilterIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <path d="M4 6h16M7 12h10M10 18h4" />
-  </svg>
-);
-
 /**
  * Every live gig, searchable, a page at a time. Filters (category, app, sort) live behind
  * one filter button: pick them in the panel, tap "Show", and the panel closes on the result.
  */
 function AllGigs({ gigs, db, cur, open }) {
   const [q, setQ] = useState("");
-  const [f, setF] = useState(NO_FILTERS); // applied
-  const [draft, setDraft] = useState(NO_FILTERS); // being picked in the panel
-  const [panel, setPanel] = useState(false);
+  const [f, setF] = useState(NO_FILTERS);
   const [page, setPage] = useState(1);
   const top = useRef(null);
-  const btn = useRef(null);
-  const box = useRef(null);
 
   const withCat = gigs.map((g) => ({ ...g, cat: categoryOf(g.c, db) }));
   const counts = withCat.reduce((a, g) => ({ ...a, [g.cat]: (a[g.cat] || 0) + 1 }), {});
   const cats = CATEGORIES.filter((c) => counts[c.key]);
   const words = q.trim().toLowerCase();
   const shown = applyFilters(withCat, f, words);
-  const preview = applyFilters(withCat, draft, words).length;
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const list = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
@@ -407,34 +397,14 @@ function AllGigs({ gigs, db, cur, open }) {
     f.sort !== "pay" && ["sort", SORTS.find(([k]) => k === f.sort)[1]],
   ].filter(Boolean);
 
-  const openPanel = () => {
-    setDraft(f);
-    setPanel(true);
-  };
   const apply = (next) => {
     setF(next);
     setPage(1);
-    setPanel(false);
-    btn.current?.focus();
   };
   const goPage = (n) => {
     setPage(n);
     top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-
-  useEffect(() => {
-    if (!panel) return;
-    const esc = (e) => e.key === "Escape" && (setPanel(false), btn.current?.focus());
-    const away = (e) => !box.current?.contains(e.target) && !btn.current?.contains(e.target) && setPanel(false);
-    document.addEventListener("keydown", esc);
-    document.addEventListener("pointerdown", away);
-    return () => {
-      document.removeEventListener("keydown", esc);
-      document.removeEventListener("pointerdown", away);
-    };
-  }, [panel]);
-
-  const pick = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
 
   return (
     <section className="cd-below" ref={top} aria-labelledby="all-gigs">
@@ -459,98 +429,54 @@ function AllGigs({ gigs, db, cur, open }) {
               aria-label="Search gigs"
             />
           </label>
-          <div className="gf-anchor">
-            <button
-              ref={btn}
-              type="button"
-              className={"gf-btn" + (active.length ? " on" : "")}
-              onClick={() => (panel ? setPanel(false) : openPanel())}
-              aria-expanded={panel}
-              aria-controls="gf-panel"
-              aria-label={active.length ? `Filters, ${active.length} on` : "Filters"}
-            >
-              <FilterIcon />
-              <span className="gf-btn-text">Filters</span>
-              {active.length > 0 && <i className="gf-badge">{active.length}</i>}
-            </button>
-
-            {panel && (
+          <FilterMenu title="Filter gigs" noun="gig" value={f} none={NO_FILTERS} on={active.length} count={(d) => applyFilters(withCat, d, words).length} onApply={apply}>
+            {(draft, pick) => (
               <>
-                <div className="gf-scrim" aria-hidden="true" />
-                <div className="gf-panel" id="gf-panel" ref={box} role="dialog" aria-label="Filter gigs">
-                  <div className="gf-panel-head">
-                    <b>Filter gigs</b>
-                    <button type="button" className="gf-x" onClick={() => setPanel(false)} aria-label="Close filters">
-                      ×
+                <fieldset className="gf-group">
+                  <legend>Category</legend>
+                  <div className="gf-cats">
+                    <button type="button" aria-pressed={draft.cat === "all"} className={"gf-cat" + (draft.cat === "all" ? " on" : "")} onClick={() => pick("cat", "all")}>
+                      All <small>{gigs.length}</small>
                     </button>
-                  </div>
-
-                  <fieldset className="gf-group">
-                    <legend>Category</legend>
-                    <div className="gf-cats">
-                      <button type="button" aria-pressed={draft.cat === "all"} className={"gf-cat" + (draft.cat === "all" ? " on" : "")} onClick={() => pick("cat", "all")}>
-                        All <small>{gigs.length}</small>
+                    {cats.map((c) => (
+                      <button type="button" aria-pressed={draft.cat === c.key} key={c.key} className={"gf-cat" + (draft.cat === c.key ? " on" : "")} onClick={() => pick("cat", c.key)}>
+                        {c.label} <small>{counts[c.key]}</small>
                       </button>
-                      {cats.map((c) => (
-                        <button type="button" aria-pressed={draft.cat === c.key} key={c.key} className={"gf-cat" + (draft.cat === c.key ? " on" : "")} onClick={() => pick("cat", c.key)}>
-                          {c.label} <small>{counts[c.key]}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
+                    ))}
+                  </div>
+                </fieldset>
 
-                  {PLATFORMS.length > 1 && (
-                    <fieldset className="gf-group">
-                      <legend>App</legend>
-                      <div className="gf-seg">
-                        {PLATS.map(([k, l]) => (
-                          <button type="button" aria-pressed={draft.plat === k} key={k} className={draft.plat === k ? "on" : ""} onClick={() => pick("plat", k)}>
-                            {k !== "any" && <PlatformMark platforms={[k]} named={false} size={14} />}
-                            {l}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
-
+                {PLATFORMS.length > 1 && (
                   <fieldset className="gf-group">
-                    <legend>Sort by</legend>
+                    <legend>App</legend>
                     <div className="gf-seg">
-                      {SORTS.map(([k, l]) => (
-                        <button type="button" aria-pressed={draft.sort === k} key={k} className={draft.sort === k ? "on" : ""} onClick={() => pick("sort", k)}>
+                      {PLATS.map(([k, l]) => (
+                        <button type="button" aria-pressed={draft.plat === k} key={k} className={draft.plat === k ? "on" : ""} onClick={() => pick("plat", k)}>
+                          {k !== "any" && <PlatformMark platforms={[k]} named={false} size={14} />}
                           {l}
                         </button>
                       ))}
                     </div>
                   </fieldset>
+                )}
 
-                  <div className="gf-panel-foot">
-                    <button type="button" className="gf-reset" onClick={() => setDraft(NO_FILTERS)}>
-                      Reset
-                    </button>
-                    <button type="button" className="cd-btn" onClick={() => apply(draft)} disabled={!preview}>
-                      {preview ? `Show ${preview} gig${preview === 1 ? "" : "s"}` : "No gigs match"}
-                    </button>
+                <fieldset className="gf-group">
+                  <legend>Sort by</legend>
+                  <div className="gf-seg">
+                    {SORTS.map(([k, l]) => (
+                      <button type="button" aria-pressed={draft.sort === k} key={k} className={draft.sort === k ? "on" : ""} onClick={() => pick("sort", k)}>
+                        {l}
+                      </button>
+                    ))}
                   </div>
-                </div>
+                </fieldset>
               </>
             )}
-          </div>
+          </FilterMenu>
         </div>
       </div>
 
-      {active.length > 0 && (
-        <div className="gf-active" aria-label="Filters in use">
-          {active.map(([k, l]) => (
-            <button type="button" key={k} className="gf-tag" onClick={() => apply({ ...f, [k]: NO_FILTERS[k] })} aria-label={`Remove filter: ${l}`}>
-              {l} <span aria-hidden="true">×</span>
-            </button>
-          ))}
-          <button type="button" className="gf-clear" onClick={() => apply(NO_FILTERS)}>
-            Clear all
-          </button>
-        </div>
-      )}
+      <FilterTags tags={active} value={f} none={NO_FILTERS} onApply={apply} />
 
       {list.length ? (
         <ul className="cd-list">

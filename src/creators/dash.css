@@ -575,6 +575,15 @@ html.dark-app .btn.pri {
 .cd-v-main small {
   font-size: 11px;
 }
+.cd-v-main .cd-v-cap {
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .cd-v-score {
   font-size: 15px;
   color: #fff;
@@ -1760,6 +1769,7 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
   border: 1px solid #ffffff1f;
   border-radius: 20px;
   box-shadow: 0 24px 60px -12px #000c;
+  scroll-margin: 12px;
   transform-origin: top right;
   animation: gf-pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1872,6 +1882,30 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
   outline-offset: 2px;
 }
 
+.gf-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.gf-dates label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--cd-dim);
+}
+.gf-dates input {
+  width: 100%;
+  min-width: 0;
+}
+/* My videos: the page goes back to here when the list changes page. */
+.cd-vlist {
+  min-width: 0;
+  scroll-margin-top: 132px;
+}
+
 /* Phones: the panel slides up from the bottom */
 @media (max-width: 640px) {
   .gf-tools {
@@ -1889,6 +1923,14 @@ html:root .cd-pc .btn:not(.small-btn):hover:not(:disabled) {
     position: absolute;
     top: -4px;
     right: -4px;
+  }
+  /* With no search box beside it, the button has room for its name. */
+  .gf-head > .gf-anchor .gf-btn {
+    width: auto;
+    padding: 0 14px;
+  }
+  .gf-head > .gf-anchor .gf-btn-text {
+    display: inline;
   }
   .gf-scrim {
     display: block;
