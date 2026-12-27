@@ -4,7 +4,8 @@ import { naira, shortDate } from "../lib/format";
 import { ledger, platformTotals, revenue, riskyCreators } from "./adminData";
 import { moneyIssues } from "./dayIssues";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
-import { AdminHead, ConfirmBtn, ExportBtn, Search, Tabs, useAdmin, usePages } from "./parts";
+import { AdminHead, ExportBtn, Search, Tabs, useAdmin, usePages } from "./parts";
+import { GuardBtn } from "./Guard";
 import { Kpi, MoneyChart, RevenueChart } from "./charts";
 
 const TYPES = [
@@ -24,16 +25,20 @@ function MarkFailed({ l }) {
   const { can } = useAdmin();
   if (l.type !== "withdrawal" || !can("money")) return null;
   return (
-    <ConfirmBtn
-      className="cd-btn sm ghost"
-      confirm="Mark failed?"
+    <GuardBtn
+      rule="withdrawal-failed"
+      facts={[
+        ["Creator", l.who],
+        ["Amount", naira(-l.amount)],
+        ["Reference", l.ref || "–"],
+      ]}
       onConfirm={() => {
         adminFailWithdrawal(l.id);
         toast(`${naira(-l.amount)} is back in ${l.who}'s wallet.`);
       }}
     >
       Mark failed
-    </ConfirmBtn>
+    </GuardBtn>
   );
 }
 

@@ -29,6 +29,11 @@ assert.equal(notificationEmail("video_paid", d).subject, "You earned ₦16,000")
 assert.match(notificationEmail("video_approved", { ...d, count_ends: "2026-12-23T10:00:00Z" }).text, /23 December/);
 assert.match(notificationEmail("video_declined", { ...d, can_ask: true }).text, /unfair/);
 assert.ok(!/unfair/.test(notificationEmail("video_declined", d).text));
+assert.match(notificationEmail("video_not_paid", { campaign: "Bread" }).text, /didn't pass our checks/);
+const refused = notificationEmail("video_not_paid", { campaign: "Bread", reason: "It doesn't follow the brief. You didn't show the bread" });
+assert.match(refused.text, /The reason: It doesn't follow the brief\. You didn't show the bread/);
+assert.ok(!/view/i.test(refused.subject) && !/didn't pass/.test(refused.text), "a team decision doesn't blame the views");
+assert.match(notificationEmail("video_not_paid", { campaign: "Bread", reason: "x", took_back: 5000 }).text, /took back the ₦5,000/);
 for (const why of ["late", "appeal", "views", "extra"]) assert.ok(!/undefined|null|NaN/.test(notificationEmail("team_videos", { ...d, why, count: 2 }).text), why);
 assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
 const long = notificationEmail("complaint_reply", { ...d, text: "First line.\nSecond <i>line</i>. " + "x".repeat(2100) });

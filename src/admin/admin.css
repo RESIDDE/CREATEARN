@@ -1201,12 +1201,6 @@ i.rev {
 .ad-amt.pos {
   color: var(--ad-ok-ink);
 }
-.ad-armed,
-.cd-btn.ad-armed {
-  background: #ff7a7a !important;
-  border-color: #ff7a7a !important;
-  color: #1a0505 !important;
-}
 .cd-btn.sm.danger {
   border-color: #ff7a7a66;
   color: var(--ad-bad-ink);
@@ -2113,7 +2107,7 @@ html[data-theme="dark"] body {
 .ad-shell h3 {
   color: var(--ad-ink);
 }
-.ad-shell[data-theme="light"] :is(.cd-btn):not(.small-btn):not(.ghost):not(.danger):not(.ad-armed) {
+.ad-shell[data-theme="light"] :is(.cd-btn):not(.small-btn):not(.ghost):not(.danger) {
   border-color: #c9ec8c;
 }
 .ad-shell[data-theme="light"] :is(.cd-btn):not(.small-btn).ghost {
@@ -2534,4 +2528,240 @@ html[data-theme="dark"] body {
   padding: 12px 14px;
   border-radius: 10px;
   background: rgb(var(--ad-ov) / 0.05);
+}
+
+/* The rules shown before an admin action goes through (Guard.jsx) */
+.ad-rules {
+  width: min(560px, calc(100vw - 24px));
+  white-space: normal;
+  text-align: left;
+}
+.ad-rules h2:focus {
+  outline: none;
+}
+.ad-rules-body {
+  display: grid;
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 18px 18px;
+  color: var(--ad-ink-2);
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.ad-rules-body :is(h3, p, ul, ol) {
+  margin: 0;
+}
+.ad-rules-body h3 {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ad-rules-body :is(ul, ol) {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+}
+.ad-rules-warn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ad-warn) 14%, transparent);
+  color: var(--ad-warn-ink);
+}
+.ad-rules-body summary {
+  color: var(--ad-ink-1);
+  font-weight: 500;
+  cursor: pointer;
+}
+.ad-rules-body details[open] {
+  display: grid;
+  gap: 10px;
+}
+.ad-rules-body details[open] summary {
+  margin-bottom: 10px;
+}
+.ad-rules footer {
+  border-top: 1px solid var(--ad-line);
+}
+.ad-rules footer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: var(--ad-ink-1);
+  font-size: 14px;
+  cursor: pointer;
+}
+.ad-rules footer input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ad-lime-ink);
+}
+.ad-shell .ad-rules footer .cd-btn.danger {
+  background: #ff7a7a;
+  border-color: #ff7a7a;
+  color: #1a0505;
+}
+@media (max-width: 560px) {
+  .ad-rules footer label {
+    flex: 1 0 100%;
+  }
+}
+
+/* One video in a pop-up (VideoPop): a tinted page of separate cards, with the decision always in view. */
+.ad-vid {
+  gap: 0;
+  width: min(680px, calc(100vw - 24px));
+  white-space: normal;
+  text-align: left;
+  border: 2px solid var(--ad-accent);
+}
+.ad-vid > header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--cd-line);
+}
+.ad-vid > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.ad-vid h2:focus {
+  outline: none;
+}
+.ad-vid > header .chip {
+  flex: none;
+  margin-top: 1px;
+}
+.ad-vid-x {
+  all: unset;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: rgb(var(--ad-ov) / 6%);
+}
+.ad-vid-x:hover {
+  background: rgb(var(--ad-ov) / 12%);
+}
+.ad-vid-x:focus-visible {
+  outline: 2px solid var(--ad-focus);
+}
+.ad-vid-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+  background: var(--ad-bg);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.ad-vid-body > section {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--cd-line);
+  border-radius: 14px;
+  background: var(--ad-tile);
+}
+.ad-vid-body :is(h3, p, .reasons, .countries) {
+  margin: 0;
+}
+.ad-vid-body h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ad-vid-body > .ad-vid-why {
+  gap: 4px;
+  border-color: color-mix(in srgb, var(--ad-warn) 45%, transparent);
+  background: color-mix(in srgb, var(--ad-warn) 12%, var(--ad-tile));
+}
+.ad-vid-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px 12px;
+  margin: 0;
+}
+.ad-vid-facts dt {
+  color: var(--cd-dim);
+  font-size: 13px;
+}
+.ad-vid-facts dd {
+  margin: 0;
+  color: var(--ad-ink);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ad-vid > footer {
+  justify-content: flex-start;
+  border-top: 1px solid var(--cd-line);
+}
+.ad-vid > footer .ad-panel {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.ad-vid-body .eh-then {
+  margin: 0;
+}
+.ad-vid-body .eh-then details {
+  border-color: var(--cd-line);
+  background: var(--ad-tile);
+}
+
+/* The reason our team gives for not paying, in the confirm pop-up. */
+.ad-why {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--ad-accent);
+  border-radius: 14px;
+}
+.ad-rules-body .ad-why h3 {
+  margin: 0;
+}
+.ad-why > p {
+  margin-top: -6px;
+  font-size: 13.5px;
+  color: var(--cd-dim);
+}
+.ad-why .ad-select {
+  width: 100%;
+  font-size: 16px;
+}
+.ad-why label {
+  display: grid;
+  gap: 6px;
+  color: var(--ad-ink-1);
+  font-size: 14px;
+}
+.ad-why textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--cd-line);
+  border-radius: 10px;
+  background: var(--ad-field);
+  color: var(--ad-ink-1);
+  font: 16px/1.45 Inter, sans-serif;
+  resize: vertical;
+}
+.ad-why :is(textarea, select):focus-visible {
+  outline: 2px solid var(--ad-focus);
+}
+.ad-rules footer .ad-why-missing {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--cd-dim);
+  font-size: 13.5px;
+  text-align: right;
 }

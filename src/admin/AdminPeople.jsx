@@ -9,9 +9,10 @@ import { compact, naira, realEmail, shortDate } from "../lib/format";
 import { campaignMoney } from "../lib/payouts";
 import { businessRow, creatorRow } from "./adminData";
 import { businessIssues, creatorIssues } from "./dayIssues";
+import { GuardBtn } from "./Guard";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
 import { AccountCheck, RiskPill, StandingPill } from "./AccountCheck";
-import { AdminHead, AdminVideoTable, ConfirmBtn, ExportBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
+import { AdminHead, AdminVideoTable, ExportBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 
 const matches = (needle, ...xs) => !needle || xs.some((x) => (x || "").toLowerCase().includes(needle));
 
@@ -19,28 +20,31 @@ function SuspendBtn({ kind, x }) {
   const { adminSuspend, toast } = useStore();
   const { can } = useAdmin();
   if (!can(kind)) return <NoAccess>You can't suspend accounts.</NoAccess>;
+  const facts = [[kind === "creators" ? "Creator" : "Business", x.name]];
   return x.suspended ? (
-    <button
-      type="button"
+    <GuardBtn
+      rule="account-restore"
+      facts={facts}
       className="cd-btn sm"
-      onClick={() => {
+      onConfirm={() => {
         adminSuspend(kind, x.id, false);
         toast(`${x.name} is restored.`);
       }}
     >
       Restore account
-    </button>
+    </GuardBtn>
   ) : (
-    <ConfirmBtn
+    <GuardBtn
+      rule={kind === "creators" ? "creator-suspend" : "business-suspend"}
+      facts={facts}
       className="cd-btn sm danger"
-      confirm={`Suspend ${x.name}?`}
       onConfirm={() => {
         adminSuspend(kind, x.id, true);
         toast(`${x.name} is suspended.`, "err");
       }}
     >
       Suspend
-    </ConfirmBtn>
+    </GuardBtn>
   );
 }
 
@@ -50,9 +54,16 @@ function WalletAdjust({ b, balance }) {
   const { can } = useAdmin();
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState("");
+  const noteFor = (sign) => note.trim() || (sign > 0 ? "Credit from Createarn" : "Removed by Createarn");
+  const facts = (sign) => [
+    ["Business", b.name],
+    ["Amount", naira(amount)],
+    ["Wallet after", naira(balance + sign * amount)],
+    ["The note they'll see", noteFor(sign)],
+  ];
   const run = (sign) => {
     try {
-      adminAdjustWallet(b.id, sign * amount, note.trim() || (sign > 0 ? "Credit from Createarn" : "Removed by Createarn"));
+      adminAdjustWallet(b.id, sign * amount, noteFor(sign));
       toast(sign > 0 ? `${naira(amount)} added to ${b.name}'s wallet.` : `${naira(amount)} taken out of ${b.name}'s wallet.`);
       setAmount(0);
       setNote("");
@@ -73,12 +84,23 @@ function WalletAdjust({ b, balance }) {
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. Goodwill credit" aria-label="Note" />
       </div>
       <div className="ad-acts">
-        <button type="button" className="cd-btn sm" disabled={!amount} onClick={() => run(1)}>
+        <GuardBtn rule="wallet-add" facts={facts(1)} go={`Add ${naira(amount)}`} className="cd-btn sm" disabled={!amount} onConfirm={() => run(1)}>
           Add to wallet
-        </button>
-        <ConfirmBtn className="cd-btn sm danger" disabled={!amount} confirm={`Take ${naira(amount)}?`} onConfirm={() => run(-1)}>
+        </GuardBtn>
+        <GuardBtn
+          rule="wallet-take"
+          facts={facts(-1)}
+          go={`Take out ${naira(amount)}`}
+          className="cd-btn sm danger"
+          disabled={!amount}
+          ready={() => {
+            if (amount > balance) toast(`The wallet only has ${naira(balance)}.`, "err");
+            return amount <= balance;
+          }}
+          onConfirm={() => run(-1)}
+        >
           Take out
-        </ConfirmBtn>
+        </GuardBtn>
       </div>
         </>
       )}

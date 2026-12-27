@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { Field } from "../components/Field";
+import { naira } from "../lib/format";
 import { DEFAULT_CAP, DEFAULT_FEE, DEFAULT_RATE, DEFAULT_TIKTOK_RATE, MAX_RATE, MIN_RATE, settingsOf } from "../lib/payouts";
 import { ViewChecker } from "./ViewChecker";
+import { useGuard } from "./Guard";
 import { AdminHead, NoAccess, useAdmin } from "./parts";
 
 /** Platform defaults for new campaigns, and the view checker to test the fraud rules. */
@@ -10,6 +12,7 @@ export function AdminSettings() {
   const { db, adminSettings, toast } = useStore();
   const { can } = useAdmin();
   const [f, setF] = useState(settingsOf(db));
+  const [guard, rules] = useGuard();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value === "" ? "" : +e.target.value });
   const save = (e) => {
     e.preventDefault();
@@ -17,12 +20,26 @@ export function AdminSettings() {
     if (!(f.tiktokRate >= 0)) return toast("The TikTok comparison rate can't be below ₦0.", "err");
     if (!(f.fee >= 0 && f.fee < 100)) return toast("The fee must be between 0% and 99%.", "err");
     if (!(f.capPct > 0 && f.capPct <= 100)) return toast("The creator cap must be between 1% and 100%.", "err");
-    try {
-      adminSettings({ rate: f.rate, fee: f.fee, capPct: f.capPct, tiktokRate: f.tiktokRate });
-      toast("Saved. New campaigns will use these.");
-    } catch (err) {
-      toast(err.message, "err");
-    }
+    const was = settingsOf(db);
+    const pct = (v) => v + "%";
+    const facts = [
+      ["Starting pay per 1,000 views", "rate", naira],
+      ["Service fee", "fee", pct],
+      ["Max per creator", "capPct", pct],
+      ["TikTok comparison", "tiktokRate", naira],
+    ]
+      .filter(([, k]) => was[k] !== f[k])
+      .map(([l, k, show]) => [l, `${show(was[k])} → ${show(f[k])}`]);
+    if (!facts.length) return toast("Nothing has changed.");
+    const run = () => {
+      try {
+        adminSettings({ rate: f.rate, fee: f.fee, capPct: f.capPct, tiktokRate: f.tiktokRate });
+        toast("Saved. New campaigns will use these.");
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    };
+    guard({ rule: "settings", facts, run });
   };
   return (
     <div className="cd-page ad-page">
@@ -53,6 +70,7 @@ export function AdminSettings() {
           </button>
         </div>
       </form>
+      {rules}
 
       <section className="ad-panel ad-checker">
         <ViewChecker />

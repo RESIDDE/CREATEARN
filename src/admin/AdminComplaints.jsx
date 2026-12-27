@@ -6,6 +6,7 @@ import { Thread } from "../support/Thread";
 import { DayBoard } from "./DayBoard";
 import { EmailPreview } from "./EmailPreview";
 import { complaintIssues, complaintKinds, isTodo } from "./dayIssues";
+import { GuardBtn } from "./Guard";
 import { guideFor } from "./guide";
 import { AdminHead, AdminVideoTable, Tabs, useAdmin } from "./parts";
 
@@ -107,9 +108,20 @@ function Answer({ c, go }) {
             Preview email
           </button>
           {(!resolved || said) && (
-            <button type="button" className="cd-btn ghost sm ad-resolve" disabled={busy} onClick={() => send(true)}>
+            <GuardBtn
+              rule="complaint-resolve"
+              facts={[
+                ["From", x?.name || "–"],
+                ["About", c.topic],
+              ]}
+              warn={!said && "You haven't typed a reply, so nothing is sent to them."}
+              go={said ? "Send and mark as resolved" : undefined}
+              className="cd-btn ghost sm ad-resolve"
+              disabled={busy}
+              onConfirm={() => send(true)}
+            >
               {said ? "Send and mark as resolved" : "Mark as resolved"}
-            </button>
+            </GuardBtn>
           )}
           {help && (
             <button type="button" className="cd-btn ghost sm" onClick={() => go("guide", { open: help.id })}>

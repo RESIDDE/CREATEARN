@@ -173,6 +173,17 @@ export function notificationEmail(kind, d = {}) {
         button: to("See your videos", "my-videos"),
       });
     case "video_not_paid":
+      // Our team decided, and said why. Without a reason, it was the automatic view check.
+      if (d.reason)
+        return mail(d.took_back ? "We took back a payment" : "Your video wasn't paid", {
+          art: "creator",
+          paras: [
+            d.took_back ? `We took back the ${naira(d.took_back)} paid for your video for ${gig}.` : `Our team looked at your video for ${gig}, and it won't be paid.`,
+            `The reason: ${String(d.reason).slice(0, 600)}`,
+            "Think we got this wrong? Tell us from the Help page in your account, and we'll look at it again.",
+          ],
+          button: to("See your videos", "my-videos"),
+        });
       return mail("Your video didn't pass our view check", {
         art: "creator",
         paras: [`The views on your video for ${gig} didn't pass our checks, so it hasn't been paid.`, "You can see the reasons next to the video."],

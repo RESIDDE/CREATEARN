@@ -10,7 +10,8 @@ import { Field } from "../components/Field";
 import { categoryLabel, categoryOf } from "../lib/categories";
 import { compact, naira, shortDate } from "../lib/format";
 import { budgetMoney, campaignMoney, isNoLimit, videoLimit } from "../lib/payouts";
-import { AdminHead, AdminVideoTable, ConfirmBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
+import { AdminHead, AdminVideoTable, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
+import { GuardBtn, useGuard } from "./Guard";
 import { campaignIssues } from "./dayIssues";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
 import { Kpi } from "./charts";
@@ -126,44 +127,56 @@ export function AdminCampaigns({ go, params }) {
 function StatusActs({ c, b }) {
   const { db, adminCampaign, adminEndCampaign, toast } = useStore();
   const { can } = useAdmin();
+  const subs = db.subs.filter((s) => s.campaignId === c.id);
+  const count = (...st) => subs.filter((s) => st.includes(s.status)).length;
+  const facts = [
+    ["Campaign", c.title],
+    ["Business", b?.name || "–"],
+    ["Videos being counted", count("approved")],
+    ["Videos waiting for a decision", count("awaiting", "review", "flagged")],
+  ];
+  const back = Math.floor(budgetMoney(c, db.subs).left);
   return (
     <>
       {!can("campaigns") && <NoAccess>You need the Campaigns page to pause or end campaigns.</NoAccess>}
       {can("campaigns") && c.status === "active" && (
-        <button
-          type="button"
-          className="cd-btn ghost sm"
-          onClick={() => {
+        <GuardBtn
+          rule="campaign-pause"
+          facts={facts}
+          onConfirm={() => {
             adminCampaign(c.id, { status: "paused" });
             toast("Campaign paused.");
           }}
         >
           Pause
-        </button>
+        </GuardBtn>
       )}
       {can("campaigns") && c.status === "paused" && (
-        <button
-          type="button"
+        <GuardBtn
+          rule="campaign-resume"
+          facts={facts}
           className="cd-btn sm"
-          onClick={() => {
+          onConfirm={() => {
             adminCampaign(c.id, { status: "active" });
             toast("Campaign is live again.");
           }}
         >
           Resume
-        </button>
+        </GuardBtn>
       )}
       {can("campaigns") && c.status !== "finished" && c.status !== "draft" && (
-        <ConfirmBtn
+        <GuardBtn
+          rule="campaign-end"
+          facts={[...facts, ["Goes back to them", naira(back)]]}
+          go={back > 0 ? `End and refund ${naira(back)}` : "End it"}
           className="cd-btn sm danger"
-          confirm={`Refund ${naira(Math.floor(budgetMoney(c, db.subs).left))}?`}
           onConfirm={() => {
             const left = adminEndCampaign(c.id);
             toast(left ? `Ended. ${naira(left)} is back in ${b?.name}'s wallet.` : "Ended. The pool was already empty.");
           }}
         >
           End & refund
-        </ConfirmBtn>
+        </GuardBtn>
       )}
       {c.status === "draft" && <span className="ad-note">Not funded yet – nothing to refund.</span>}
       {c.status === "finished" && <span className="ad-note">This campaign is closed.</span>}
@@ -217,6 +230,7 @@ export function AdminCampaign({ go, params }) {
   const { can } = useAdmin();
   const c = db.campaigns.find((x) => x.id === params.id);
   const [form, setForm] = useState(null);
+  const [guard, rules] = useGuard();
   useEffect(() => {
     if (c) setForm({ rate: c.rate, capPct: c.capPct, fee: c.fee, maxPerVideo: c.maxPerVideo || 0, videoPct: c.videoPct || 0, category: categoryOf(c, db) });
   }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -242,8 +256,29 @@ export function AdminCampaign({ go, params }) {
     if (!(capPct > 0 && capPct <= 100)) return toast("The creator cap must be between 1% and 100%.", "err");
     if (!(fee >= 0 && fee < 100)) return toast("The fee must be between 0% and 99%.", "err");
     if (!(+videoPct >= 0 && +videoPct <= capPct)) return toast(`The per-video limit must be between 0% and the creator cap (${capPct}%).`, "err");
-    adminCampaign(c.id, { rate, capPct, fee, maxPerVideo: +maxPerVideo || 0, videoPct: +videoPct || 0, category });
-    toast("Campaign updated.");
+    const next = { rate, capPct, fee, maxPerVideo: +maxPerVideo || 0, videoPct: +videoPct || 0, category };
+    const pct = (v) => (+v ? v + "%" : "No limit");
+    const facts = [
+      ["Pay per 1,000 views", c.rate, rate, naira],
+      ["Max per creator", c.capPct, capPct, (v) => (+v >= 100 ? "No limit" : v + "%")],
+      ["Max per video", c.videoPct || 0, next.videoPct, pct],
+      ["Older fixed max per video", c.maxPerVideo || 0, next.maxPerVideo, (v) => (+v ? naira(v) : "No limit")],
+      ["Service fee", c.fee, fee, (v) => v + "%"],
+      ["Category", categoryOf(c, db), category, categoryLabel],
+    ]
+      .filter(([, was, now]) => was !== now)
+      .map(([k, was, now, show]) => [k, `${show(was)} → ${show(now)}`]);
+    if (!facts.length) return toast("Nothing has changed.");
+    const counting = subs.filter((s) => s.status === "approved").length;
+    guard({
+      rule: "campaign-terms",
+      facts,
+      warn: rate < c.rate && counting > 0 && `You're lowering the pay while ${counting} video${counting === 1 ? " is" : "s are"} being counted.`,
+      run: () => {
+        adminCampaign(c.id, next);
+        toast("Campaign updated.");
+      },
+    });
   };
 
   return (
@@ -289,6 +324,7 @@ export function AdminCampaign({ go, params }) {
             <div className="ad-acts">{can("campaigns") ? <button className="cd-btn sm">Save changes</button> : <NoAccess />}</div>
           </form>
         )}
+        {rules}
       </div>
 
       <section className="ad-col">

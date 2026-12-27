@@ -565,8 +565,9 @@ export function StoreProvider({ children, admin = false }) {
        *  reject   no pay
        *  reverse  take back a payment still on hold (only payments from before December 2026 have one)
        *  release  end that hold now
+       * `reason` says why it isn't paid. Needed to reject or reverse: the creator sees it.
        */
-      adminVideo: (subId, action) => {
+      adminVideo: (subId, action, reason = "") => {
         const m = guard("videos");
         const d0 = ref.current;
         const s0 = d0.subs.find((x) => x.id === subId);
@@ -574,6 +575,8 @@ export function StoreProvider({ children, admin = false }) {
         if (action === "reverse" && !(s0.status === "paid" && s0.releaseAt > Date.now()))
           throw new Error("Only payments still on hold can be reversed. This one may already be withdrawn.");
         if (s0.status === "awaiting" && !withAdmin(s0)) throw new Error("The business still has time to decide on this one.");
+        const why = reason.trim();
+        if ((action === "reject" || action === "reverse") && !why) throw new Error("Pick a reason first. The creator will see it.");
         const unchecked = !s0.check;
         let result = s0;
         if (unchecked && (action === "approve" || action === "reject")) {
@@ -582,15 +585,15 @@ export function StoreProvider({ children, admin = false }) {
             action === "approve"
               ? { ...s0, status: "approved", declineReason: null, ...by }
               : s0.status === "approved"
-                ? { ...s0, status: "rejected", pay: 0, ...by }
-                : { ...s0, status: "declined", pay: 0, declineReason: "Our team found it doesn't follow the brief", ...by };
+                ? { ...s0, status: "rejected", pay: 0, declineReason: why, ...by }
+                : { ...s0, status: "declined", pay: 0, declineReason: why, ...by };
           update((d) =>
             log(
               { ...d, subs: d.subs.map((x) => (x.id === subId ? result : x)) },
               m,
               action === "approve" ? "Approved video, counting views" : result.status === "rejected" ? "Stopped counting a video" : "Declined video",
               { type: "video", id: subId, label: `${crName(d, s0.creatorId)} · ${d.campaigns.find((x) => x.id === s0.campaignId)?.title || "campaign"}` },
-              s0.appealedAt ? "The creator asked for a review" : s0.referredAt ? "The business passed it on after changing the brief" : s0.status === "awaiting" ? "The business didn't answer in time" : "",
+              [why, s0.appealedAt ? "The creator asked for a review" : s0.referredAt ? "The business passed it on after changing the brief" : s0.status === "awaiting" ? "The business didn't answer in time" : ""].filter(Boolean).join(" · "),
             ),
           );
           return result;
@@ -600,13 +603,13 @@ export function StoreProvider({ children, admin = false }) {
           const c = d.campaigns.find((x) => x.id === s.campaignId);
           const next =
             action === "approve"
-              ? { ...s, status: "paid", pay: payFor({ ...c, spent: undefined }, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now(), decidedBy: "admin", decidedAt: Date.now() }
+              ? { ...s, status: "paid", pay: payFor({ ...c, spent: undefined }, d.subs, s.creatorId, s.check.payableViews, s.id), releaseAt: Date.now(), declineReason: null, decidedBy: "admin", decidedAt: Date.now() }
               : action === "release"
                 ? { ...s, releaseAt: Date.now() - 1e3 }
-                : { ...s, status: "rejected", pay: 0, decidedBy: "admin" };
+                : { ...s, status: "rejected", pay: 0, declineReason: why, decidedBy: "admin", decidedAt: Date.now() };
           const what = { approve: "Approved video", reject: "Rejected video", reverse: "Reversed payment", release: "Released hold" }[action];
           const amount = action === "approve" ? next.pay : action === "reverse" ? -s.pay : null;
-          const detail = action === "approve" ? `Paid ${naira(next.pay)} · score ${s.check?.score}` : action === "reverse" ? `Took back ${naira(s.pay)}` : action === "release" ? "Creator can withdraw now" : `Score ${s.check?.score}`;
+          const detail = action === "approve" ? `Paid ${naira(next.pay)} · score ${s.check?.score}` : action === "reverse" ? `Took back ${naira(s.pay)} · ${why}` : action === "release" ? "Creator can withdraw now" : `Score ${s.check?.score} · ${why}`;
           return log({ ...d, subs: d.subs.map((x) => (x.id === subId ? next : x)) }, m, what, { type: "video", id: subId, label: `${crName(d, s.creatorId)} · ${c?.title || "campaign"}` }, detail, amount);
         });
       },

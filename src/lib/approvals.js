@@ -100,6 +100,22 @@ export function declineReasons(c) {
 export const OTHER_REASON = "Something else";
 export const NOTE_MIN = 15;
 
+/**
+ * Why our team won't pay for a video. The creator reads it, with the note, in their email and beside the
+ * video (saved as declineReason, like a business's reasons). `TEAM_BRIEF_REASONS` is for videos whose
+ * views haven't been counted yet: there it's only about the video itself.
+ */
+export const TEAM_REASONS = [
+  "The video was deleted or made private",
+  "The views don't look real",
+  "It doesn't follow the brief",
+  "The video was changed after it was approved",
+  "It was copied or reposted from someone else",
+  "It has unsafe or offensive content",
+  OTHER_REASON,
+];
+export const TEAM_BRIEF_REASONS = ["It doesn't follow the brief", "The video was deleted or made private", "It was copied or reposted from someone else", "It has unsafe or offensive content", OTHER_REASON];
+
 /** The reason the creator sees: the picked reasons, then the business's own words. */
 export function declineText(picked, note) {
   const n = note.trim().replace(/[.\s]+$/, "");

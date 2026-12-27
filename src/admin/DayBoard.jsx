@@ -1,3 +1,4 @@
+import { useGuard } from "./Guard";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { shortDate } from "../lib/format";
@@ -141,23 +142,38 @@ function MarkDone({ x, page }) {
   const { adminIssueDone, toast } = useStore();
   const { can } = useAdmin();
   const [note, setNote] = useState("");
+  const [guard, rules] = useGuard();
   if (!x.mark || !isTodo(x) || !can(page)) return null;
+  const run = () => {
+    try {
+      adminIssueDone(page, x, note.trim());
+      toast("Marked as done.");
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  };
   return (
-    <form
-      className="ad-inline ad-markdone"
-      onSubmit={(e) => {
-        e.preventDefault();
-        try {
-          adminIssueDone(page, x, note.trim());
-          toast("Marked as done.");
-        } catch (e2) {
-          toast(e2.message, "err");
-        }
-      }}
-    >
-      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Note, e.g. Spoke to them on WhatsApp (optional)" aria-label="Note" />
-      <button className="cd-btn sm">Mark as done</button>
-    </form>
+    <>
+      <form
+        className="ad-inline ad-markdone"
+        onSubmit={(e) => {
+          e.preventDefault();
+          guard({
+            rule: "issue-done",
+            facts: [
+              ["Who", x.who],
+              ["What came up", x.title],
+              ["Your note", note.trim() || "None"],
+            ],
+            run,
+          });
+        }}
+      >
+        <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Note, e.g. Spoke to them on WhatsApp (optional)" aria-label="Note" />
+        <button className="cd-btn sm">Mark as done</button>
+      </form>
+      {rules}
+    </>
   );
 }
 

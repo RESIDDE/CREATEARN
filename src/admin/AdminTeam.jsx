@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useStore } from "../context/StoreContext";
-import { PAGES, isMain, pagesText } from "../lib/adminRoles";
+import { PAGES, isMain, pageLabel, pagesText } from "../lib/adminRoles";
 import { shortDate } from "../lib/format";
-import { AdminHead, ConfirmBtn } from "./parts";
+import { GuardBtn, useGuard } from "./Guard";
+import { AdminHead } from "./parts";
 
 /** The pages an admin user can open, as tick boxes. */
 function PagePicker({ value, onChange }) {
@@ -28,6 +29,12 @@ export function AdminTeam() {
   const blank = { name: "", email: "", pages: [] };
   const [f, setF] = useState(blank);
   const [edit, setEdit] = useState(null); // { id, pages } while changing someone's pages
+  const [guard, rules] = useGuard();
+  const names = (pages) => pages.map(pageLabel).join(", ") || "None";
+  const ticked = (pages) => {
+    if (!pages.length) toast("Tick at least one page for them.", "err");
+    return pages.length > 0;
+  };
   const run = (fn, msg) => {
     try {
       fn();
@@ -82,9 +89,16 @@ export function AdminTeam() {
                       <button type="button" className="cd-btn ghost sm" onClick={() => setEdit({ id: m.id, pages: m.pages || [] })}>
                         Change pages
                       </button>
-                      <ConfirmBtn className="cd-btn sm danger" confirm="Remove – sure?" onConfirm={() => run(() => adminRemoveMember(m.id), `${m.name || m.email} removed.`) && setEdit(null)}>
+                      <GuardBtn
+                        rule="team-remove"
+                        facts={[
+                          ["Person", m.name || m.email],
+                          ["Pages", pagesText(m)],
+                        ]}
+                        className="cd-btn sm danger"
+                        onConfirm={() => run(() => adminRemoveMember(m.id), `${m.name || m.email} removed.`) && setEdit(null)}>
                         Remove
-                      </ConfirmBtn>
+                      </GuardBtn>
                     </span>
                   )}
                 </td>
@@ -99,9 +113,19 @@ export function AdminTeam() {
           <h3>Pages for {editing.name || editing.email}</h3>
           <PagePicker value={edit.pages} onChange={(pages) => setEdit({ ...edit, pages })} />
           <div className="ad-acts">
-            <button type="button" className="cd-btn sm" onClick={() => run(() => adminSetPages(edit.id, edit.pages), "Pages saved.") && setEdit(null)}>
+            <GuardBtn
+              rule="team-pages"
+              facts={[
+                ["Person", editing.name || editing.email],
+                ["Pages now", pagesText(editing)],
+                ["Pages after", names(edit.pages)],
+              ]}
+              ready={() => ticked(edit.pages)}
+              className="cd-btn sm"
+              onConfirm={() => run(() => adminSetPages(edit.id, edit.pages), "Pages saved.") && setEdit(null)}
+            >
               Save pages
-            </button>
+            </GuardBtn>
             <button type="button" className="cd-btn ghost sm" onClick={() => setEdit(null)}>
               Cancel
             </button>
@@ -113,7 +137,16 @@ export function AdminTeam() {
         className="ad-panel"
         onSubmit={(e) => {
           e.preventDefault();
-          if (run(() => adminAddUser(f), `${f.email.trim()} added. Tell them to sign in on this page.`)) setF(blank);
+          if (!ticked(f.pages)) return;
+          guard({
+            rule: "team-add",
+            facts: [
+              ["Name", f.name.trim() || "–"],
+              ["Email", f.email.trim()],
+              ["Pages", names(f.pages)],
+            ],
+            run: () => run(() => adminAddUser(f), `${f.email.trim()} added. Tell them to sign in on this page.`) && setF(blank),
+          });
         }}
       >
         <h3>Add an admin user</h3>
@@ -133,6 +166,7 @@ export function AdminTeam() {
           <button className="cd-btn sm">Add admin user</button>
         </div>
       </form>
+      {rules}
     </div>
   );
 }

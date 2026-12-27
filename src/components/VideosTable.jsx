@@ -21,6 +21,11 @@ function VideoNotes({ s, c, own }) {
           <b>Declined:</b> {s.declineReason}.{own && " If you think that's unfair, ask for a review in My videos."}
         </p>
       )}
+      {s.status === "rejected" && s.declineReason && (
+        <p className="small">
+          <b>Not paid:</b> {s.declineReason}.
+        </p>
+      )}
       {s.status === "paid" && full - s.pay > 1 && (
         <p className="small">
           {compact((s.pay / c.rate) * 1e3)} of {compact(s.check.payableViews)} verified views were paid. The rest went past a limit on this campaign or the money left in it.
