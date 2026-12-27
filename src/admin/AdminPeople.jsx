@@ -11,7 +11,8 @@ import { businessRow, creatorRow } from "./adminData";
 import { businessIssues, creatorIssues } from "./dayIssues";
 import { GuardBtn } from "./Guard";
 import { DayBoard, ViewTabs, useDayView } from "./DayBoard";
-import { AccountCheck, RiskPill, StandingPill } from "./AccountCheck";
+import { AccountCheck } from "./AccountCheck";
+import { RiskPill, StandingPill } from "./creatorBits";
 import { AdminHead, AdminVideoTable, ExportBtn, NoAccess, Search, Tabs, useAdmin, usePages } from "./parts";
 
 const matches = (needle, ...xs) => !needle || xs.some((x) => (x || "").toLowerCase().includes(needle));

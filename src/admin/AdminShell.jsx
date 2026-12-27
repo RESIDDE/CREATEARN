@@ -4,6 +4,7 @@ import { LogoMark, Wordmark } from "../components/Logo";
 import { platformTotals, riskyCreators } from "./adminData";
 import { can, roleLabel } from "../lib/adminRoles";
 import { AdminSearch } from "./AdminSearch";
+import { AdminGo } from "./parts";
 import "./admin.css";
 
 const I = {
@@ -276,7 +277,7 @@ export function AdminShell({ route, go, children }) {
       </aside>
 
       <main className="ad-main" ref={main}>
-        {children}
+        <AdminGo.Provider value={go}>{children}</AdminGo.Provider>
       </main>
       <AdminSearch open={finding} onClose={() => setFinding(false)} go={go} />
     </div>

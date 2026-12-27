@@ -2,32 +2,10 @@ import { useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { Reasons } from "../components/Reasons";
 import { MOD_REASONS, RISK_LEVELS, STANDING } from "../lib/creatorRisk";
-import { compact, shortDate } from "../lib/format";
+import { shortDate } from "../lib/format";
+import { StandingPill, accountNumbers } from "./creatorBits";
 import { GuardBtn } from "./Guard";
 import { NoAccess, useAdmin } from "./parts";
-
-/** A creator's standing as a small pill: Suspended, Restricted, Flagged, or nothing. */
-export function StandingPill({ cr }) {
-  const k = cr.suspended ? "suspended" : cr.standing;
-  if (!k || !STANDING[k]) return null;
-  return <span className={"ad-pill " + STANDING[k].tone}>{STANDING[k].label.toLowerCase()}</span>;
-}
-
-/** Risk as a coloured pill with the score. */
-export function RiskPill({ risk }) {
-  const l = RISK_LEVELS[risk.level];
-  if (risk.level === "unknown") return <span className="ad-risk none">–</span>;
-  return (
-    <span className={"ad-risk " + risk.level} title={l.label}>
-      <i aria-hidden="true" />
-      {risk.score}
-      <span className="sr-only"> out of 100, {l.label}</span>
-    </span>
-  );
-}
-
-const fmt = (n) => (n == null ? "–" : compact(n));
-const p1 = (n) => (n == null ? "–" : (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10) + "%");
 
 /** Everything about whether this creator's audience is real, and what the admin can do about it. */
 export function AccountCheck({ cr, risk }) {
@@ -75,30 +53,12 @@ export function AccountCheck({ cr, risk }) {
         </div>
         <Reasons why={risk.why} />
         <dl className="ad-kv">
-          <div>
-            <dt>Followers</dt>
-            <dd>{fmt(st.followers)}</dd>
-          </div>
-          <div>
-            <dt>Following</dt>
-            <dd>{fmt(st.following)}</dd>
-          </div>
-          <div>
-            <dt>Typical views</dt>
-            <dd>{fmt(st.median)}</dd>
-          </div>
-          <div>
-            <dt>Views ÷ followers</dt>
-            <dd>{p1(st.viewRate)}</dd>
-          </div>
-          <div>
-            <dt>Engagement</dt>
-            <dd>{p1(st.engagement)}</dd>
-          </div>
-          <div>
-            <dt>Total likes</dt>
-            <dd>{fmt(st.likes)}</dd>
-          </div>
+          {accountNumbers(st).map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
         </dl>
         <p className="ad-fine">
           {cr.tiktok?.sample ? "Sample numbers for the demo. " : ""}

@@ -94,7 +94,7 @@ export function creatorRisk(cr, subs = [], now = Date.now(), gone = {}) {
   const checked = !!tt && (followers != null || vids.length > 0);
   score = Math.min(100, score);
   const level = score >= 50 ? "high" : score >= 25 ? "medium" : checked ? "low" : "unknown";
-  if (!why.length && checked) why.push(["ok", "No warning signs found."]);
+  if (!why.length && checked) why.push(["ok", "No warning signs on their account."]);
   if (tt && !checked) why.push(["warn", "TikTok's numbers are missing, so followers and views haven't been checked. They fill in the next time the creator opens Createarn."]);
   if (!tt) why.push(["info", "TikTok isn't connected, so followers and views can't be checked."]);
   return { score, level, why, stats: { followers, following, likes: tt?.likes ?? null, videos: tt?.videoCount ?? null, median: vids.length ? med : null, engagement, viewRate, syncedAt: tt?.syncedAt } };

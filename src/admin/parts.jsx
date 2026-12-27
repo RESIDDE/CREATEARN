@@ -1,5 +1,5 @@
 import { APPROVAL_HOURS, countEnds, extraWaiting, isMissing, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { BriefThen } from "../components/EditHistory";
 import { Countries } from "../components/Countries";
 import { Reasons } from "../components/Reasons";
@@ -10,9 +10,15 @@ import { campaignMoney, payFor } from "../lib/payouts";
 import { checkSoFar } from "../lib/fraudCheck";
 import { useStore } from "../context/StoreContext";
 import { can as memberCan } from "../lib/adminRoles";
+import { RISK_LEVELS, STANDING } from "../lib/creatorRisk";
+import { creatorRow } from "./adminData";
+import { StandingPill, accountNumbers } from "./creatorBits";
 import { GuardBtn } from "./Guard";
 import "../creators/dash.css";
 import "./admin.css";
+
+/** Opens an admin page, from anywhere inside AdminShell: go("creators", { open: id }) */
+export const AdminGo = createContext(() => {});
 
 /** The team member using the admin, and the pages they have. */
 export function useAdmin() {
@@ -100,10 +106,14 @@ export function Tabs({ tabs, value, onChange, label }) {
   );
 }
 
-/** Slice a list into pages; returns [pageItems, pagerElement]. */
-export function usePages(list, per = 10, resetKey) {
-  const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [resetKey]);
+/** Slice a list into pages; returns [pageItems, pagerElement]. `top`: a ref to go back up to when the page changes. */
+export function usePages(list, per = 10, resetKey, top) {
+  const [page, show] = useState(1);
+  useEffect(() => show(1), [resetKey]);
+  const setPage = (n) => {
+    show(n);
+    top?.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const pages = Math.max(1, Math.ceil(list.length / per));
   const p = Math.min(page, pages);
   const items = list.slice((p - 1) * per, p * per);
@@ -354,6 +364,87 @@ function NotOnTikTok({ s }) {
   );
 }
 
+/** This video's views beside what the creator's videos usually get: [text, worth a second look?] */
+function besideUsual(views, usual) {
+  if (!usual) return null;
+  const x = views / usual;
+  const how = x >= 2 ? `about ${x >= 10 ? Math.round(x).toLocaleString("en-NG") : round1(x)} times what their videos usually get` : x >= 0.5 ? "close to what their videos usually get" : "less than their videos usually get";
+  return [`This video has ${compact(views)} ${views === 1 ? "view" : "views"}, ${how} (${compact(usual)}).`, x >= 10 && views >= 1000];
+}
+
+/** Who posted it: their account, our check on it and their record here, so nobody has to leave the video to judge it. */
+function CreatorCard({ s, onLeave }) {
+  const { db } = useStore();
+  const { can } = useAdmin();
+  const go = useContext(AdminGo);
+  const cr = db.creators.find((c) => c.id === s.creatorId);
+  if (!cr) return null;
+  const { risk, subs } = creatorRow(db, cr);
+  const st = risk.stats;
+  const handle = (cr.accounts?.TikTok || "").replace(/^@/, "");
+  const standing = cr.suspended ? "suspended" : cr.standing;
+  const n = (...k) => subs.filter((x) => k.includes(x.status)).length;
+  const record = [
+    [n("paid"), "paid"],
+    [n("approved"), "being counted"],
+    [n("awaiting", "review"), "waiting for a decision"],
+    [n("rejected", "flagged"), "rejected or flagged"],
+    [n("declined"), "declined"],
+  ].filter(([x]) => x);
+  const usual = besideUsual(s.stats.views, st.median);
+  return (
+    <section className="ad-vid-who">
+      <div className="ad-vid-who-top">
+        <div>
+          <h3>The creator</h3>
+          <p>
+            <b>{cr.name}</b> <StandingPill cr={cr} />
+            {handle && (
+              <a className="ad-link" href={"https://www.tiktok.com/@" + encodeURIComponent(handle)} target="_blank" rel="noreferrer">
+                @{handle} ↗
+              </a>
+            )}
+          </p>
+        </div>
+        <span className={"ad-risk " + (risk.level === "unknown" ? "none" : risk.level)}>
+          {risk.level !== "unknown" && <i aria-hidden="true" />}
+          {RISK_LEVELS[risk.level].label}
+          {risk.level !== "unknown" && ` · ${risk.score}/100`}
+        </span>
+      </div>
+      <dl className="ad-vid-facts">
+        {accountNumbers(st).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {usual && <p className={usual[1] ? "ad-vid-odd" : undefined}>{usual[0]}</p>}
+      <Reasons why={risk.why} />
+      <p className="ad-note">
+        {subs.length === 1 ? "This is their first video with us." : `${subs.length} videos sent to us: ${record.map(([x, l]) => `${x} ${l}`).join(", ")}.`}
+        {standing && ` ${STANDING[standing].desc}`}
+        {st.syncedAt && st.followers != null && ` TikTok numbers from ${shortDate(st.syncedAt)}.`}
+      </p>
+      {can("creators") && (
+        <div>
+          <button
+            type="button"
+            className="cd-btn ghost sm"
+            onClick={() => {
+              onLeave();
+              go("creators", { q: cr.name, open: cr.id });
+            }}
+          >
+            Open creator's page
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** One video on its own, over the page: who and what it is, its numbers and check, and the decision at the bottom. */
 function VideoPop({ s, onClose }) {
   const { db } = useStore();
@@ -425,6 +516,7 @@ function VideoPop({ s, onClose }) {
           </dl>
           <ReadNow s={s} />
         </section>
+        <CreatorCard s={s} onLeave={close} />
         {check && (
           <section>
             <h3>{check.soFar ? "View check so far" : "View check"}</h3>
