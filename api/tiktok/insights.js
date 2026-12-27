@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     if (!sub) return send(404, { error: "That video isn't there." });
     if (sub.platform !== "TikTok") return send(400, { error: "Only TikTok videos can be read from TikTok." });
     const r = await readVideo(supabaseAdmin(), sub);
-    if (r.error) return send(r.code, { error: r.error });
+    if (r.error) return send(r.code, { error: r.error, missingAt: r.missingAt || null });
     send(200, { stats: r.stats, statsCheckedAt: r.checkedAt });
   } catch (e) {
     console.error("TikTok insights failed", e.tiktok || e);

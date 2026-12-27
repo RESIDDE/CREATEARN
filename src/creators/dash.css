@@ -2034,6 +2034,9 @@ html:root .cd-pc .sv-link .btn:disabled {
 .tt-v-stats { color: var(--cd-dim); font-variant-numeric: tabular-nums; }
 
 /* Submit popup: may the business use this video in its ads? */
+.cd-warn {
+  color: #ffd27a;
+}
 .sv-ads {
   display: flex;
   align-items: flex-start;

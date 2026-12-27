@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { walletFor } from "../lib/payouts";
-import { COUNT_DAYS, countEnds } from "../lib/approvals";
+import { COUNT_DAYS, countEnds, isMissing } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
 import { checkSoFar } from "../lib/fraudCheck";
 import { Modal } from "../components/Modal";
@@ -280,7 +280,7 @@ export function Wallet({ go }) {
                       </span>
                       <span className="wl-mono wl-dim">
                         {compact(s.stats.views)} {s.stats.views === 1 ? "view" : "views"} ·{" "}
-                        {s.status === "review" ? "Our team is checking its views" : days > 0 ? `${days} day${days === 1 ? "" : "s"} left · ${shortDate(readyAt(s))}` : "Checking its views now"}
+                        {isMissing(s) ? "We can't find it on TikTok. If you deleted or hid it, put it back" : s.status === "review" ? "Our team is checking its views" : days > 0 ? `${days} day${days === 1 ? "" : "s"} left · ${shortDate(readyAt(s))}` : "Checking its views now"}
                       </span>
                     </button>
                   </li>

@@ -4,7 +4,7 @@ import { Reasons } from "./Reasons";
 import { SubChip } from "./Chips";
 import { useStore } from "../context/StoreContext";
 import { compact, naira, round1, shortDate } from "../lib/format";
-import { countEnds, withAdmin } from "../lib/approvals";
+import { countEnds, isMissing, missingNote, withAdmin } from "../lib/approvals";
 import { checkSoFar } from "../lib/fraudCheck";
 
 /** The parts of a video's story the score doesn't tell: the business's decision, and why pay was cut short. */
@@ -12,6 +12,9 @@ function VideoNotes({ s, c, own }) {
   const full = s.check && c ? (s.check.payableViews / 1e3) * c.rate : 0;
   return (
     <>
+      {isMissing(s) && (
+        <p className="small warn-text">{own ? missingNote(s) : "We can't find this video on TikTok. The creator may have deleted it or made it private, so we can't count its views."}</p>
+      )}
       {s.status === "awaiting" && !withAdmin(s) && <p className="small">Waiting for the business to approve it.</p>}
       {withAdmin(s) && <p className="small">{s.appealedAt ? "The creator asked for a review, so our team is deciding." : s.referredAt ? "The brief changed close to when this was sent, so our team is deciding." : "The 24 hours to decide are up, so our team is deciding."}</p>}
       {s.status === "approved" && <p className="small">We count its views until {shortDate(countEnds(s))}, then check them and pay for the real ones. {naira(s.pay)} is set aside for it so far.</p>}

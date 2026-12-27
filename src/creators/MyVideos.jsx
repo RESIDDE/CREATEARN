@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useMe, useStore } from "../context/StoreContext";
 import { tiktokPayFor } from "../lib/payouts";
 import { checkSoFar } from "../lib/fraudCheck";
-import { canAskReview, countEnds, needsTeam, withAdmin } from "../lib/approvals";
+import { KEEP_UP, canAskReview, countEnds, isMissing, missingNote, needsTeam, withAdmin } from "../lib/approvals";
 import { Tabs, usePages } from "../admin/parts";
 import { CreatorHead, gigFace } from "./GigBoard";
 import { PlayIcon, StatCard } from "./StatCard";
@@ -101,8 +101,13 @@ export function MyVideos({ go }) {
                   {s.status === "declined" && <small className="cd-dim">Declined: {s.declineReason}</small>}
                   {s.status === "rejected" && s.declineReason && <small className="cd-dim">Not paid: {s.declineReason}</small>}
                   {s.status === "declined" && c?.status === "active" && <small className="cd-dim">This gig is still open. Fix it and send a new video.</small>}
-                  {s.status === "approved" && <small className="cd-dim">{countEnds(s) > Date.now() ? `Paid after ${shortDate(countEnds(s))}` : "We're checking its views now"}</small>}
+                  {s.status === "approved" && !isMissing(s) && <small className="cd-dim">{countEnds(s) > Date.now() ? `Paid after ${shortDate(countEnds(s))}` : "We're checking its views now"}</small>}
                   {withAdmin(s) && <small className="cd-dim">Our team is deciding. We'll email you.</small>}
+                  {isMissing(s) ? (
+                    <small className="cd-warn">{missingNote(s)}</small>
+                  ) : (
+                    ["awaiting", "approved"].includes(s.status) && s.platform === "TikTok" && <small className="cd-dim">{KEEP_UP}</small>
+                  )}
                 </span>
                 <span className="cd-v-score cd-mono" title={check?.soFar ? "Score so far, out of 100. The final check can change it." : "Check score out of 100"}>
                   {check?.score ?? "–"}

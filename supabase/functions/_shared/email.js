@@ -129,7 +129,7 @@ export function notificationEmail(kind, d = {}) {
     case "video_approved":
       return mail("Your video was approved", {
         art: "creator",
-        paras: [`Your video for ${gig} follows the brief. Now we count its views, then pay you for the real ones.`, "Keep the video public until then, or we can't count it."],
+        paras: [`Your video for ${gig} follows the brief. Now we count its views, then pay you for the real ones.`, "Leave your video up on TikTok. If you delete it or make it private, you could lose the pay for it."],
         facts: [["Business", business], ["Gig", line(d.campaign)], ...(d.count_ends ? [["Counting until", day(d.count_ends)]] : [])],
         button: to("See your videos", "my-videos"),
       });
@@ -155,7 +155,20 @@ export function notificationEmail(kind, d = {}) {
         facts: [["Gig", line(d.campaign)], ["Added", naira(d.extra)], ["This video has earned", naira(d.pay)]],
         button: to("Open your wallet", "wallet"),
       });
+    case "video_missing":
+      return mail("We can't find your video on TikTok", {
+        art: "creator",
+        paras: [`TikTok doesn't show your video for ${gig} any more, so we can't count its views.`, "If you deleted it or made it private, please put it back so its views can keep counting. If you don't, you could lose the pay for it."],
+        facts: [["Gig", line(d.campaign)]],
+        button: to("See your videos", "my-videos"),
+      });
     case "video_review":
+      if (d.missing)
+        return mail("We can't find your video on TikTok", {
+          art: "creator",
+          paras: [`We've finished counting the views on your video for ${gig}, but TikTok doesn't show it any more. Our team will decide whether it's paid.`, "If you deleted it or made it private, please put it back now, so our team can see it. We'll email you when they've decided."],
+          button: to("See your videos", "my-videos"),
+        });
       return mail("We're checking your video's views", {
         art: "creator",
         paras: [`We've finished counting the views on your video for ${gig}. Our team is taking a closer look at them before it's paid.`, "You don't need to do anything. We'll email you when it's done."],

@@ -16,7 +16,7 @@ for (const t of ["signup", "magiclink", "recovery"]) {
 assert.equal(authEmail(req("email_change"), url), null);
 
 const d = { campaign: '<img src=x onerror="1">\nBcc: x', business: "Mama & Co", creator: "Tolu", pay: 16000, reason: "<b>No</b>", amount: 5000, left: 12000, extra: 6000, spent: 80000, used_up: true, release_at: "2026-12-23T10:00:00Z", reference: "TRF1", topic: "My <b>No</b> money", text: "<b>No</b> reply", who: "Tolu", side: "creator" };
-for (const k of ["video_waiting", "video_reminder", "video_approved", "team_videos", "video_paid", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "budget_low", "wallet_refund", "video_extra", "withdrawal", "withdrawal_failed", "complaint_received", "complaint_reply", "team_complaint"]) {
+for (const k of ["video_waiting", "video_reminder", "video_approved", "team_videos", "video_paid", "video_missing", "video_review", "video_declined", "video_not_paid", "campaign_funded", "campaign_finished", "budget_low", "wallet_refund", "video_extra", "withdrawal", "withdrawal_failed", "complaint_received", "complaint_reply", "team_complaint"]) {
   const m = notificationEmail(k, d);
   assert.ok(m.subject && !/\n/.test(m.subject), k);
   assert.ok(!m.html.includes("<img src=x") && !m.html.includes("<b>No"), `${k} escapes what people typed`);
@@ -34,6 +34,10 @@ const refused = notificationEmail("video_not_paid", { campaign: "Bread", reason:
 assert.match(refused.text, /The reason: It doesn't follow the brief\. You didn't show the bread/);
 assert.ok(!/view/i.test(refused.subject) && !/didn't pass/.test(refused.text), "a team decision doesn't blame the views");
 assert.match(notificationEmail("video_not_paid", { campaign: "Bread", reason: "x", took_back: 5000 }).text, /took back the ₦5,000/);
+assert.match(notificationEmail("video_missing", d).text, /put it back so its views can keep counting/);
+assert.match(notificationEmail("video_review", { ...d, missing: true }).text, /put it back now/);
+assert.ok(!/put it back/.test(notificationEmail("video_review", { ...d, missing: false }).text));
+for (const k of ["video_approved", "video_missing"]) assert.ok(!/7 days|until then/.test(notificationEmail(k, d).text), `${k} doesn't say when a video can be deleted`);
 for (const why of ["late", "appeal", "views", "extra"]) assert.ok(!/undefined|null|NaN/.test(notificationEmail("team_videos", { ...d, why, count: 2 }).text), why);
 assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
 const long = notificationEmail("complaint_reply", { ...d, text: "First line.\nSecond <i>line</i>. " + "x".repeat(2100) });

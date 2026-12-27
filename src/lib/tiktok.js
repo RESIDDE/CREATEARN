@@ -103,6 +103,7 @@ export function toTikTokAccount({ user = {}, videos = [] }) {
  * Returns { stats, statsCheckedAt }, or null when that isn't possible yet (not set up, or the
  * creator connected TikTok before the Business app). Throws only for messages worth showing.
  * `say`: someone asked for it, so throw the reason instead of returning null.
+ * When TikTok doesn't list the video any more: { missingAt }, or with `say` an error that has it.
  */
 export async function readVideoNumbers(subId, accessToken, say = false) {
   const r = await fetch("/api/tiktok/insights", {
@@ -111,8 +112,9 @@ export async function readVideoNumbers(subId, accessToken, say = false) {
     credentials: "same-origin",
     body: JSON.stringify({ submission: subId }),
   });
-  if (!say && ([501, 409, 404].includes(r.status) || !(r.headers.get("content-type") || "").includes("json"))) return null;
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.stats) throw new Error(d.error || "Couldn't read this video from TikTok.");
+  if (!say && d.missingAt) return { missingAt: d.missingAt };
+  if (!say && ([501, 409, 404].includes(r.status) || !(r.headers.get("content-type") || "").includes("json"))) return null;
+  if (!r.ok || !d.stats) throw Object.assign(new Error(d.error || "Couldn't read this video from TikTok."), { missingAt: d.missingAt });
   return d;
 }

@@ -76,7 +76,7 @@ export async function loadAll({ admin = false } = {}) {
     all(supabase.from("businesses").select("*")),
     all(supabase.from("campaigns").select("*")),
   ]);
-  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [], complaints = [], messages = [], edits = [];
+  let creators = [], subs = [], fundings = [], topups = [], withdrawals = [], bizPriv = [], crPriv = [], team = [], audit = [], done = [], complaints = [], messages = [], edits = [], gone = [];
   if (user) {
     [creators, subs, fundings, topups, withdrawals, bizPriv, crPriv, team, complaints, messages, edits] = await Promise.all([
       all(supabase.from("creators").select("*")),
@@ -94,6 +94,7 @@ export async function loadAll({ admin = false } = {}) {
     if (admin) await checkIn(user);
     if (admin) audit = await all(supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(5000));
     if (admin) done = await allIfThere(supabase.from("issues_done").select("*"));
+    if (admin) gone = await allIfThere(supabase.from("paid_checks").select("submission_id, gone_at").not("gone_at", "is", null));
   }
   const bp = new Map(bizPriv.map((r) => [r.business_id, r]));
   const cp = new Map(crPriv.map((r) => [r.creator_id, r]));
@@ -113,6 +114,9 @@ export async function loadAll({ admin = false } = {}) {
     audit: audit.map((r) => fromRow({ ...r, action: r.action.replace("Closed complaint", "Resolved complaint").replace("closed complaint", "resolved complaint") })),
     done: done.map((r) => fromRow(r)),
     edits: edits.map((r) => fromRow(r)),
+    // Paid videos that were deleted or hidden afterwards: { video id: since when }. Kept off the videos
+    // themselves, because the creator can read those.
+    gone: Object.fromEntries(gone.map((r) => [r.submission_id, Date.parse(r.gone_at)])),
     complaints: complaints.map((r) => {
       const said = messages.filter((m) => m.complaint_id === r.id).map((m) => fromRow(m));
       return { ...fromRow(r), messages: said, lastAt: said[said.length - 1]?.at || Date.parse(r.created_at) };

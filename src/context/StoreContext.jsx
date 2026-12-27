@@ -433,9 +433,16 @@ export function StoreProvider({ children, admin = false }) {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session) return null;
-        const r = await readVideoNumbers(subId, session.access_token, say);
-        if (r) local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? { ...x, stats: r.stats, statsCheckedAt: r.statsCheckedAt } : x)) }));
-        return r;
+        const show = (now) => local((d) => ({ ...d, subs: d.subs.map((x) => (x.id === subId ? { ...x, ...now } : x)) }));
+        try {
+          const r = await readVideoNumbers(subId, session.access_token, say);
+          if (r?.stats) show({ stats: r.stats, statsCheckedAt: r.statsCheckedAt, missingAt: null });
+          else if (r?.missingAt) show({ missingAt: r.missingAt });
+          return r;
+        } catch (e) {
+          if (e.missingAt) show({ missingAt: e.missingAt });
+          throw e;
+        }
       },
       linkTikTokToAccount: async () => {
         const {

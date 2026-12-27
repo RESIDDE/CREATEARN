@@ -1,7 +1,8 @@
-import { countEnds, withAdmin } from "../lib/approvals";
+import { countEnds, isMissing, withAdmin } from "../lib/approvals";
 
 function subStatus(s, now = Date.now()) {
   if (s.status === "paid") return s.releaseAt > now ? ["held", "On hold"] : ["verified", "Paid"];
+  if (s.status === "approved" && isMissing(s)) return ["review", "Can't find on TikTok"];
   if (s.status === "approved") return ["held", countEnds(s) > now ? "Approved, counting views" : "Checking views"];
   if (s.status === "review" || withAdmin(s, now)) return ["review", "Admin review"];
   if (s.status === "awaiting") return ["review", "Waiting for business"];

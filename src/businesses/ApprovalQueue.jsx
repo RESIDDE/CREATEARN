@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PlatformMark } from "../components/SocialIcons";
-import { declineReasons, NOTE_MIN, OTHER_REASON, countEnds, declineProblem, declineText, timeLeft } from "../lib/approvals";
+import { declineReasons, NOTE_MIN, OTHER_REASON, countEnds, isMissing, declineProblem, declineText, timeLeft } from "../lib/approvals";
 import { compact, naira, shortDate } from "../lib/format";
 import { payFor } from "../lib/payouts";
 import { useStore } from "../context/StoreContext";
@@ -69,6 +69,7 @@ function QueueItem({ s }) {
           <div className="bz-q-facts">
             <span>Worth {naira(most)} so far</span>
             <span>{timeLeft(s)}</span>
+            {isMissing(s) && <span className="warn">We can't find this video on TikTok. The creator may have deleted it or made it private</span>}
             {c.editedAt > s.submittedAt && !toTeam && <span className="warn">Sent before you edited the gig, so judge it by the brief it was made for</span>}
             {c.adRights && <span>{s.adsOk ? "You can use it in your ads" : "Creator didn't agree to ads"}</span>}
           </div>

@@ -22,7 +22,8 @@ export const RISK_LEVELS = {
   unknown: { label: "Not checked", tone: "" },
 };
 
-export function creatorRisk(cr, subs = [], now = Date.now()) {
+/** `gone`: { video id: since when } for paid videos that aren't on TikTok any more. */
+export function creatorRisk(cr, subs = [], now = Date.now(), gone = {}) {
   const why = [];
   let score = 0;
   const add = (points, tone, text) => {
@@ -82,6 +83,9 @@ export function creatorRisk(cr, subs = [], now = Date.now()) {
   const bad = subs.filter((s) => s.status === "flagged" || s.status === "rejected").length;
   if (bad >= 2) add(25, "bad", `${bad} of their ${subs.length} Createarn videos were flagged or rejected.`);
   else if (bad === 1) add(10, "warn", `1 of their ${subs.length} Createarn video${subs.length === 1 ? " was" : "s was"} flagged or rejected.`);
+  const lost = subs.filter((s) => s.status === "paid" && gone[s.id]).length;
+  if (lost >= 2) add(25, "bad", `${lost} videos were deleted or hidden after we paid for them.`);
+  else if (lost === 1) add(10, "warn", "1 video was deleted or hidden after we paid for it.");
   const ng = subs.map((s) => s.stats?.ng).filter((x) => x != null);
   if (ng.length && ng.reduce((a, b) => a + b, 0) / ng.length < 50)
     add(15, "warn", `On average only ${Math.round(ng.reduce((a, b) => a + b, 0) / ng.length)}% of their video viewers are in Nigeria.`);
@@ -112,6 +116,7 @@ export const MOD_REASONS = [
   "Bought likes or comments",
   "Most viewers outside Nigeria",
   "Repeated flagged videos",
+  "Deleted videos after being paid",
   "Same video or account used twice",
   "Other",
 ];

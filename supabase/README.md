@@ -81,6 +81,10 @@ The rules are in `migrations/20261216120000_fair_approval.sql` and `src/lib/appr
    what the video has earned so far; it counts as spent, so the money is kept for that creator.
 4. On day 7 the view check runs on the server and `settle_video()` pays the real views, ready to
    withdraw. Borderline checks, and videos TikTok won't give numbers for, go to the team.
+5. When TikTok stops listing a video, `missing_at` is set (`migrations/20270101090000_missing_videos.sql`).
+   The creator is emailed, and the business and the team see a note. It's cleared if the video comes back.
+6. For 30 days after a video is paid, `settle.js` looks once a day whether it's still up. `paid_checks`
+   keeps the answer. Only the team can read it: it adds to the creator's account check, and nothing else.
 
 Emails to the team go to the main admin and to admin users with the Videos page, once they've signed in to the admin app.
 

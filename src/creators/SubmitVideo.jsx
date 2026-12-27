@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SubChip } from "../components/Chips";
-import { APPROVAL_HOURS, COUNT_DAYS } from "../lib/approvals";
+import { APPROVAL_HOURS, COUNT_DAYS, KEEP_UP } from "../lib/approvals";
 import { compact, shortDate } from "../lib/format";
 import { campaignPlatforms, postFromLink, recentPosts } from "../lib/social";
 import { PlatformMark } from "../components/SocialIcons";
@@ -98,6 +98,7 @@ export function SubmitVideo({ campaign, className = "card", badge = null, art = 
           .
         </li>
         <li>Paste the video's link below, or pick it from your recent posts.</li>
+        <li>{KEEP_UP}</li>
       </ol>
       {campaign.adRights && (
         <label className="sv-ads">

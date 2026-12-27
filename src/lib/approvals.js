@@ -129,3 +129,13 @@ export function declineProblem(picked, note) {
   if (picked.includes(OTHER_REASON) && note.trim().length < NOTE_MIN) return `Tell the creator what's wrong in at least ${NOTE_MIN} characters.`;
   return "";
 }
+
+/** What creators are told about leaving a video up. No end date: that would say when it's safe to delete it. */
+export const KEEP_UP = "Leave your video up on TikTok. If you delete it or make it private, you could lose the pay for it.";
+
+/** TikTok doesn't list this video any more, and it matters: it hasn't been paid or turned down yet. */
+export const isMissing = (s) => !!s.missingAt && ["awaiting", "approved", "review", "flagged"].includes(s.status);
+
+/** What the creator can do about it. After the last day there are no more views to count, only our team to show it to. */
+export const missingNote = (s) =>
+  `We can't find this video on TikTok. If you deleted it or made it private, put it back so ${["awaiting", "approved"].includes(s.status) ? "its views can keep counting" : "our team can see it"}.`;

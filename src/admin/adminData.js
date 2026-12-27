@@ -86,7 +86,7 @@ export function activity(db, n = 10) {
 export function creatorRow(db, cr, now = Date.now()) {
   const subs = db.subs.filter((s) => s.creatorId === cr.id);
   const w = walletFor(cr.id, db.subs, db.withdrawals, now);
-  const risk = creatorRisk(cr, subs, now);
+  const risk = creatorRisk(cr, subs, now, db.gone);
   return {
     cr,
     subs,

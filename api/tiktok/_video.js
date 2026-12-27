@@ -1,12 +1,7 @@
 import { bizProfile, bizVideos, toVideo, tokenFor } from "./_biz.js";
 
-/**
- * Read a submitted video's numbers straight from TikTok (API for Business) and save them on the
- * video, marked as checked by the server. Returns { stats, checkedAt }, or { code, error } when the
- * creator or the video is the problem. Throws when TikTok itself couldn't be reached.
- * `sub`: { id, creator_id, platform, post_id, url, stats }.
- */
-export async function readVideo(sb, sub) {
+/** Which TikTok video this is and the creator's connection to read it with, or { code, error }. */
+async function connection(sb, sub) {
   const videoId = (sub.post_id || "").replace(/^tt_/, "").match(/^\d+$/)?.[0] || (sub.url || "").match(/\/video\/(\d+)/)?.[1];
   if (!videoId) return { code: 400, error: "Couldn't tell which TikTok video this is." };
 
@@ -16,14 +11,42 @@ export async function readVideo(sb, sub) {
   if (e2) throw e2;
   const token = link ? await tokenFor(sb, link.open_id) : null;
   if (!token) return { code: 409, error: "The creator needs to connect TikTok again before we can read this video's numbers." };
+  return { videoId, token, openId: link.open_id };
+}
+
+/** Note whether TikTok still lists the video. Returns since when it's missing (null for a paid one: only our team may know). */
+async function markSeen(sb, sub, seen) {
+  const { data, error } = await sb.rpc("mark_video_seen", { p_sub: sub.id, p_seen: seen });
+  if (error) console.error("Noting a missing video failed", sub.id, error); // never lose the numbers over this
+  return data ? Date.parse(data) : null;
+}
+
+/** Is a video we've already paid for still up? Its numbers are left as they were when it was paid. */
+export async function checkPaidVideo(sb, sub) {
+  const { error, videoId, token, openId } = await connection(sb, sub);
+  if (error) return; // we can't look, which says nothing about the video
+  const listed = await bizVideos(token, openId, [videoId]);
+  await markSeen(sb, sub, listed.some((v) => String(v.item_id) === videoId));
+}
+
+/**
+ * Read a submitted video's numbers straight from TikTok (API for Business) and save them on the
+ * video, marked as checked by the server. Returns { stats, checkedAt }, or { code, error } when the
+ * creator or the video is the problem (with missingAt when TikTok doesn't list the video). Throws when TikTok itself couldn't be reached.
+ * `sub`: { id, creator_id, platform, post_id, url, stats }.
+ */
+export async function readVideo(sb, sub) {
+  const c = await connection(sb, sub);
+  if (c.error) return c;
+  const { videoId, token, openId } = c;
 
   // This video, plus the creator's recent videos and followers: what's normal for them.
   const [[v], recent, profile] = await Promise.all([
-    bizVideos(token, link.open_id, [videoId]),
-    bizVideos(token, link.open_id).catch(() => []),
-    bizProfile(token, link.open_id).catch(() => ({})),
+    bizVideos(token, openId, [videoId]),
+    bizVideos(token, openId).catch(() => []),
+    bizProfile(token, openId).catch(() => ({})),
   ]);
-  if (!v) return { code: 404, error: "TikTok doesn't list this video on the creator's account. It may be deleted or private." };
+  if (!v) return { code: 404, error: "TikTok doesn't list this video on the creator's account. It may be deleted or private.", missingAt: await markSeen(sb, sub, false) };
   const x = toVideo(v);
   const others = recent.filter((r) => String(r.item_id) !== videoId).map((r) => Number(r.video_views) || 0).sort((a, b) => a - b);
   const now = Date.now();
@@ -55,5 +78,6 @@ export async function readVideo(sb, sub) {
   };
   const { error } = await sb.from("submissions").update({ stats, stats_checked_at: new Date(now).toISOString() }).eq("id", sub.id);
   if (error) throw error;
+  await markSeen(sb, sub, true);
   return { stats, checkedAt: now };
 }

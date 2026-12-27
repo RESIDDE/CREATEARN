@@ -1,4 +1,4 @@
-import { APPROVAL_HOURS, countEnds, extraWaiting, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
+import { APPROVAL_HOURS, countEnds, extraWaiting, isMissing, teamLate, teamSince, timeLeft, withAdmin } from "../lib/approvals";
 import { useEffect, useRef, useState } from "react";
 import { BriefThen } from "../components/EditHistory";
 import { Countries } from "../components/Countries";
@@ -326,12 +326,30 @@ function WhyHere({ s }) {
   if (withAdmin(s) && s.appealedAt) text = `The business declined it: ${s.declineReason}. The creator asked you to look again${s.appealNote ? `: “${s.appealNote}”` : "."} Does it follow the brief?`;
   else if (withAdmin(s) && s.referredAt) text = `The business wants to decline it: ${s.referNote}. But the brief changed close to when this video was sent, so it's up to you. Is it fair to the creator?`;
   else if (withAdmin(s)) text = `The business didn't decide in ${APPROVAL_HOURS} hours, so it's up to you. Does the video follow the brief?`;
+  else if (s.status === "review" && isMissing(s)) text = "TikTok didn't list this video when its counting ended, so nobody could read its final views. Press “Update now” to see if it's back. If it isn't, decide from the last numbers we have.";
   else if (s.status === "review") text = "The view check couldn't settle this one by itself. Look at the points marked ! and × below, then approve or reject it.";
   else return null;
   return (
     <section className="ad-vid-why">
       <h3>Why it's with you</h3>
       <p>{text}</p>
+    </section>
+  );
+}
+
+/** TikTok doesn't list the video any more: since when, and what happens about it. */
+function NotOnTikTok({ s }) {
+  const { db } = useStore();
+  const gone = s.status === "paid" && db.gone?.[s.id];
+  if (!gone && !isMissing(s)) return null;
+  return (
+    <section className="ad-vid-why">
+      <h3>Can't find this video on TikTok</h3>
+      <p>
+        {gone
+          ? `It was deleted or made private after we paid for it. We noticed on ${editTime(gone)}. No money was taken back. It counts on the creator's account check, which only our team sees.`
+          : `It may be deleted or private. We noticed on ${editTime(s.missingAt)}.${s.status === "approved" ? ` We've told the creator, and we keep looking until ${shortDate(countEnds(s))}. If it's still missing then, it comes to you to decide.` : ""}`}
+      </p>
     </section>
   );
 }
@@ -388,6 +406,7 @@ function VideoPop({ s, onClose }) {
       </header>
       <div className="ad-vid-body">
         <WhyHere s={s} />
+        <NotOnTikTok s={s} />
         {["declined", "rejected"].includes(s.status) && s.declineReason && (
           <section>
             <h3>{s.status === "declined" ? "Why it was declined" : "Why it wasn't paid"}</h3>
@@ -474,6 +493,7 @@ export function AdminVideoTable({ subs, showCampaign = true, empty = "No videos 
                   </td>
                   <td>
                     <SubChip sub={s} />
+                    {((isMissing(s) && s.status !== "approved") || (s.status === "paid" && db.gone?.[s.id])) && <span className="ad-pill warn">not on TikTok</span>}
                     {teamLate(s) && <span className="ad-pill bad">late · {Math.floor((Date.now() - teamSince(s)) / 36e5)}h</span>}
                   </td>
                   <td className="r">{naira(s.status === "paid" ? s.pay : 0)}</td>
