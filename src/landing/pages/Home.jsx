@@ -15,17 +15,17 @@ import {
 } from "../parts";
 import { C } from "../content";
 
-/** Buttons at the bottom of a detail card: read the full page, and optionally sign up. */
-export function Actions({ page, color, signup, signupLabel, label = "Read more" }) {
+/** Buttons at the bottom of a detail card: read the full page, and optionally log in (which links on to sign up). */
+export function Actions({ page, color, login, label = "Read more" }) {
   const navigate = useNavigate();
   return (
     <>
       <button className="mk-btn ink" onClick={(e) => navigate(page, e, color)}>
         {label}
       </button>
-      {signup && (
-        <button className="mk-btn line" onClick={(e) => navigate(signup, e, C.cream)}>
-          {signupLabel}
+      {login && (
+        <button className="mk-btn line" onClick={(e) => navigate(login, e, C.cream)}>
+          Get started
         </button>
       )}
     </>
@@ -101,7 +101,7 @@ export function Home() {
           ),
           text: "Write a short brief, set your budget and fund the campaign with Paystack. Creators film your products, shop or service and post on their own accounts.",
           points: ["Only views that pass our checks are paid", "Pause any time, leftover money stays yours", "Every creator and video on one dashboard"],
-          actions: () => <Actions page="for-businesses" color={C.amber} signup="business-signup" signupLabel="Create an account" />,
+          actions: () => <Actions page="for-businesses" color={C.amber} login="business-login" />,
         }}
       />
 
@@ -127,7 +127,7 @@ export function Home() {
           ),
           text: "Browse live campaigns from Nigerian businesses, film it your way and submit the post. Once the business approves it, we check the views and your earnings go to your wallet.",
           points: ["No need to share your login", "See exactly why a video scored what it did", "Withdraw to any Nigerian bank"],
-          actions: () => <Actions page="for-creators" color={C.violet} signup="creator-signup" signupLabel="Join as a creator" />,
+          actions: () => <Actions page="for-creators" color={C.violet} login="creator-login" />,
         }}
       />
 

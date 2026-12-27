@@ -415,7 +415,7 @@ export function ScorePanel() {
   );
 }
 
-/** Closing screen with sign-up buttons. */
+/** Closing screen. The buttons open log in, which links on to sign up. */
 export function CtaPanel({ lines = ["Ready when", "you are."], text, demo = "both" }) {
   const navigate = useNavigate();
   return (
@@ -428,12 +428,12 @@ export function CtaPanel({ lines = ["Ready when", "you are."], text, demo = "bot
         </p>
         <div className="mk-cta-row mk-up" style={{ "--d": 3 }}>
           {demo !== "creator" && (
-            <button className="mk-btn red" onClick={(e) => navigate("business-signup", e, C.cream)}>
+            <button className="mk-btn red" onClick={(e) => navigate("business-login", e, C.cream)}>
               I'm a business
             </button>
           )}
           {demo !== "business" && (
-            <button className="mk-btn light" onClick={(e) => navigate("creator-signup", e, C.cream)}>
+            <button className="mk-btn light" onClick={(e) => navigate("creator-login", e, C.cream)}>
               I'm a creator
             </button>
           )}
@@ -566,41 +566,6 @@ export function MoneyPreview() {
       </div>
       <MoneyBreakdown compactView />
     </div>
-  );
-}
-
-const PASTELS = [
-  ["peach", "hash", "#"],
-  ["lilac", "coin", "₦"],
-  ["mint", "play", null],
-  ["sky", "coin", "✓"],
-  ["peach", "play", null],
-];
-
-/** The points as the app's pastel cards: badge, title, copy and a soft 3D shape in the corner. */
-export function PastelPanel({ kicker, title, points, w = "104vw" }) {
-  return (
-    <Panel w={w} bg={C.cream} fg={C.ink} className="mk-pastel" label={title.join(" ")}>
-      <div className="mk-pad">
-        <div className="mk-pastel-head">
-          <span className="mk-kicker mk-up">{kicker}</span>
-          <BlockTitle lines={title} align="left" size="clamp(36px, 6.6vh, 80px)" />
-        </div>
-        {points.map(([t, d], i) => {
-          const [tone, art, glyph] = PASTELS[i % PASTELS.length];
-          return (
-            <div className={`cd-pc ${tone} mk-up`} style={{ "--d": i + 2 }} key={t}>
-              <span className="cd-pc-badge">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{t}</h3>
-              <p>{d}</p>
-              <span className={`cd-pc-art ${art}`} aria-hidden="true">
-                {art === "coin" ? <i>{glyph}</i> : glyph}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </Panel>
   );
 }
 

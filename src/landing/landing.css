@@ -2092,36 +2092,6 @@ html[data-leaving] .mk-lt {
   }
 }
 
-/* ---------- Pastel points: the app's pastel cards on the marketing pages ---------- */
-.mk-pastel .mk-pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 1.6vw;
-  padding: 12vh 4vw 13vh;
-}
-.mk-pastel-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-}
-.mk-pastel .cd-pc {
-  min-height: 0;
-  overflow: hidden;
-  padding: 3.2vh 1.8vw;
-  border-radius: 24px;
-}
-.mk-pastel .cd-pc h3 {
-  font-size: clamp(19px, 2.6vh, 26px);
-}
-.mk-pastel .cd-pc p {
-  font-size: clamp(13.5px, 1.8vh, 16px);
-  max-width: 30ch;
-}
-.mk-pastel .cd-pc-badge {
-  margin-bottom: 1.6vh;
-}
 
 /* ---------- Live panel: stat card + pastel card beside a 3D deck ---------- */
 .mk-live .mk-pad {
@@ -2178,14 +2148,6 @@ html[data-leaving] .mk-lt {
   inset: 0;
 }
 
-.mk-viewport.is-v .mk-pastel .mk-pad {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: none;
-  gap: 14px;
-}
-.mk-viewport.is-v .mk-pastel .cd-pc {
-  padding: 24px 22px 70px;
-}
 .mk-viewport.is-v .mk-live .mk-pad {
   grid-template-columns: minmax(0, 1fr);
   padding: 96px 20px 64px;
@@ -2195,26 +2157,15 @@ html[data-leaving] .mk-lt {
 }
 /* Phones still scroll sideways: lay the cards out in a row instead of squeezing them */
 @media (max-width: 820px) {
-  .mk-viewport.is-h .mk-panel.mk-pastel,
   .mk-viewport.is-h .mk-panel.mk-live {
     width: max-content;
   }
-  .mk-viewport.is-h :is(.mk-pastel, .mk-live) .mk-pad {
+  .mk-viewport.is-h .mk-live .mk-pad {
     display: flex;
     flex-direction: row;
     align-items: center;
     gap: 14px;
     padding: 12vh 24px 14vh 20px;
-  }
-  .mk-viewport.is-h .mk-pastel-head {
-    width: 70vw;
-    flex: none;
-  }
-  .mk-viewport.is-h .mk-pastel .cd-pc {
-    width: 72vw;
-    height: 46vh;
-    flex: none;
-    padding: 22px 20px;
   }
   .mk-viewport.is-h .mk-live-side {
     width: 86vw;
@@ -2231,7 +2182,7 @@ html[data-leaving] .mk-lt {
     height: 66vh;
     flex: none;
   }
-  .mk-viewport.is-v :is(.mk-pastel, .mk-live) .mk-pad {
+  .mk-viewport.is-v .mk-live .mk-pad {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }

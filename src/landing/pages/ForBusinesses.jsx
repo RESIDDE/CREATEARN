@@ -1,4 +1,5 @@
-import { CtaPanel, FeaturePanel, Framed, HeroPanel, IntroPanel, LivePanel, MoneyPanel, MoneyPreview, PastelPanel, ANCHORS } from "../parts";
+import { CtaPanel, FeaturePanel, Framed, IntroPanel, LivePanel, MoneyPanel, MoneyPreview, ANCHORS } from "../parts";
+import { BubblePanel, PosterHero } from "../PlayPanels";
 import { FeedDeck } from "../motion/FeedDeck";
 import { StatCard } from "../../creators/StatCard";
 import "../../businesses/biz.css";
@@ -10,22 +11,17 @@ import { naira } from "../../lib/format";
 export function ForBusinesses() {
   return (
     <>
-      <HeroPanel
-        bg={C.amber}
-        fg={C.ink}
-        ball={C.paper}
+      <PosterHero
+        title="For businesses"
+        word={{ before: "busines", letter: "s", after: "een" }}
+        text={"Business and seen share one\u00a0s. On Createarn, your business gets seen by real people."}
         anchors={ANCHORS.right}
         seed={3}
-        lines={[
-          ["For", "1.6em"],
-          ["businesses.", 0],
-        ]}
-        caption={["Turn what you sell", "into videos people", "actually watch"]}
       />
       <IntroPanel title="Real creators, real feeds" sub="Videos made for businesses like yours." w="40vw" bg="#0b0b0d" fg="#f4f3f0" className="dark">
         <FeedDeck kind="posts" />
       </IntroPanel>
-      <PastelPanel kicker="What you get" title={["Your brand,", "their audience"]} points={BUSINESS_POINTS} />
+      <BubblePanel kicker="What you get" title={["Your brand,", "their audience"]} points={BUSINESS_POINTS} />
       <LivePanel
         kicker="Your dashboard"
         lines={["Watch it", "work, live"]}
@@ -89,7 +85,7 @@ export function ForBusinesses() {
             </Framed>
           ),
           text: "See which creators joined, what they posted, how each video scored and how much of your pool is left. Approve videos before they earn, and pause or top up whenever you like.",
-          actions: () => <Actions page="business-signup" color={C.cream} label="Create an account" />,
+          actions: () => <Actions page="business-login" color={C.cream} label="Get started" />,
         }}
       />
       <MoneyPanel />
@@ -114,7 +110,7 @@ export function ForBusinesses() {
           actions: () => <Actions page="pricing" color={C.pink} />,
         }}
       />
-      <CtaPanel lines={["Launch your", "first campaign"]} demo="business" text="Create an account, write a brief and fund it with Paystack." />
+      <CtaPanel lines={["Launch your", "first campaign"]} demo="business" text="Log in or sign up, write a brief and fund it with Paystack." />
     </>
   );
 }

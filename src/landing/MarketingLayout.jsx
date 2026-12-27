@@ -127,17 +127,17 @@ function Menu({ open, current, onClose }) {
       <div className="mk-menu-side" style={{ "--i": PAGES.length }}>
         <div>
           <span className="mk-caps-label">Get started</span>
-          <a href="#business-signup" onClick={to("business-signup", C.ink)}>
-            Create a business account
-          </a>
           <a href="#business-login" onClick={to("business-login", C.ink)}>
             Business log in
           </a>
-          <a href="#creator-signup" onClick={to("creator-signup", C.ink)}>
-            Join as a creator
+          <a href="#business-signup" onClick={to("business-signup", C.ink)}>
+            Create a business account
           </a>
           <a href="#creator-login" onClick={to("creator-login", C.ink)}>
             Creator log in
+          </a>
+          <a href="#creator-signup" onClick={to("creator-signup", C.ink)}>
+            Join as a creator
           </a>
         </div>
         <div>

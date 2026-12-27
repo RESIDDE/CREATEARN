@@ -1,7 +1,8 @@
 import { Panel } from "../motion/Panel";
 import { Shape } from "../motion/Shape";
 import { BlockTitle } from "../motion/Type";
-import { CtaPanel, FeaturePanel, Framed, HeroPanel, IntroPanel, LivePanel, PastelPanel, RollPanel } from "../parts";
+import { CtaPanel, FeaturePanel, Framed, HeroPanel, IntroPanel, LivePanel, RollPanel } from "../parts";
+import { OneEPanel } from "../PlayPanels";
 import { FeedDeck } from "../motion/FeedDeck";
 import { StatCard } from "../../creators/StatCard";
 import { naira } from "../../lib/format";
@@ -30,7 +31,11 @@ export function ForCreators() {
       <IntroPanel title="Gigs open right now" sub="Pick one, film it, post as yourself." w="40vw" bg="#0b0b0d" fg="#f4f3f0" className="dark">
         <FeedDeck kind="gigs" />
       </IntroPanel>
-      <PastelPanel kicker="Why creators join" title={["Paid for", "real views"]} points={CREATOR_POINTS} />
+      <OneEPanel
+        kicker="Why creators join"
+        text={"Create and earn share one\u00a0e. On Createarn, what you make is what you earn from."}
+        points={CREATOR_POINTS}
+      />
       <LivePanel
         kicker="Your feed, your money"
         lines={["Post it.", "Get paid."]}
@@ -79,7 +84,7 @@ export function ForCreators() {
             </Framed>
           ),
           text: `Watch what each video earns while we count its views. After ${COUNT_DAYS} days you're paid for the real ones, and you can withdraw to your bank straight away.`,
-          actions: () => <Actions page="creator-signup" color={C.cream} label="Join as a creator" />,
+          actions: () => <Actions page="creator-login" color={C.cream} label="Get started" />,
         }}
       />
       <RollPanel text="Keep posting" />
@@ -102,7 +107,7 @@ export function ForCreators() {
           </p>
         </div>
       </Panel>
-      <CtaPanel lines={["Start", "earning"]} demo="creator" text="Sign up, connect TikTok and pick your first gig." />
+      <CtaPanel lines={["Start", "earning"]} demo="creator" text="Log in or sign up, connect TikTok and pick your first gig." />
     </>
   );
 }

@@ -32,7 +32,7 @@ export function GigsPanel() {
 
   const join = (gig, e) => {
     wantGig(gig?.c.id);
-    navigate("creator-signup", e, C.ink);
+    navigate("creator-login", e, C.ink);
   };
 
   return (
@@ -59,7 +59,7 @@ export function GigsPanel() {
             items={cards}
             onActive={setActive}
             onSelect={(i) => join(cards[i])}
-            label="Open gigs. Swipe or use the arrow keys to turn the cards; press Enter or tap the front card to sign up for it."
+            label="Open gigs. Swipe or use the arrow keys to turn the cards; press Enter or tap the front card to log in and take it."
             renderFront={(g, i) => <GigFront g={g} i={i} />}
             renderBack={(g, i) => (
               <div className="cd-gig" style={{ "--a": g.face[0], "--b": g.face[1], "--c": g.face[2], "--delay": `${-i * 1.4}s` }}>
