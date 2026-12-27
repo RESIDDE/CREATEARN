@@ -29,7 +29,7 @@ const colours = (t) => [...t].map((c, i) => `<span style="color:${BRIGHT[i % BRI
 
 /**
  * One look for every email. `art`: "creator" (triangles), "business" (circles) or "account" (bubbles).
- * `facts` are [label, value] rows. `quote` is a message someone wrote: it sits in its own box, keeps its
+ * `facts` are [label, value] rows; a third item makes the value a link to it. `quote` is a message someone wrote: it sits in its own box, keeps its
  * line breaks, and wraps however long it (or a link in it) is. `bright` is the part of the title to colour. Everything passed in
  * is plain text; it's escaped here.
  */
@@ -39,8 +39,8 @@ function layout({ title, art = "account", bright, paras, quote, facts = [], code
   const p = (t, style = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:${INK};${WRAP};${style}">${esc(t)}</p>`;
   const block = (t) => `<span style="display:inline-block;background:${INK};color:#ffffff;padding:5px 12px 7px">${t === bright ? colours(t) : esc(t)}</span>`;
   const lines = bright ? [...blocks(title.replace(bright, "").trim()), bright] : blocks(title);
-  const row = ([k, v], i) =>
-    `<tr><td style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;color:#63646b;vertical-align:top;white-space:nowrap">${esc(k)}</td><td align="right" style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;font-weight:600;color:${INK};${WRAP}">${esc(v)}</td></tr>`;
+  const row = ([k, v, href], i) =>
+    `<tr><td style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;color:#63646b;vertical-align:top;white-space:nowrap">${esc(k)}</td><td align="right" style="padding:12px 18px;${i ? "border-top:1px solid #e4e1d8;" : ""}font-size:14px;line-height:1.4;font-weight:600;color:${INK};${WRAP}">${href ? `<a href="${esc(href)}" style="color:${INK};text-decoration:underline">${esc(v)}</a>` : esc(v)}</td></tr>`;
   const link = (t, hash) => `<a href="${SITE}/${hash}" style="color:#ffffff;text-decoration:underline">${t}</a>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title>
 <style>@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");</style></head>
@@ -62,7 +62,7 @@ ${foot ? p(foot, "font-size:13px;color:#63646b;margin:0") : ""}
 <div aria-hidden="true" style="margin:0 0 8px;font-size:13px;letter-spacing:6px"><span style="color:#ee93bd">&#9650;</span><span style="color:#f7a823">&#9679;</span><span style="color:#9fc3d4">&#9650;</span><span style="color:#f2421b">&#9679;</span><span style="color:#7d45e0">&#9650;</span></div>
 Businesses fund videos. Creators get paid for real views.<br>${link("createarn.com", "")} &nbsp; ${link("Privacy", "#privacy")} &nbsp; ${link("Terms", "#terms")}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [title, ...paras, quote, code, facts.map(([k, v]) => `${k}: ${v}`).join("\n"), button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
+  const text = [title, ...paras, quote, code, facts.map(([k, v, href]) => `${k}: ${href || v}`).join("\n"), button && `${button.label}: ${button.url}`, foot].filter(Boolean).join("\n\n");
   return { html, text };
 }
 
@@ -106,6 +106,18 @@ export function authEmail({ user, email_data: d }, supabaseUrl) {
 /* ---------- notifications ---------- */
 
 const to = (label, hash) => ({ label, url: `${SITE}/#${hash}` });
+
+/** Which video it is: a creator can send many for one gig. Only links to TikTok, without the tracking on the end. */
+function whichVideo(d) {
+  const caption = [...String(d.caption ?? "").replace(/\s+/g, " ").trim()];
+  const url = /^https:\/\/(www\.)?tiktok\.com\/[^\s?#]+/.exec(d.url || "")?.[0];
+  return [
+    ["Gig", line(d.campaign)],
+    ...(caption.length ? [["Your caption", caption.length > 100 ? caption.slice(0, 100).join("").trim() + "…" : caption.join("")]] : []),
+    ...(d.sent ? [["Sent to us", day(d.sent)]] : []),
+    ...(url ? [["Video link", url.replace(/^https:\/\/(www\.)?/, ""), url]] : []),
+  ];
+}
 
 /** The email for a row in email_outbox, or null for an unknown kind. */
 export function notificationEmail(kind, d = {}) {
@@ -159,7 +171,7 @@ export function notificationEmail(kind, d = {}) {
       return mail("We can't find your video on TikTok", {
         art: "creator",
         paras: [`TikTok doesn't show your video for ${gig} any more, so we can't count its views.`, "If you deleted it or made it private, please put it back so its views can keep counting. If you don't, you could lose the pay for it."],
-        facts: [["Gig", line(d.campaign)]],
+        facts: whichVideo(d),
         button: to("See your videos", "my-videos"),
       });
     case "video_review":
@@ -167,6 +179,7 @@ export function notificationEmail(kind, d = {}) {
         return mail("We can't find your video on TikTok", {
           art: "creator",
           paras: [`We've finished counting the views on your video for ${gig}, but TikTok doesn't show it any more. Our team will decide whether it's paid.`, "If you deleted it or made it private, please put it back now, so our team can see it. We'll email you when they've decided."],
+          facts: whichVideo(d),
           button: to("See your videos", "my-videos"),
         });
       return mail("We're checking your video's views", {

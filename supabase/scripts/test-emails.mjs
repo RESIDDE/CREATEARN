@@ -37,6 +37,14 @@ assert.match(notificationEmail("video_not_paid", { campaign: "Bread", reason: "x
 assert.match(notificationEmail("video_missing", d).text, /put it back so its views can keep counting/);
 assert.match(notificationEmail("video_review", { ...d, missing: true }).text, /put it back now/);
 assert.ok(!/put it back/.test(notificationEmail("video_review", { ...d, missing: false }).text));
+const which = { ...d, campaign: "Bread", caption: "New <b>No</b> bread\n #bread " + "🍞".repeat(120), sent: "2026-12-24T23:30:00Z", url: "https://www.tiktok.com/@tolu/video/123?utm_source=x&y=1" };
+for (const m of [notificationEmail("video_missing", which), notificationEmail("video_review", { ...which, missing: true })]) {
+  assert.match(m.text, /Gig: Bread\nYour caption: New <b>No<\/b> bread #bread 🍞+…\nSent to us: 25 December\nVideo link: https:\/\/www\.tiktok\.com\/@tolu\/video\/123\n/u);
+  assert.ok(m.html.includes('<a href="https://www.tiktok.com/@tolu/video/123" ') && m.html.includes("New &lt;b&gt;No") && m.text.isWellFormed());
+}
+for (const url of ["javascript:alert(1)", "https://tiktok.com.evil.test/x", "https://evil.test/?tiktok.com/", null]) assert.ok(!/Video link/.test(notificationEmail("video_missing", { ...which, url }).text), `${url} isn't linked`);
+assert.ok(!/Your caption|Sent to us|Video link/.test(notificationEmail("video_missing", { campaign: "Bread" }).text), "emails queued before this still work");
+assert.ok(!/Your caption/.test(notificationEmail("video_review", { ...which, missing: false }).text));
 for (const k of ["video_approved", "video_missing"]) assert.ok(!/7 days|until then/.test(notificationEmail(k, d).text), `${k} doesn't say when a video can be deleted`);
 for (const why of ["late", "appeal", "views", "extra"]) assert.ok(!/undefined|null|NaN/.test(notificationEmail("team_videos", { ...d, why, count: 2 }).text), why);
 assert.match(notificationEmail("video_paid", { ...d, pay: 0 }).text, /earned ₦0/);
